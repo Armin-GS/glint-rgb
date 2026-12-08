@@ -1,0 +1,23 @@
+[[device]]
+name = "Ionico Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Ionico-II 17"
+vid = "048D"
+pid = "CE00"
+tier = "read-only"
+save = "yes"
+direct = "yes"
+effects = "yes"
+
+[[device]]
+name = "Ionico Light Bar"
+kind = "ledstrip"
+bus = "usb"
+family = "Ionico-II 17"
+vid = "048D"
+pid = "6005"
+tier = "read-only"
+save = "yes"
+direct = "yes"
+effects = "yes"

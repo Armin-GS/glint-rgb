@@ -1,0 +1,8 @@
+[[device]]
+name = "Asetek 690LC (assuming EVGA CLC)"
+kind = "cooler"
+bus = "usb"
+family = "Asetek cooler"
+vid = "2433"
+pid = "B200"
+tier = "read-only"

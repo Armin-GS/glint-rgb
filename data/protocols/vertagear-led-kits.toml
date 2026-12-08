@@ -1,0 +1,21 @@
+# Vertagear RGB LED upgrade kits: two channels (top and bottom kit) of up to 40 LEDs each, set up
+# by the user. Output reports of 64 bytes. Each frame, per lit channel: reports of up to 20 LEDs
+# (22, 10 plus the report number, the channel bit, 00, colours as green, red, blue), then the
+# channel's apply report (22 A0, the channel bit, then fixed bytes).
+report = "output"
+length = 64
+per_packet = 20
+values = ["n", "n2"]
+channels = 2
+start = []
+before = []
+frame = "22 {each n} {bit} 00 {grb}"
+then = ["22 A0 {bit} 00 01 00 00 0A 00 00 80 00 32 00 00 01"]
+
+[[device]]
+name = "Vertagear RGB LED Upgrade Kit"
+kind = "ledstrip"
+vid = "1E71"
+pid = "2004"
+leds = 40
+values = [16, 17]

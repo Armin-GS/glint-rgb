@@ -1,0 +1,11 @@
+[[device]]
+name = "MadCatz Cyborg Gaming Light"
+kind = "accessory"
+bus = "usb"
+family = "MadCatz Cyborg Gaming Light"
+vid = "06A3"
+pid = "0DC5"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"

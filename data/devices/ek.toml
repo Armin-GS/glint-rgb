@@ -1,0 +1,11 @@
+[[device]]
+name = "EK Loop Connect"
+kind = "ledstrip"
+bus = "usb"
+family = "EK Loop Connect"
+vid = "0483"
+pid = "5750"
+tier = "read-only"
+save = "automatic"
+direct = "n/a"
+effects = "yes"

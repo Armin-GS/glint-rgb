@@ -1,0 +1,17 @@
+[[device]]
+name = "MNT Pocket Reform Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "MNT Pocket Reform Keyboard"
+vid = "1209"
+pid = "6D06"
+tier = "read-only"
+
+[[device]]
+name = "MNT Reform Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "MNT Pocket Reform Keyboard"
+vid = "1209"
+pid = "6D02"
+tier = "read-only"

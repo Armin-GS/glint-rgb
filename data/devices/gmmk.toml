@@ -1,0 +1,44 @@
+[[device]]
+name = "GMMK 2 65% ANSI QMK Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "GMMK 2 65% ANSI QMK Keyboard"
+vid = "320F"
+pid = "5045"
+tier = "read-only"
+
+[[device]]
+name = "GMMK 2 65% ISO QMK Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "GMMK 2 65% ISO QMK Keyboard"
+vid = "320F"
+pid = "504A"
+tier = "read-only"
+
+[[device]]
+name = "GMMK 2 96% ANSI QMK Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "GMMK 2 96% ANSI QMK Keyboard"
+vid = "320F"
+pid = "504B"
+tier = "read-only"
+
+[[device]]
+name = "GMMK 2 96% ANSI QMK Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "GMMK 2 96% ANSI QMK Keyboard"
+vid = "320F"
+pid = "505B"
+tier = "read-only"
+
+[[device]]
+name = "GMMK 2 96% ISO QMK Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "GMMK 2 96% ISO QMK Keyboard"
+vid = "320F"
+pid = "505A"
+tier = "read-only"

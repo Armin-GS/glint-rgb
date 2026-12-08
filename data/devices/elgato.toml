@@ -1,0 +1,11 @@
+[[device]]
+name = "Elgato Stream Deck MK.2"
+kind = "accessory"
+bus = "usb"
+family = "Elgato Stream Deck MK.2 15 Buttons"
+vid = "0FD9"
+pid = "0080"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"

@@ -1,0 +1,23 @@
+[[device]]
+name = "ASRock Deskmini Addressable LED Strip"
+kind = "motherboard"
+bus = "usb"
+family = "ASrock Polychrome USB"
+vid = "26CE"
+pid = "01A6"
+tier = "read-only"
+save = "automatic"
+direct = "n/a"
+effects = "yes"
+
+[[device]]
+name = "ASRock Polychrome USB"
+kind = "motherboard"
+bus = "usb"
+family = "ASrock Polychrome USB"
+vid = "26CE"
+pid = "01A2"
+tier = "read-only"
+save = "automatic"
+direct = "n/a"
+effects = "yes"

@@ -1,0 +1,428 @@
+// Small building blocks shared by the screens.
+import { LineEdit } from "std-widgets.slint";
+import { Theme } from "../theme/steel.slint";
+
+// The tooltip of the control under the mouse: the main window draws it over everything, below
+// the control (above it near the bottom edge), after a short pause.
+export global Tips {
+    in-out property <string> text;
+    // the control's centre and its top and bottom edges, in window coordinates
+    in-out property <length> x;
+    in-out property <length> top;
+    in-out property <length> bottom;
+    public function hover(on: bool, text: string, at: Point, width: length, height: length) {
+        if on {
+            self.text = text;
+            self.x = at.x + width / 2;
+            self.top = at.y;
+            self.bottom = at.y + height;
+        } else if self.text == text {
+            self.text = "";
+        }
+    }
+}
+
+export component NavItem inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked;
+    height: 36px;
+    border-radius: Theme.radius;
+    background: root.active ? Theme.hover : touch.has-hover ? Theme.raised : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    Text {
+        x: 10px;
+        text: root.text;
+        color: root.active ? Theme.text-high : Theme.text-mid;
+        font-size: 14px;
+        vertical-alignment: center;
+    }
+}
+
+export component ListItem inherits Rectangle {
+    in property <string> text;
+    in property <string> detail;
+    in property <bool> active;
+    // an icon at the right edge (path commands in a 16 x 16 box), and what it means
+    in property <string> mark;
+    in property <string> mark-label;
+    // the risk level as a colour dot left of the mark (0: none), and what it means
+    in property <int> level;
+    in property <string> level-label;
+    callback clicked;
+    height: max(50px, lines.preferred-height);
+    border-radius: 8px;
+    background: root.active ? Theme.hover : touch.has-hover ? Theme.raised : transparent;
+    accessible-role: button;
+    accessible-label: root.text + (root.level > 0 ? ", " + root.level-label : "") + (root.mark == "" ? "" : ", " + root.mark-label);
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+    if root.mark != "": Path {
+        x: parent.width - 26px;
+        y: (parent.height - 16px) / 2;
+        width: 16px;
+        height: 16px;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        commands: root.mark;
+        stroke: Theme.attention;
+        stroke-width: 1.5px;
+    }
+    if root.level > 0: Rectangle {
+        x: parent.width - (root.mark == "" ? 22px : 46px);
+        y: (parent.height - 10px) / 2;
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        background: Theme.levels[root.level - 1];
+    }
+    lines := VerticalLayout {
+        padding-left: 10px;
+        padding-right: 10px + (root.mark == "" ? 0px : 24px) + (root.level > 0 ? 22px : 0px);
+        padding-top: 6px;
+        padding-bottom: 6px;
+        alignment: center;
+        spacing: 2px;
+        // a long name is cut short with an ellipsis, so every row keeps its size
+        Text { text: root.text; color: Theme.text-high; font-size: 14px; overflow: elide; }
+        Text { text: root.detail; color: Theme.text-mid; font-size: 12px; overflow: elide; }
+    }
+}
+
+export component Card inherits Rectangle {
+    background: Theme.panel;
+    border-color: Theme.line;
+    border-width: 1px;
+    border-radius: Theme.card-radius;
+}
+
+// A preset colour to click: a thin upright bar, named in its tooltip.
+export component Swatch inherits Rectangle {
+    in property <color> colour;
+    in property <string> name;
+    callback clicked;
+    width: 12px;
+    height: 24px;
+    border-radius: 3px;
+    background: root.colour;
+    border-width: touch.has-hover ? 2px : 1px;
+    border-color: touch.has-hover ? Theme.text-high : Theme.line;
+    accessible-role: button;
+    accessible-label: root.name;
+    touch := TouchArea {
+        changed has-hover => { Tips.hover(self.has-hover, root.name, root.absolute-position, root.width, root.height); }
+        clicked => { root.clicked(); }
+    }
+}
+
+// Three bars that rise and fall while something runs; the same size when off, so nothing moves.
+export component Playing inherits Rectangle {
+    in property <bool> on;
+    width: 14px;
+    height: 12px;
+    accessible-role: text;
+    accessible-label: root.on ? "Running" : "";
+    for phase[i] in [0deg, 130deg, 250deg]: Rectangle {
+        x: i * 5px;
+        y: parent.height - self.height;
+        width: 3px;
+        // the clock is read only while on, so an idle icon never asks for redraws
+        height: root.on ? 3px + 9px * (0.5 + 0.5 * Math.sin(animation-tick() / 1ms * (0.3deg + i * 0.07deg) + phase)) : 0px;
+        border-radius: 1px;
+        background: Theme.verified;
+    }
+}
+
+// Lengths are kept in millimetres and shown in the unit chosen in Settings, General.
+export global Units {
+    in-out property <bool> inches;
+    callback set(bool);
+}
+
+// Settings, Performance. The frame rate is the daemon's; the rest belong to the window and are
+// saved by `save`.
+export global Performance {
+    in property <int> frame-rate: 30;
+    callback set-frame-rate(int);
+    in-out property <bool> show-resources: true;
+    in-out property <bool> warn-growth: true;
+    // GPU drawing (femtovg) instead of the software renderer, from the next window start
+    in-out property <bool> gpu;
+    // the drawing the window started with
+    in property <bool> gpu-now;
+    in property <string> handles;
+    callback save();
+}
+
+// A labelled number field; `accepted` gets the typed value. With `mm`, `value` is a length in
+// millimetres, shown and typed in `Units`.
+export component Field inherits VerticalLayout {
+    in property <string> label;
+    in property <float> value;
+    in property <bool> mm;
+    property <float> k: root.mm && Units.inches ? 25.4 : 1;
+    // two fields side by side in the 280 px panel by default
+    in property <length> field-width: 117px;
+    callback accepted(float);
+    changed value => { edit.text = Math.round(self.value / self.k * 100) / 100; }
+    changed k => { edit.text = Math.round(self.value / self.k * 100) / 100; }
+    spacing: 4px;
+    horizontal-stretch: 1;
+    Text { text: root.mm ? root.label + (Units.inches ? " (in)" : " (mm)") : root.label; color: Theme.text-mid; font-size: 12px; }
+    edit := LineEdit {
+        width: root.field-width;
+        text: Math.round(root.value / root.k * 100) / 100;
+        input-type: decimal;
+        accepted(t) => { root.accepted(t.to-float() * root.k); }
+    }
+}
+
+
+// A square button showing a drawn icon (`commands` on a 16 x 16 grid), named in its tooltip and
+// for screen readers.
+export component IconButton inherits Rectangle {
+    in property <string> commands;
+    in property <string> label;
+    in property <bool> enabled: true;
+    // the icon's colour while enabled
+    in property <color> tint: Theme.text-high;
+    callback clicked;
+    width: 32px;
+    height: 32px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: touch.has-hover && root.enabled ? Theme.hover : Theme.raised;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    touch := TouchArea {
+        enabled: root.enabled;
+        changed has-hover => { Tips.hover(self.has-hover, root.label, root.absolute-position, root.width, root.height); }
+        clicked => {
+            Tips.text = "";
+            root.clicked();
+        }
+    }
+    Path {
+        width: 16px;
+        height: 16px;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        commands: root.commands;
+        stroke: root.enabled ? root.tint : Theme.text-low;
+        stroke-width: 1.5px;
+        opacity: root.enabled ? 1 : 0.5;
+    }
+}
+
+// A chip to click: a scene (a play mark, or moving bars while it runs) or a filter (playable: false).
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    // false: no play mark (an action rather than a scene)
+    in property <bool> playable: true;
+    callback clicked;
+    height: 30px;
+    min-width: row.preferred-width;
+    border-radius: 15px;
+    border-width: 1px;
+    border-color: root.active ? Theme.accent : touch.has-hover ? Theme.text-mid : Theme.line;
+    background: root.active ? Theme.hover : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    touch := TouchArea { clicked => { root.clicked(); } }
+    row := HorizontalLayout {
+        padding-left: root.playable ? 10px : 13px;
+        padding-right: 13px;
+        spacing: 7px;
+        if root.playable: VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 14px;
+                height: 12px;
+                Playing { on: root.active; }
+                Path {
+                    visible: !root.active;
+                    x: 3px;
+                    width: 9px;
+                    height: 12px;
+                    viewbox-width: 9;
+                    viewbox-height: 12;
+                    commands: "M 0 0 L 9 6 L 0 12 Z";
+                    fill: touch.has-hover ? Theme.text-high : Theme.text-mid;
+                }
+            }
+        }
+        Text { text: root.text; color: root.active ? Theme.text-high : Theme.text-mid; font-size: 13px; vertical-alignment: center; overflow: elide; max-width: 180px; }
+    }
+}
+
+// A button that acts only once held down for `hold` (a delete, for one): a fill grows across it
+// while held and empties when let go early. With `commands` it shows that icon (16 x 16 grid)
+// instead of the text, at the icon buttons' size.
+export component HoldButton inherits Rectangle {
+    in property <string> text;
+    in property <string> commands;
+    in property <bool> enabled: true;
+    in property <duration> hold: 900ms;
+    // shown above the button for a moment when it is only clicked
+    in property <string> hint: "Hold to delete";
+    callback confirmed();
+    property <bool> done;
+    min-width: root.commands != "" ? 32px : label.preferred-width + 28px;
+    preferred-width: self.min-width;
+    horizontal-stretch: 0;
+    height: 32px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: touch.pressed && root.enabled ? Theme.danger : Theme.line;
+    background: touch.has-hover && root.enabled ? Theme.hover : Theme.raised;
+    property <bool> tip-on;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-description: root.hint;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.confirmed(); }
+    fill := Rectangle {
+        x: 0;
+        width: 0;
+        height: parent.height;
+        border-radius: Theme.radius;
+        background: Theme.danger.with-alpha(0.45);
+    }
+    states [
+        holding when touch.pressed && root.enabled && !root.done: {
+            fill.width: root.width;
+            in { animate fill.width { duration: root.hold; } }
+            out { animate fill.width { duration: 150ms; } }
+        }
+    ]
+    Timer {
+        interval: root.hold;
+        running: touch.pressed && root.enabled && !root.done;
+        triggered => {
+            root.done = true;
+            root.confirmed();
+        }
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        // an icon alone is named in a tooltip
+        changed has-hover => {
+            if root.commands != "" { Tips.hover(self.has-hover, root.text, root.absolute-position, root.width, root.height); }
+        }
+        changed pressed => {
+            if self.pressed { Tips.text = ""; }
+            if !self.pressed {
+                // let go before the fill was full: a click, so say it needs a hold
+                if !root.done && root.enabled {
+                    root.tip-on = true;
+                }
+                root.done = false;
+            }
+        }
+    }
+    // a hint beside the button that fades in and out; it takes no clicks, so nothing else waits
+    tip := Rectangle {
+        x: -self.width - 6px;
+        y: (root.height - self.height) / 2;
+        width: tip-text.preferred-width + 20px;
+        height: 28px;
+        background: Theme.raised;
+        border-color: Theme.danger;
+        border-width: 1px;
+        border-radius: Theme.radius;
+        opacity: root.tip-on ? 1 : 0;
+        animate opacity { duration: root.tip-on ? 150ms : 300ms; }
+        tip-text := Text { text: root.hint; color: Theme.text-high; font-size: 12px; horizontal-alignment: center; vertical-alignment: center; }
+    }
+    tip-timer := Timer {
+        interval: 1800ms;
+        running: root.tip-on;
+        triggered => { root.tip-on = false; }
+    }
+    if root.commands != "": Path {
+        width: 16px;
+        height: 16px;
+        viewbox-width: 16;
+        viewbox-height: 16;
+        commands: root.commands;
+        stroke: root.enabled ? (touch.pressed ? Theme.danger : Theme.text-high) : Theme.text-low;
+        stroke-width: 1.5px;
+        opacity: root.enabled ? 1 : 0.5;
+    }
+    label := Text {
+        visible: root.commands == "";
+        text: root.text;
+        color: root.enabled ? Theme.text-high : Theme.text-low;
+        font-size: 13px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// A button for an action that runs for a while (a preview, an Identify, test lights): while
+// `running` it shows a stop mark and a fill that shrinks from full to empty over `length`, started
+// again whenever `round` changes; a click then stops it. Both states keep one width.
+export component TimedButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> running;
+    in property <duration> length: 10s;
+    in property <int> round;
+    in property <bool> enabled: true;
+    in property <bool> primary;
+    callback start();
+    callback stop();
+    property <duration> started;
+    changed running => { self.started = animation-tick(); }
+    changed round => { self.started = animation-tick(); }
+    // the clock is read only while running, so an idle button never asks for redraws
+    property <float> left: root.running ? Math.max(0, 1 - (animation-tick() - root.started) / root.length) : 0;
+    min-width: max(label.preferred-width, stop-label.preferred-width + 18px) + 28px;
+    height: 32px;
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: root.running ? Theme.accent : Theme.line;
+    background: root.primary && !root.running && root.enabled ? Theme.accent : touch.has-hover && root.enabled ? Theme.hover : Theme.raised;
+    clip: true;
+    accessible-role: button;
+    accessible-label: root.running ? "Stop " + root.text : root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { if root.running { root.stop(); } else { root.start(); } }
+    Rectangle {
+        x: 0;
+        width: parent.width * root.left;
+        height: parent.height;
+        background: Theme.accent.with-alpha(0.5);
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { if root.running { root.stop(); } else { root.start(); } }
+    }
+    label := Text {
+        visible: !root.running;
+        text: root.text;
+        color: root.enabled ? Theme.text-high : Theme.text-low;
+        font-size: 13px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    Rectangle {
+        visible: root.running;
+        HorizontalLayout {
+            alignment: center;
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle { width: 10px; height: 10px; border-radius: 2px; background: Theme.text-high; }
+            }
+            stop-label := Text { text: "Stop"; color: Theme.text-high; font-size: 13px; vertical-alignment: center; }
+        }
+    }
+}

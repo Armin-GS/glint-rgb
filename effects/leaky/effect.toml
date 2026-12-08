@@ -1,0 +1,11 @@
+# A test effect that keeps memory it never frees. Glint RGB restarts it each time it fills most
+# of its 16 MB, while Glint RGB's own memory stays flat. The bar shows how full it is.
+name = "Leak test"
+
+[[setting]]
+kind = "number"
+label = "Kept each frame"
+min = 1
+max = 256
+default = 32
+unit = "KB"

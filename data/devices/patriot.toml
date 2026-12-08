@@ -1,0 +1,20 @@
+[[device]]
+name = "Patriot Viper V380 Headset"
+kind = "headset"
+bus = "usb"
+family = "Patriot Viper V380 Headset"
+vid = "260D"
+pid = "2002"
+tier = "read-only"
+
+[[device]]
+name = "Patriot Viper V550"
+kind = "mouse"
+bus = "usb"
+family = "Patriot Viper V550"
+vid = "0C45"
+pid = "7E18"
+tier = "read-only"
+save = "unsupported"
+direct = "yes"
+effects = "unsupported"

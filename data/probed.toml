@@ -1,0 +1,299 @@
+[[device]]
+name = "ASRock ASR RGB SMBus"
+kind = "motherboard"
+bus = "smbus"
+
+[[device]]
+name = "ASRock Polychrome v1 SMBus"
+kind = "motherboard"
+bus = "smbus"
+
+[[device]]
+name = "ASRock Polychrome v2 SMBus"
+kind = "motherboard"
+bus = "smbus"
+
+[[device]]
+name = "Asus SMBus Motherboard Controller"
+kind = "motherboard"
+bus = "smbus"
+
+[[device]]
+name = "Aura Compatible RAM"
+kind = "ram"
+bus = "smbus"
+
+[[device]]
+name = "BloodyMouse"
+kind = "mouse"
+bus = "usb"
+
+[[device]]
+name = "CLEVO Keyboard"
+kind = "keyboard"
+bus = "usb"
+
+[[device]]
+name = "Corsair DRAM"
+kind = "ram"
+bus = "smbus"
+
+[[device]]
+name = "Corsair Dominator Ram"
+kind = "ram"
+bus = "smbus"
+
+[[device]]
+name = "Corsair Vengeance"
+kind = "ram"
+bus = "smbus"
+
+[[device]]
+name = "Corsair Vengeance Pro Ram"
+kind = "ram"
+bus = "smbus"
+
+[[device]]
+name = "Corsair Virtuoso Gaming SE Headset"
+kind = "headset"
+bus = "usb"
+
+[[device]]
+name = "Crucial Ballistix Ram"
+kind = "ram"
+bus = "smbus"
+
+[[device]]
+name = "Crucial RAM"
+kind = "ram"
+bus = "smbus"
+
+[[device]]
+name = "Das Keyboard"
+kind = "keyboard"
+bus = "usb"
+
+[[device]]
+name = "Debug"
+kind = "unknown"
+bus = "i2c"
+
+[[device]]
+name = "ENE SMBus Device"
+kind = "ram"
+bus = "smbus"
+
+[[device]]
+name = "EVGA ACX 30"
+kind = "motherboard"
+bus = "smbus"
+
+[[device]]
+name = "EVGA GP102 GPU"
+kind = "gpu"
+bus = "i2c"
+
+[[device]]
+name = "EVGA RGB v1 GPU"
+kind = "gpu"
+bus = "i2c"
+
+[[device]]
+name = "EVision Keyboard"
+kind = "keyboard"
+bus = "usb"
+
+[[device]]
+name = "EVision V2 Keyboard"
+kind = "keyboard"
+bus = "usb"
+
+[[device]]
+name = "Galax GPU v1"
+kind = "gpu"
+bus = "i2c"
+
+[[device]]
+name = "Galax GPU v2"
+kind = "gpu"
+bus = "i2c"
+
+[[device]]
+name = "Gigabyte Fusion SMBus"
+kind = "motherboard"
+bus = "i2c"
+
+[[device]]
+name = "Gigabyte Fusion2 DRAM"
+kind = "ram"
+bus = "i2c"
+
+[[device]]
+name = "Gigabyte Fusion2 SMBus"
+kind = "motherboard"
+bus = "i2c"
+
+[[device]]
+name = "Gigabyte RGB Fusion 2 USB"
+kind = "motherboard"
+bus = "usb"
+
+[[device]]
+name = "Holtek A070"
+kind = "mouse"
+bus = "usb"
+
+[[device]]
+name = "Holtek A1FA"
+kind = "mouse"
+bus = "usb"
+
+[[device]]
+name = "HyperX DRAM"
+kind = "ram"
+bus = "i2c"
+
+[[device]]
+name = "HyperX Mousemat"
+kind = "mousemat"
+bus = "usb"
+
+[[device]]
+name = "HyperX Quadcast S"
+kind = "microphone"
+bus = "usb"
+
+[[device]]
+name = "Kasa Smart Bulbs"
+kind = "light"
+bus = "usb"
+
+[[device]]
+name = "Kingston Fury DDR4/5 DRAM"
+kind = "ram"
+bus = "smbus"
+
+[[device]]
+name = "Kingston Hyper Fury Ram"
+kind = "ram"
+bus = "smbus"
+
+[[device]]
+name = "LIFX Globes"
+kind = "light"
+bus = "usb"
+
+[[device]]
+name = "Lian Li Universal Screen"
+kind = "monitor"
+bus = "usb"
+
+[[device]]
+name = "Logitech Powerplay Mat"
+kind = "mousemat"
+bus = "usb"
+
+[[device]]
+name = "MSI GPU v2"
+kind = "gpu"
+bus = "i2c"
+
+[[device]]
+name = "PNY ARGB Epic-X GPU"
+kind = "gpu"
+bus = "i2c"
+
+[[device]]
+name = "Patriot Viper"
+kind = "ram"
+bus = "i2c"
+
+[[device]]
+name = "Patriot Viper Steel"
+kind = "ram"
+bus = "i2c"
+
+[[device]]
+name = "Patriot Viper Steel RAM"
+kind = "ram"
+bus = "smbus"
+
+[[device]]
+name = "Philips amBX"
+kind = "accessory"
+bus = "usb"
+
+[[device]]
+name = "Quantum Mechanical Keyboard (QMK)"
+kind = "keyboard"
+bus = "usb"
+
+[[device]]
+name = "Realtek ARGB Device"
+kind = "ledstrip"
+bus = "usb"
+
+[[device]]
+name = "Realtek Bridge Device"
+kind = "storage"
+bus = "usb"
+
+[[device]]
+name = "Roccat Burst Pro Air"
+kind = "mouse"
+bus = "usb"
+
+[[device]]
+name = "Roccat Kova"
+kind = "mouse"
+bus = "usb"
+
+[[device]]
+name = "SRGBmods-WLC"
+kind = "accessory"
+bus = "network"
+
+[[device]]
+name = "Skyloong GK104 Pro"
+kind = "keyboard"
+bus = "usb"
+
+[[device]]
+name = "Steel Series Apex Tri Zone Keyboards"
+kind = "keyboard"
+bus = "usb"
+
+[[device]]
+name = "Steel Series QCK Mat"
+kind = "mousemat"
+bus = "usb"
+
+[[device]]
+name = "Steel Series Rival"
+kind = "mouse"
+bus = "usb"
+
+[[device]]
+name = "Steel Series Rival 3"
+kind = "mouse"
+bus = "usb"
+
+[[device]]
+name = "Steel Series Sensei"
+kind = "mouse"
+bus = "usb"
+
+[[device]]
+name = "T-Force Xtreem"
+kind = "ram"
+bus = "smbus"
+
+[[device]]
+name = "WLED"
+kind = "ledstrip"
+bus = "network"
+
+[[device]]
+name = "Wooting Keyboards"
+kind = "keyboard"
+bus = "usb"

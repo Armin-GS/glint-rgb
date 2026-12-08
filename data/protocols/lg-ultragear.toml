@@ -1,0 +1,39 @@
+# LG UltraGear 27GN950 and 38GL950G back lighting: 48 LEDs. Output reports of 65 bytes, report ID 0.
+# With writing to the device turned on: the light's video sync mode (53 43 CA 02 02 03 08 D1 45 44),
+# a monitor setting whose storage is not documented. Each frame: one command cut into three reports:
+# 53 43 C1 02 91 00, each LED's red, green and blue (no channel below 1), the XOR of the command's
+# bytes so far, then 45 44.
+report = "output"
+length = 65
+per_packet = 48
+floor = 1
+values = []
+start = []
+save = ["00 53 43 CA 02 02 03 08 D1 45 44"]
+save_known = true
+before = []
+frame = "00 53 43 C1 02 91 00 {bytes 0 58}"
+then = ["00 {bytes 58 122}", "00 {bytes 122 144} {xor frame 150} 45 44"]
+
+[[device]]
+name = "LG UltraGear 27GN950"
+kind = "monitor"
+vid = "043E"
+pid = "9A8A"
+interface = 1
+usage_page = "FF01"
+usage = "0001"
+leds = 48
+values = []
+at = [[7, 0], [6, 0], [5, 0], [5, 1], [4, 1], [3, 2], [2, 3], [1, 4], [1, 5], [0, 5], [0, 6], [0, 7], [0, 8], [0, 9], [0, 10], [1, 10], [1, 11], [2, 12], [3, 13], [4, 14], [5, 14], [5, 15], [6, 15], [7, 15], [8, 15], [9, 15], [10, 15], [10, 14], [11, 14], [12, 13], [13, 12], [14, 11], [14, 10], [15, 10], [15, 9], [15, 8], [15, 7], [15, 6], [15, 5], [14, 5], [14, 4], [13, 3], [12, 2], [11, 1], [10, 1], [10, 0], [9, 0], [8, 0]]
+
+[[device]]
+name = "LG UltraGear 38GL950G"
+kind = "monitor"
+vid = "043E"
+pid = "9A57"
+usage_page = "FF00"
+usage = "0001"
+leds = 48
+values = []
+at = [[7, 0], [6, 0], [5, 0], [5, 1], [4, 1], [3, 2], [2, 3], [1, 4], [1, 5], [0, 5], [0, 6], [0, 7], [0, 8], [0, 9], [0, 10], [1, 10], [1, 11], [2, 12], [3, 13], [4, 14], [5, 14], [5, 15], [6, 15], [7, 15], [8, 15], [9, 15], [10, 15], [10, 14], [11, 14], [12, 13], [13, 12], [14, 11], [14, 10], [15, 10], [15, 9], [15, 8], [15, 7], [15, 6], [15, 5], [14, 5], [14, 4], [13, 3], [12, 2], [11, 1], [10, 1], [10, 0], [9, 0], [8, 0]]

@@ -1,0 +1,44 @@
+# HyperX Pulsefire Dart: the logo (zone 00) and the scroll wheel (zone 10). One output report
+# per zone: D2, the zone, 00 08, its colour twice, then 64 at byte 11. Volatile: DPI, profiles
+# and the save command are never sent.
+report = "output"
+length = 65
+per_packet = 1
+values = []
+start = []
+before = []
+frame = [
+  "00 D2 00 00 08 {rgb 0 1} {rgb 0 1} {at 11} 64",
+  "00 D2 10 00 08 {rgb 0 1} {rgb 0 1} {at 11} 64",
+]
+then = []
+
+[[device]]
+name = "HyperX Pulsefire Dart"
+kind = "mouse"
+vid = "0951"
+pid = "16E2"
+interface = 1
+leds = 2
+values = []
+at = [[1, 2], [1, 0]]
+
+[[device]]
+name = "HyperX Pulsefire Dart Wireless"
+kind = "mouse"
+vid = "0951"
+pid = "16E1"
+interface = 2
+leds = 2
+values = []
+at = [[1, 2], [1, 0]]
+
+[[device]]
+name = "HyperX Pulsefire Dart Wireless"
+kind = "mouse"
+vid = "03F0"
+pid = "068E"
+interface = 2
+leds = 2
+values = []
+at = [[1, 2], [1, 0]]

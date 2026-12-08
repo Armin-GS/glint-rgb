@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security problem
+    url: https://github.com/Armin-GS/glint-rgb/security/policy
+    about: Report it privately, not as an issue.
+  - name: Supported devices
+    url: https://github.com/Armin-GS/glint-rgb/tree/main/docs/compatibility
+    about: Check whether a device is listed before asking for it.

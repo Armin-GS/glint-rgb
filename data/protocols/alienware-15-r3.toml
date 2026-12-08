@@ -1,0 +1,21 @@
+# Alienware 15 R3 laptop lighting. Output reports of 12 bytes, report ID 02. Each frame: 02 07 04;
+# per zone 02 03, the zone's number, its mask (three bytes) and colour, then 02 04; then 02 05.
+# Volatile: the save command is never sent.
+report = "output"
+length = 12
+per_packet = 1
+values = []
+start = []
+before = ["02 07 04"]
+frame = ["02 03 01 00 00 01 {rgb}", "02 04", "02 03 02 00 00 02 {rgb}", "02 04", "02 03 03 00 00 04 {rgb}", "02 04", "02 03 04 00 00 08 {rgb}", "02 04", "02 03 05 00 00 20 {rgb}", "02 04", "02 03 06 00 00 40 {rgb}", "02 04", "02 03 07 00 00 80 {rgb}", "02 04", "02 03 08 00 01 00 {rgb}", "02 04", "02 03 09 00 04 00 {rgb}", "02 04", "02 03 0A 00 08 00 {rgb}", "02 04", "02 03 0B 00 10 00 {rgb}", "02 04", "02 03 0C 00 20 00 {rgb}", "02 04", "02 03 0D 00 40 00 {rgb}", "02 04"]
+then = ["02 05"]
+
+[[device]]
+name = "Alienware 15 R3"
+kind = "laptop"
+vid = "187C"
+pid = "0530"
+leds = 13
+values = []
+slots = [0, 255, 1, 255, 2, 255, 3, 255, 4, 255, 5, 255, 6, 255, 7, 255, 8, 255, 9, 255, 10, 255, 11, 255, 12, 255]
+at = [[5, 2], [4, 2], [3, 2], [2, 2], [3, 0], [3, 1], [3, 1], [3, 3], [0, 3], [6, 3], [0, 0], [6, 0], [1, 2]]

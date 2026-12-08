@@ -1,0 +1,21 @@
+# Logitech G19 keyboard: one colour. Feature report 07 of 4 bytes on HID interface 1 (usage 0). The
+# screen is not written. Volatile.
+report = "feature"
+length = 4
+per_packet = 1
+values = []
+start = []
+before = []
+frame = "07 {rgb 0 1}"
+then = []
+
+[[device]]
+name = "Logitech G19"
+kind = "keyboard"
+vid = "046D"
+pid = "C229"
+interface = 1
+usage = "0000"
+leds = 1
+values = []
+at = [[1, 0]]

@@ -1,0 +1,58 @@
+# Device compatibility
+
+Every model Glint RGB knows, by brand. This list is generated from the device data in the
+repository, so it changes with each release.
+
+| Status | Meaning |
+|---|---|
+| Works | Driven by Glint RGB and confirmed on the device itself. |
+| Needs testing | Driven from a documented protocol that has not been confirmed on the device yet. It shows a "needs testing" mark and starts turned off; turning it on sends colours only, nothing the device stores. If you have one, please [report how it went](https://github.com/Armin-GS/glint-rgb/issues/new?template=1-device-report.yml). |
+| Recognized | Identified by its ID, but Glint RGB has no driver for it yet. It can still be lit through OpenRGB or Windows Dynamic Lighting where those support it. Graphics cards and other devices on SMBus or I2C stay here until opt-in drivers for them arrive; the memory listed as needing testing is lit once RAM lighting is turned on in Settings. |
+
+Devices on your network running WLED, and any device that supports Windows Dynamic Lighting,
+work without being listed here. A device you would like added: [ask for it](https://github.com/Armin-GS/glint-rgb/issues/new?template=4-device-request.yml).
+
+| Brand | Models | Works | Needs testing | Recognized |
+|---|---|---|---|---|
+| [Airgoo](airgoo.md) | 5 | 0 | 0 | 5 |
+| [Alienware](alienware.md) | 7 | 0 | 3 | 4 |
+| [Anne](anne.md) | 5 | 0 | 3 | 2 |
+| [ASUS](asus.md) | 594 | 1 | 77 | 516 |
+| [Cherry](cherry.md) | 25 | 0 | 0 | 25 |
+| [Cooler Master](cooler-master.md) | 38 | 0 | 20 | 18 |
+| [Corsair](corsair.md) | 255 | 0 | 92 | 163 |
+| [DeepRGB](deeprgb.md) | 21 | 0 | 0 | 21 |
+| [EVGA](evga.md) | 113 | 0 | 6 | 107 |
+| [Gainward](gainward.md) | 16 | 0 | 0 | 16 |
+| [GaiZhongGai](gaizhonggai.md) | 9 | 0 | 0 | 9 |
+| [Gigabyte](gigabyte.md) | 233 | 1 | 4 | 228 |
+| [Glorious](glorious.md) | 13 | 0 | 9 | 4 |
+| [GMMK](gmmk.md) | 5 | 0 | 5 | 0 |
+| [HyperX](hyperx.md) | 40 | 0 | 32 | 8 |
+| [iGame](igame.md) | 38 | 0 | 0 | 38 |
+| [Keychron](keychron.md) | 260 | 0 | 96 | 164 |
+| [Kingston](kingston.md) | 5 | 0 | 5 | 0 |
+| [Lenovo](lenovo.md) | 23 | 0 | 3 | 20 |
+| [Lian Li](lian-li.md) | 11 | 0 | 7 | 4 |
+| [Logitech](logitech.md) | 119 | 0 | 14 | 105 |
+| [MSI](msi.md) | 272 | 0 | 102 | 170 |
+| [Nollie](nollie.md) | 15 | 0 | 0 | 15 |
+| [NZXT](nzxt.md) | 41 | 0 | 36 | 5 |
+| [Palit](palit.md) | 42 | 0 | 0 | 42 |
+| [PNY](pny.md) | 23 | 0 | 0 | 23 |
+| [QMK and VIA keyboards](qmk-and-via-keyboards.md) | 2959 | 0 | 442 | 2517 |
+| [Razer](razer.md) | 294 | 0 | 194 | 100 |
+| [Redragon](redragon.md) | 13 | 0 | 0 | 13 |
+| [Roccat](roccat.md) | 41 | 0 | 32 | 9 |
+| [Royal Kludge](royal-kludge.md) | 9 | 0 | 9 | 0 |
+| [Sapphire](sapphire.md) | 32 | 0 | 0 | 32 |
+| [Sony](sony.md) | 5 | 0 | 4 | 1 |
+| [SRGBmods](srgbmods.md) | 5 | 0 | 5 | 0 |
+| [SteelSeries](steelseries.md) | 119 | 0 | 91 | 28 |
+| [Thermaltake](thermaltake.md) | 60 | 0 | 39 | 21 |
+| [Thrustmaster](thrustmaster.md) | 6 | 0 | 0 | 6 |
+| [YICO](yico.md) | 5 | 0 | 0 | 5 |
+| [ZET](zet.md) | 5 | 0 | 0 | 5 |
+| [ZOTAC](zotac.md) | 22 | 0 | 0 | 22 |
+| [Other brands](other.md) | 125 | 0 | 41 | 84 |
+| **All** | **5928** | **2** | **1371** | **4555** |

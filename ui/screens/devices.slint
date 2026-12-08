@@ -1,0 +1,870 @@
+// Devices page: every output (network devices, OpenRGB zones, Dynamic Lighting arrays, USB
+// devices and their ARGB headers) with what is plugged into it, and the other lighting devices
+// plugged in (Other devices), with the device report.
+import { Theme } from "../theme/steel.slint";
+import { ListItem, Card, HoldButton, TimedButton } from "../components/basics.slint";
+import { ColourChoice } from "../components/colours.slint";
+import { LineEdit, SpinBox, ComboBox, Slider, Button, ScrollView, CheckBox } from "std-widgets.slint";
+
+export struct ComponentRow {
+    name: string,
+    kind: string,
+    leds: int,
+    copies: int,
+    first: int,
+    identifying: bool,
+    // white balance in percent
+    red: int,
+    green: int,
+    blue: int,
+    // colour order: an index into the orders the Colour calibration card lists (0: as the header)
+    order: int,
+    // gamma, 1 to 3
+    gamma: float,
+}
+
+export struct HeaderView {
+    number: int,
+    total: int,
+    // estimated draw at full white in mA, each LED counted once per copy
+    full-white-ma: int,
+    components: [ComponentRow],
+    names: [string],
+    identifying: bool,
+    // every output has a name and an address
+    network: bool,
+    name: string,
+    address: string,
+    // brightness of everything it shows, in percent, and whether it is on
+    brightness: int,
+    on: bool,
+    // an OpenRGB zone (also `network`): lit through OpenRGB, its name and LED count from OpenRGB
+    openrgb: bool,
+    // a Windows Dynamic Lighting array (also `network`): its name, lamps and their places from Windows
+    lamps: bool,
+    // a USB device driven from a protocol file (also `network`), and whether no test on the
+    // device has confirmed the protocol yet
+    usb: bool,
+    untested: bool,
+    // a Risky output (docs/safety.md rule 13): the warning naming its known case, empty for
+    // others, and whether the user ticked "I understand"; until then it cannot be turned on
+    risk: string,
+    accepted: bool,
+    // an ARGB header of a USB lighting controller (also `usb`): its LEDs are set up here
+    argb: bool,
+    // where its packets come from (1 the maker's software to 5 a distant match; 4 and 5 are
+    // experimental) and the colour level shown (the source, one higher with a known failure case)
+    source: int,
+    level: int,
+    // a USB device that can write its memory apart from its colours: 0 no, 1 an established
+    // lighting app sends that write, 2 none is known to send it safely; and whether it is on
+    save: int,
+    write: bool,
+    // a USB device whose product ID several models share: their names and the one it is driven as
+    models: [string],
+    model: int,
+}
+
+// A device plugged in that has or may have lighting.
+export struct FoundView {
+    name: string,
+    detail: string,
+}
+
+// The devices of one kind: 0 Glint RGB drives them, 1 in the device list, 2 Windows Dynamic
+// Lighting devices, 3 not in the device list. Only kinds with a device are sent.
+export struct FoundGroup {
+    status: int,
+    devices: [FoundView],
+}
+
+export global FoundState {
+    in property <[FoundGroup]> groups;
+    in property <int> total;
+    // false until the first answer comes
+    in property <bool> scanned;
+    // what the last report export did
+    in property <string> note;
+    callback detect();
+    callback export-report();
+}
+
+// One device of Other devices: a filled dot when Glint RGB drives it, a ring otherwise.
+component FoundRow inherits Rectangle {
+    in property <FoundView> item;
+    in property <int> status;
+    height: 52px;
+    border-radius: 8px;
+    background: Theme.raised;
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: root.status == 0 ? Theme.verified : transparent;
+                border-width: root.status == 0 ? 0px : 1px;
+                border-color: root.status == 2 ? Theme.accent-text : Theme.text-low;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text { text: root.item.name; color: Theme.text-high; font-size: 14px; overflow: elide; }
+            Text { text: root.item.detail; color: Theme.text-mid; font-size: 12px; overflow: elide; }
+        }
+    }
+}
+
+component SectionTitle inherits Text {
+    color: Theme.text-high;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+component Hint inherits Text {
+    color: Theme.text-mid;
+    font-size: 12px;
+    wrap: word-wrap;
+}
+
+// Colour calibration of one component: white balance (red, green and blue in percent of full) and
+// the order it reads colours in.
+component BalanceCard inherits Card {
+    in property <[string]> names;
+    in property <ComponentRow> item;
+    in-out property <int> index;
+    callback set(int, int, int);
+    callback order(int);
+    callback gamma(float);
+    // a dragged slider keeps its own value: set them from the item when it changes
+    function sync() {
+        red.value = root.item.red;
+        green.value = root.item.green;
+        blue.value = root.item.blue;
+        gamma.value = max(1, root.item.gamma);
+    }
+    init => { self.sync(); }
+    changed item => { self.sync(); }
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 8px;
+            SectionTitle { text: "Colour calibration"; vertical-alignment: center; horizontal-stretch: 1; }
+            ComboBox {
+                width: 150px;
+                enabled: root.names.length > 0;
+                model: root.names;
+                current-index <=> root.index;
+            }
+        }
+        // the test colour line
+        @children
+        Hint { text: "With the header white, lower the colour that shows too strongly."; }
+        HorizontalLayout {
+            spacing: 6px;
+            Text { text: "R"; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; }
+            red := Slider { minimum: 0; maximum: 100; step: 1; enabled: root.names.length > 0; changed(v) => { root.set(round(v), round(green.value), round(blue.value)); } }
+            Text { text: "G"; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; }
+            green := Slider { minimum: 0; maximum: 100; step: 1; enabled: root.names.length > 0; changed(v) => { root.set(round(red.value), round(v), round(blue.value)); } }
+            Text { text: "B"; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; }
+            blue := Slider { minimum: 0; maximum: 100; step: 1; enabled: root.names.length > 0; changed(v) => { root.set(round(red.value), round(green.value), round(v)); } }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Text { text: "Colour order"; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; horizontal-stretch: 1; }
+            ComboBox {
+                width: 150px;
+                enabled: root.names.length > 0;
+                model: ["As the header", "RBG", "GRB", "GBR", "BRG", "BGR"];
+                current-index: root.item.order;
+                selected => { root.order(self.current-index); }
+            }
+        }
+        Hint { text: "If the test colours light the wrong colours, pick the order that shows them right."; }
+        HorizontalLayout {
+            spacing: 8px;
+            Text { text: "Gamma"; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; }
+            gamma := Slider {
+                minimum: 1;
+                maximum: 3;
+                step: 0.1;
+                enabled: root.names.length > 0;
+                changed(v) => { root.gamma(round(v * 10) / 10); }
+            }
+            Text {
+                text: gamma.value.to-fixed(1);
+                min-width: 28px;
+                color: Theme.text-mid;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+        Hint { text: "Above 1, dim colours get dimmer and mixed colours look deeper. 1 sends colours as drawn."; }
+    }
+}
+
+// Brightness of one output; a dragged slider keeps its own value, set again when the output changes.
+component OutputLevel inherits HorizontalLayout {
+    in property <int> number;
+    in property <int> level;
+    in property <bool> enabled;
+    callback set(int);
+    init => { slider.value = root.level; }
+    changed number => { slider.value = root.level; }
+    spacing: 8px;
+    Text { text: "Brightness"; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; }
+    slider := Slider {
+        width: 140px;
+        minimum: 0;
+        maximum: 100;
+        step: 5;
+        enabled: root.enabled;
+        changed(v) => { root.set(round(v)); }
+    }
+    Text { text: round(slider.value) + "%"; min-width: 36px; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; }
+}
+
+// The first line of the Colour calibration card: a colour to light the whole output in, and its
+// brightness.
+component TestColours inherits HorizontalLayout {
+    in-out property <float> brightness: 25;
+    // the last colour picked, re-sent while the brightness slider moves
+    property <color> last;
+    property <bool> picked;
+    callback pick(color, float);
+    function choose(c: color) {
+        self.last = c;
+        self.picked = true;
+        self.pick(c, self.brightness);
+    }
+    spacing: 10px;
+    Text { text: "Test colour"; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; }
+    ColourChoice { horizontal-stretch: 0; colour: root.last; pick(c) => { root.choose(c); } }
+    Rectangle { }
+    Text { text: "Brightness"; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; }
+    Slider {
+        width: 140px;
+        minimum: 0;
+        maximum: 100;
+        value <=> root.brightness;
+        changed(v) => {
+            if (root.picked) {
+                root.pick(root.last, v);
+            }
+        }
+    }
+    Text { text: round(root.brightness) + "%"; color: Theme.text-mid; font-size: 12px; width: 36px; vertical-alignment: center; }
+}
+
+export component DevicesPage inherits Rectangle {
+    in property <[HeaderView]> headers;
+    // output k is selected as 10 + k, Other devices as 4
+    in-out property <int> selected: 4;
+    in-out property <int> from-led: 0;
+    in-out property <int> one-led: 0;
+    // LED test lights show; they end 10 s after the last change (the daemon's `TEST`)
+    property <bool> testing;
+    property <int> test-round;
+    test-timer := Timer {
+        interval: 10s;
+        running: root.testing;
+        triggered => { root.testing = false; }
+    }
+    function tested() {
+        root.testing = true;
+        root.test-round += 1;
+        test-timer.restart();
+    }
+
+    callback identify(int, int, int);
+    callback stop-identify(int, int, int);
+    callback light-from(int, int);
+    callback light-one(int, int);
+    callback end-test();
+    callback colour(int, int, int, color, float);
+    callback all-off();
+    callback add-component(int);
+    callback remove-component(int, int);
+    callback move-component(int, int, int);
+    callback edit-component(int, int, string, string, int, int);
+    // header number, component, red, green, blue (percent)
+    callback set-balance(int, int, int, int, int);
+    callback set-order(int, int, int);
+    callback set-gamma(int, int, float);
+    callback add-network();
+    callback edit-network(int, string, string);
+    callback remove-network(int);
+    callback set-output-brightness(int, int);
+    callback set-output-on(int, bool);
+    callback set-output-accepted(int, bool);
+    callback set-output-write(int, bool);
+    // header number, index in its `models`
+    callback set-output-model(int, int);
+    // network devices before the OpenRGB zones in `headers`
+    in property <int> network-count;
+    // 0 OpenRGB was not running when Glint RGB started, 1 waiting for its SDK server, 2 connected
+    in property <int> openrgb-state;
+    // Dynamic Lighting arrays, listed after the OpenRGB zones in `headers`
+    in property <int> lamps-count;
+    // 0 another app owns the devices, 1 Windows does not let Glint RGB light the arrays now, 2 it does
+    in property <int> lamps-state;
+    // USB devices, listed after the Dynamic Lighting arrays in `headers`
+    in property <int> usb-count;
+    // the lighting app that owns the devices now ("" none: Glint RGB drives them)
+    in property <string> owner;
+    property <int> openrgb-count: max(0, root.headers.length - root.network-count - root.lamps-count - root.usb-count);
+    // the component the Colour calibration card shows
+    property <int> balanced: 0;
+    changed number => { self.balanced = 0; }
+
+    property <HeaderView> header: root.headers[max(0, root.selected - 10)];
+    // what each source rank means, 1 to 5
+    property <[string]> source-texts: [
+        "Glint RGB sends what the maker's own software sends to this device.",
+        "Glint RGB sends what an established lighting app sends to this device.",
+        "Glint RGB follows another tool known to work with this device.",
+        "Experimental: no source drives this exact device, so Glint RGB drives it like a close match of the same maker and command set.",
+        "Experimental: no source drives this exact device, so Glint RGB drives it like a device of another maker or command set.",
+    ];
+    // the last LED the LED finder reaches
+    property <int> finder-max: 199;
+    property <int> number: root.header.number;
+    property <int> span: root.header.total > 0 ? root.header.total : 32;
+
+    HorizontalLayout {
+        // ── Device list ──────────────────────────────────────────
+        Rectangle {
+            width: 220px;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 6px;
+                Text { text: "Devices"; color: Theme.text-high; font-size: 20px; font-weight: 600; }
+                devices := ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        width: devices.visible-width;
+                        spacing: 6px;
+                        alignment: start;
+                        Text { text: "Network devices"; color: Theme.text-low; font-size: 12px; }
+                        for i in root.network-count: ListItem {
+                            text: root.headers[i].name;
+                            level: root.headers[i].level;
+                            level-label: root.source-texts[root.headers[i].source - 1];
+                            detail: !root.headers[i].on ? "Off" : root.headers[i].address == "" ? "No address yet" : root.headers[i].total + " LEDs · " + root.headers[i].address;
+                            active: root.selected == 10 + i;
+                            clicked => { root.selected = 10 + i; }
+                        }
+                        Button {
+                            text: "Add network device";
+                            clicked => {
+                                root.add-network();
+                                root.selected = 10 + root.network-count - 1;
+                            }
+                        }
+                        if root.openrgb-state > 0 || root.openrgb-count > 0: HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            Text { text: "Through OpenRGB"; color: Theme.text-low; font-size: 12px; }
+                            // connected: steady; waiting for its SDK server: pulsing; not running: dim
+                            Rectangle {
+                                width: 8px;
+                                height: 8px;
+                                border-radius: 4px;
+                                background: root.openrgb-state == 2 ? Theme.verified : root.openrgb-state == 1 ? Theme.attention : Theme.line;
+                                opacity: root.openrgb-state == 1 ? 0.5 + 0.5 * Math.sin(animation-tick() / 1ms * 0.2deg) : 1;
+                            }
+                        }
+                        if root.openrgb-state == 1: Text {
+                            text: "Start the SDK server in OpenRGB.";
+                            color: Theme.text-low;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                        for i in root.openrgb-count: ListItem {
+                            text: root.headers[root.network-count + i].name;
+                            level: root.headers[root.network-count + i].level;
+                            level-label: root.source-texts[root.headers[root.network-count + i].source - 1];
+                            detail: !root.headers[root.network-count + i].on ? "Off" : root.headers[root.network-count + i].total + " LEDs";
+                            active: root.selected == 10 + root.network-count + i;
+                            clicked => { root.selected = 10 + root.network-count + i; }
+                        }
+                        if root.lamps-count > 0: HorizontalLayout {
+                            spacing: 6px;
+                            alignment: start;
+                            Text { text: "Windows Dynamic Lighting"; color: Theme.text-low; font-size: 12px; }
+                            // lit: steady; Windows keeps them from Glint RGB: pulsing; another app owns the devices: dim
+                            Rectangle {
+                                width: 8px;
+                                height: 8px;
+                                border-radius: 4px;
+                                background: root.lamps-state == 2 ? Theme.verified : root.lamps-state == 1 ? Theme.attention : Theme.line;
+                                opacity: root.lamps-state == 1 ? 0.5 + 0.5 * Math.sin(animation-tick() / 1ms * 0.2deg) : 1;
+                            }
+                        }
+                        if root.lamps-count > 0 && root.lamps-state == 1: Text {
+                            text: "Windows lights these through the app first under Background light control in Settings, Personalization, Dynamic Lighting.";
+                            color: Theme.text-low;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                        for i in root.lamps-count: ListItem {
+                            text: root.headers[root.network-count + root.openrgb-count + i].name;
+                            level: root.headers[root.network-count + root.openrgb-count + i].level;
+                            level-label: root.source-texts[root.headers[root.network-count + root.openrgb-count + i].source - 1];
+                            detail: !root.headers[root.network-count + root.openrgb-count + i].on ? "Off" : root.headers[root.network-count + root.openrgb-count + i].total + " LEDs";
+                            active: root.selected == 10 + root.network-count + root.openrgb-count + i;
+                            clicked => { root.selected = 10 + root.network-count + root.openrgb-count + i; }
+                        }
+                        if root.usb-count > 0: Text { text: "USB devices"; color: Theme.text-low; font-size: 12px; }
+                        for i in root.usb-count: ListItem {
+                            property <int> at: root.network-count + root.openrgb-count + root.lamps-count + i;
+                            text: root.headers[self.at].name;
+                            level: root.headers[self.at].level;
+                            level-label: root.source-texts[root.headers[self.at].source - 1];
+                            detail: !root.headers[self.at].on ? "Off" : root.headers[self.at].total + " LEDs";
+                            // a warning triangle: Risky until accepted; else a flask: the protocol is
+                            // not confirmed on this device yet
+                            mark: root.headers[self.at].risk != "" && !root.headers[self.at].accepted ? "M 8 1.5 L 14.5 14 L 1.5 14 Z M 8 6 L 8 9.5 M 8 11.5 L 8 12" : root.headers[self.at].untested ? "M 6 1.5 L 10 1.5 M 7 1.5 L 7 6 L 2.5 14.5 L 13.5 14.5 L 9 6 L 9 1.5 M 4.5 10.5 L 11.5 10.5" : "";
+                            mark-label: root.headers[self.at].risk != "" && !root.headers[self.at].accepted ? "risky, off until accepted" : "needs testing";
+                            active: root.selected == 10 + self.at;
+                            clicked => { root.selected = 10 + self.at; }
+                        }
+                        Text { text: "Other devices"; color: Theme.text-low; font-size: 12px; }
+                        ListItem {
+                            text: "Plugged in";
+                            detail: !FoundState.scanned ? "Lighting devices on USB" : FoundState.total == 1 ? "1 device" : FoundState.total + " devices";
+                            active: root.selected == 4;
+                            clicked => { root.selected = 4; FoundState.detect(); }
+                        }
+                    }
+                }
+                Button { text: "All lights off"; clicked => { root.all-off(); } }
+            }
+        }
+        Rectangle { width: 1px; background: Theme.line; }
+
+        // ── An output ────────────────────────────────────────────
+        // The page never gets narrower than its widest row, so nothing is cut off; the window minimum follows.
+        if root.selected >= 10: scroll := ScrollView {
+            min-width: max(800px, panel.min-width);
+            horizontal-stretch: 1;
+            panel := VerticalLayout {
+                width: scroll.visible-width;
+                padding: 24px;
+                spacing: 16px;
+                alignment: start;
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        spacing: 4px;
+                        Text { text: root.header.name; color: Theme.text-high; font-size: 24px; font-weight: 600; overflow: elide; }
+                        Text {
+                            text: root.header.usb ? root.header.total + " LEDs set up · USB " + root.header.address + (root.owner == "" ? "" : " while Glint RGB drives the devices") : root.header.lamps ? root.header.total + " LEDs set up · Windows Dynamic Lighting" + (root.lamps-state == 2 ? "" : root.lamps-state == 1 ? ", waiting for Windows" : " while Glint RGB drives the devices") : root.header.openrgb ? root.header.total + " LEDs set up · through OpenRGB" + (root.openrgb-state == 2 ? "" : root.openrgb-state == 1 ? ", waiting for its SDK server" : " while it runs") : root.header.network ? (root.header.address == "" ? "Enter its address below" : root.header.total + " LEDs set up · WLED at " + root.header.address) : "";
+                            color: Theme.text-mid;
+                            font-size: 13px;
+                        }
+                        // where its packets come from, as a colour and what it means
+                        HorizontalLayout {
+                            spacing: 8px;
+                            VerticalLayout {
+                                padding-top: 3px;
+                                alignment: start;
+                                Rectangle {
+                                    width: 10px;
+                                    height: 10px;
+                                    border-radius: 5px;
+                                    background: Theme.levels[root.header.level - 1];
+                                }
+                            }
+                            Text {
+                                text: root.source-texts[root.header.source - 1] + (root.header.level > root.header.source ? " A failure case is known for this kind of device (below)." : "");
+                                color: Theme.text-mid;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                        }
+                        if root.header.untested: Text {
+                            text: "Needs testing: not yet confirmed on this device. Turn it on to try it" + (root.header.write ? "" : "; it gets colours only, nothing it stores") + ".";
+                            color: Theme.attention;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                        // Risky tier: the known case, and the switch that must be ticked before On
+                        if root.header.risk != "": VerticalLayout {
+                            spacing: 4px;
+                            Text {
+                                text: "Risk: " + root.header.risk;
+                                color: Theme.attention;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                CheckBox {
+                                    text: "I understand";
+                                    checked: root.header.accepted;
+                                    toggled => { root.set-output-accepted(root.number, self.checked); }
+                                }
+                            }
+                        }
+                        // the current limit (docs/safety.md rule 9): 3 A a header, 2.4 A used
+                        if root.header.full-white-ma > 0: Text {
+                            property <string> amps: Math.round(root.header.full-white-ma / 100) / 10;
+                            text: root.header.full-white-ma > 2400 ? "Full white would draw about " + self.amps + " A; Glint RGB dims this header to stay under 2.4 A." : "Full white draws about " + self.amps + " A; Glint RGB keeps each header under 2.4 A.";
+                            color: root.header.full-white-ma > 2400 ? Theme.attention : Theme.text-low;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                    }
+                    Rectangle { }
+                    VerticalLayout {
+                        alignment: start;
+                        spacing: 8px;
+                        HorizontalLayout {
+                            spacing: 12px;
+                            alignment: end;
+                            CheckBox {
+                                text: "On";
+                                checked: root.header.on;
+                                enabled: (root.header.risk == "" && root.header.source < 4) || root.header.accepted;
+                                toggled => { root.set-output-on(root.number, self.checked); }
+                            }
+                            TimedButton {
+                                text: "Identify";
+                                running: root.header.identifying;
+                                length: 8s;
+                                enabled: root.header.on;
+                                start => { root.identify(root.number, 0, root.span); }
+                                stop => { root.stop-identify(root.number, 0, root.span); }
+                            }
+                        }
+                        OutputLevel {
+                            number: root.number;
+                            level: root.header.brightness;
+                            enabled: root.header.on;
+                            set(v) => { root.set-output-brightness(root.number, v); }
+                        }
+                    }
+                }
+
+                // a product ID several models share: which one this device is
+                if root.header.models.length > 1: Card {
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        SectionTitle { text: "Model"; }
+                        Hint { text: "Several models share this device's ID. Pick the one plugged in so its LEDs sit where they are."; }
+                        HorizontalLayout {
+                            alignment: start;
+                            ComboBox {
+                                min-width: 260px;
+                                model: root.header.models;
+                                current-index: root.header.model;
+                                selected => { root.set-output-model(root.number, self.current-index); }
+                            }
+                        }
+                    }
+                }
+
+                // a device that can write its memory: off unless turned on here, with what is known
+                if root.header.save > 0: Card {
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        SectionTitle { text: "Device memory"; }
+                        Hint { text: "Keeps the lighting on the device while Glint RGB is not running. Sent once when the device starts, never with each frame."; }
+                        HorizontalLayout {
+                            alignment: start;
+                            CheckBox {
+                                text: "Write the lighting to the device's memory";
+                                checked: root.header.write;
+                                toggled => { root.set-output-write(root.number, self.checked); }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            Rectangle {
+                                y: (parent.height - self.height) / 2;
+                                width: 10px;
+                                height: 10px;
+                                border-radius: 5px;
+                                background: root.header.save == 1 ? Theme.levels[0] : Theme.levels[4];
+                            }
+                            Text {
+                                text: root.header.save == 1 ? "Known safe: an established lighting app sends this write each time it starts the device." : "Not known safe: no established lighting app is known to send this write safely.";
+                                color: root.header.save == 1 ? Theme.text-mid : Theme.attention;
+                                font-size: 12px;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+
+                if root.header.source >= 4: Rectangle {
+                    background: Theme.panel;
+                    border-width: 1px;
+                    border-color: Theme.levels[root.header.level - 1];
+                    border-radius: Theme.card-radius;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 8px;
+                        Text { text: "This device is experimental"; color: Theme.text-high; font-size: 15px; font-weight: 600; }
+                        Text {
+                            text: "No known source drives this exact device, so Glint RGB drives it like the closest match it knows.";
+                            color: Theme.text-mid;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                        Text { text: "What can happen"; color: Theme.text-high; font-size: 13px; font-weight: 600; }
+                        Text { text: "• It may not light, show wrong colours, or light the wrong LEDs.\n• It may stop answering until it is unplugged or the PC is shut down.\n• In rare cases a device needs its maker's software or support to work again."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
+                        Text { text: "What Glint RGB still does"; color: Theme.text-high; font-size: 13px; font-weight: 600; }
+                        Text { text: (root.header.write ? "• Sends colours and the memory write turned on below; no firmware or settings commands." : "• Sends colours only: nothing is saved to the device, no firmware or settings commands.") + "\n• Every packet passes the same safety check as every other device."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
+                        HorizontalLayout {
+                            alignment: start;
+                            CheckBox {
+                                text: "I take responsibility for turning this device on.";
+                                checked: root.header.accepted;
+                                toggled => { root.set-output-accepted(root.number, self.checked); }
+                            }
+                        }
+                        Hint { text: "On stays off until the box is ticked."; }
+                    }
+                }
+
+                Card {
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        SectionTitle { text: "What is plugged in"; }
+                        Hint { text: root.header.argb ? "In chain order, starting at the header. Fans on a splitter show the same colours: add them as one component with copies." : root.header.usb ? "In the device's own LED order (row by row on a keyboard); the device gives the count." : root.header.lamps ? "In the order of the device's lamps, placed where the device reports them; Windows gives their count." : root.header.openrgb ? "In OpenRGB's order of the zone's LEDs, whose count is set in OpenRGB. Parts that show the same colours can be one component with copies." : root.header.network ? "In chain order, starting at the WLED controller. Parts that show the same colours can be one component with copies." : "In chain order, starting at the header. Fans on a splitter show the same colours: add them as one component with copies."; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text { text: "Name"; min-width: 100px; horizontal-stretch: 1; color: Theme.text-low; font-size: 12px; }
+                            Text { text: "Type"; width: 96px; color: Theme.text-low; font-size: 12px; }
+                            Text { text: "LEDs"; width: 84px; color: Theme.text-low; font-size: 12px; }
+                            Text { text: "Copies"; width: 84px; color: Theme.text-low; font-size: 12px; }
+                            Text { text: "Range"; width: 72px; color: Theme.text-low; font-size: 12px; }
+                            Rectangle { width: 228px; }
+                        }
+                        for c[j] in root.header.components: HorizontalLayout {
+                            spacing: 8px;
+                            height: 36px;
+                            LineEdit {
+                                min-width: 100px;
+                                horizontal-stretch: 1;
+                                text: c.name;
+                                edited(t) => { root.edit-component(root.number, j, t, c.kind, c.leds, c.copies); }
+                            }
+                            ComboBox {
+                                width: 96px;
+                                model: ["Fan", "Pump", "Strip", "Other"];
+                                current-value: c.kind;
+                                selected(v) => { root.edit-component(root.number, j, c.name, v, c.leds, c.copies); }
+                            }
+                            SpinBox {
+                                width: 84px;
+                                minimum: 1;
+                                maximum: root.header.argb ? 500 : root.header.network ? 1500 : 32;
+                                value: c.leds;
+                                edited(v) => { root.edit-component(root.number, j, c.name, c.kind, v, c.copies); }
+                            }
+                            SpinBox {
+                                width: 84px;
+                                minimum: 1;
+                                maximum: 8;
+                                value: c.copies;
+                                edited(v) => { root.edit-component(root.number, j, c.name, c.kind, c.leds, v); }
+                            }
+                            Text {
+                                text: c.first + " to " + (c.first + c.leds - 1) + (c.copies > 1 ? " (×" + c.copies + ")" : "");
+                                color: Theme.text-mid;
+                                font-size: 13px;
+                                vertical-alignment: center;
+                                width: 72px;
+                            }
+                            TimedButton {
+                                text: "Identify";
+                                running: c.identifying;
+                                length: 8s;
+                                width: 84px;
+                                enabled: root.header.on;
+                                start => { root.identify(root.number, c.first, c.leds); }
+                                stop => { root.stop-identify(root.number, c.first, c.leds); }
+                            }
+                            Button { text: "Up"; width: 56px; enabled: j > 0; clicked => { root.move-component(root.number, j, -1); } }
+                            HoldButton { text: "Remove"; hint: "Hold to remove"; width: 72px; confirmed => { root.remove-component(root.number, j); } }
+                        }
+                        HorizontalLayout {
+                            alignment: start;
+                            Button { text: "Add component"; clicked => { root.add-component(root.number); } }
+                        }
+                    }
+                }
+
+                if root.header.network && !root.header.openrgb && !root.header.lamps && !root.header.usb: Card {
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 8px;
+                        SectionTitle { text: "Network device"; }
+                        Hint { text: "A WLED device on your network. Glint RGB streams to it while it runs; WLED goes back to its own lighting 2 s after the stream stops."; }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Text { text: "Name"; width: 64px; color: Theme.text-mid; font-size: 13px; vertical-alignment: center; }
+                            name := LineEdit {
+                                min-width: 160px;
+                                horizontal-stretch: 1;
+                                text: root.header.name;
+                                accepted(t) => { root.edit-network(root.number, t, address.text); }
+                            }
+                            Text { text: "Address"; width: 64px; color: Theme.text-mid; font-size: 13px; vertical-alignment: center; horizontal-alignment: right; }
+                            address := LineEdit {
+                                min-width: 200px;
+                                horizontal-stretch: 1;
+                                placeholder-text: "192.168.1.20 or wled-desk.local";
+                                text: root.header.address;
+                                accepted(t) => { root.edit-network(root.number, name.text, t); }
+                            }
+                            HoldButton {
+                                text: "Remove device";
+                                hint: "Hold to remove";
+                                confirmed => {
+                                    root.remove-network(root.number); // before `selected` moves: `number` follows it
+                                    root.selected = 4;
+                                }
+                            }
+                        }
+                        Hint { text: "Press Enter to keep a change. If it does not light, check WLED's Sync settings for realtime UDP on port 21324."; }
+                    }
+                }
+
+                // the LED finder, on an ARGB header; other devices know their LED count and order
+                if root.header.argb: HorizontalLayout {
+                    spacing: 16px;
+                    Card {
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            SectionTitle { text: "Find the LED count"; }
+                            Hint { text: "Lights the header from the chosen LED to the end. Move it up until nothing lights: that is the LED count (counting from 0). The header goes back to its lighting 10 s after the last move."; }
+                            HorizontalLayout {
+                                spacing: 12px;
+                                Slider {
+                                    minimum: 0;
+                                    maximum: root.finder-max;
+                                    value: root.from-led;
+                                    enabled: root.header.on;
+                                    changed(v) => {
+                                        if (round(v) != root.from-led) {
+                                            root.from-led = round(v);
+                                            root.light-from(root.number, root.from-led);
+                                            root.tested();
+                                        }
+                                    }
+                                }
+                                Text { text: "From LED " + root.from-led; color: Theme.text-high; font-size: 13px; width: 100px; vertical-alignment: center; }
+                                TimedButton {
+                                    text: "Light";
+                                    running: root.testing;
+                                    round: root.test-round;
+                                    enabled: root.header.on;
+                                    start => { root.light-from(root.number, root.from-led); root.tested(); }
+                                    stop => { root.end-test(); root.testing = false; }
+                                }
+                            }
+                        }
+                    }
+                    Card {
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 8px;
+                            SectionTitle { text: "Map LED positions"; }
+                            Hint { text: "Lights one LED at a time to show where each sits. The header goes back to its lighting 10 s after the last click."; }
+                            HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+                                Button {
+                                    text: "Previous";
+                                    enabled: root.header.on && root.one-led > 0;
+                                    clicked => { root.one-led -= 1; root.light-one(root.number, root.one-led); root.tested(); }
+                                }
+                                Text { text: "LED " + root.one-led; color: Theme.text-high; font-size: 13px; width: 70px; horizontal-alignment: center; vertical-alignment: center; }
+                                Button {
+                                    text: "Next";
+                                    enabled: root.header.on && root.one-led < root.finder-max;
+                                    clicked => { root.one-led += 1; root.light-one(root.number, root.one-led); root.tested(); }
+                                }
+                                TimedButton {
+                                    text: "Light";
+                                    running: root.testing;
+                                    round: root.test-round;
+                                    enabled: root.header.on;
+                                    start => { root.light-one(root.number, root.one-led); root.tested(); }
+                                    stop => { root.end-test(); root.testing = false; }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                BalanceCard {
+                    names: root.header.names;
+                    item: root.header.components[root.balanced];
+                    index <=> root.balanced;
+                    set(r, g, b) => { root.set-balance(root.number, root.balanced, r, g, b); }
+                    order(i) => { root.set-order(root.number, root.balanced, i); }
+                    gamma(g) => { root.set-gamma(root.number, root.balanced, g); }
+                    TestColours {
+                        pick(c, b) => { root.colour(root.number, 0, root.span, c, b); }
+                    }
+                }
+            }
+        }
+
+        // ── Other devices ────────────────────────────────────────
+        if root.selected == 4: list := ScrollView {
+            horizontal-stretch: 1;
+            min-width: others.min-width;
+            others := VerticalLayout {
+                width: list.visible-width;
+                padding: 24px;
+                spacing: 12px;
+                alignment: start;
+                HorizontalLayout {
+                    spacing: 12px;
+                    VerticalLayout {
+                        spacing: 4px;
+                        horizontal-stretch: 1;
+                        Text { text: "Other devices"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
+                        Hint { text: "Lighting devices plugged in by USB, from the list Windows keeps. Glint RGB sends them nothing."; }
+                    }
+                    VerticalLayout { alignment: center; Button { text: "Scan again"; clicked => { FoundState.detect(); } } }
+                    VerticalLayout { alignment: center; Button { text: "Export device report"; enabled: FoundState.scanned; clicked => { FoundState.export-report(); } } }
+                }
+                if FoundState.note != "": Hint { text: FoundState.note; }
+                for group in FoundState.groups: VerticalLayout {
+                    spacing: 8px;
+                    padding-top: 8px;
+                    SectionTitle { text: ["Controlled", "In the device list", "Windows Dynamic Lighting", "Not in the device list"][group.status]; }
+                    Hint {
+                        text: [
+                            "Glint RGB drives these.",
+                            "Known devices that Glint RGB cannot drive yet. A device report helps add them.",
+                            "Windows lights these through Dynamic Lighting (Settings, Personalization). Glint RGB cannot drive them yet.",
+                            "Devices with a vendor control channel, where lighting usually sits; many have no lighting at all. A device report helps tell.",
+                        ][group.status];
+                    }
+                    for f in group.devices: FoundRow { item: f; status: group.status; }
+                }
+                if FoundState.scanned && FoundState.total == 0: Hint { text: "No lighting devices found on USB."; }
+            }
+        }
+    }
+}

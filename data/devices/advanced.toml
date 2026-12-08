@@ -1,0 +1,11 @@
+[[device]]
+name = "Advanced GTA 250 USB Gaming Mouse"
+kind = "mouse"
+bus = "usb"
+family = "Instant mouse"
+vid = "30FA"
+pid = "1030"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

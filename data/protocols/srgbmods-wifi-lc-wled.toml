@@ -1,0 +1,22 @@
+# SRGBmods Wifi LC for WLED: four channels of up to 200 LEDs each, set up by the user. Output
+# reports of 65 bytes on interface 2. Each frame, per lit channel: reports of up to 20 LEDs (report
+# number from 1, FF, reports in the channel, channel number from 1, colours). The firmware version
+# query is not sent.
+report = "output"
+length = 65
+per_packet = 20
+values = ["n", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9", "n10"]
+channels = 4
+start = []
+before = []
+frame = "00 {each n} FF {packets} {channel 1} {rgb}"
+then = []
+
+[[device]]
+name = "SRGBmods Wifi LC (WLED)"
+kind = "ledstrip"
+vid = "16D0"
+pid = "113B"
+interface = 2
+leds = 200
+values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]

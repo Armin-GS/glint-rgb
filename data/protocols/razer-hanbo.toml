@@ -1,0 +1,33 @@
+# Razer Hanbo Chroma all-in-one cooler: the pump cap (16 LEDs) and three fans (18 LEDs each).
+# Output reports of 65 bytes (a leading 00, then the command). Start: 82 01, 80 01 00 01, 80 01 01
+# 01, 82 01 (direct lighting on the pump cap and the fans). Each frame: 32 01 07 00 00 00 00 00
+# and the pump cap's colours, then 40 01 07 00 00 00 00 and the fan number (01 to 03) with that
+# fan's colours, green, red, blue, 2 ms apart. Volatile. Brightness (70) and every pump and fan
+# speed command are never sent.
+report = "output"
+length = 65
+per_packet = 70
+gap_ms = 2
+start_gap_ms = 2
+values = []
+source = 4
+risk = "This cooler also runs a pump and fans. Glint RGB sends only its lighting commands and never changes pump or fan speed."
+start = ["00 82 01", "00 80 01 00 01", "00 80 01 01 01", "00 82 01"]
+before = []
+frame = "00 32 01 07 00 00 00 00 00 {grb 0 16}"
+then = [
+  "00 40 01 07 00 00 00 00 01 {grb 16 34}",
+  "00 40 01 07 00 00 00 00 02 {grb 34 52}",
+  "00 40 01 07 00 00 00 00 03 {grb 52 70}",
+]
+
+[[device]]
+name = "Razer Hanbo Chroma"
+kind = "cooler"
+vid = "1532"
+pid = "0F35"
+interface = 0
+usage_page = "FF00"
+usage = "0001"
+leds = 70
+values = []

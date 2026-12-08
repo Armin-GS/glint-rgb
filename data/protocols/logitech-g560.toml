@@ -1,0 +1,21 @@
+# Logitech G560 speakers, four zones (two per speaker). Output reports 11 of 20 bytes, 15 ms
+# apart: FF 04 3E, the zone number, 01, its colour, 02. Volatile: effects stored on the device,
+# equalizer and audio settings are never sent.
+report = "output"
+length = 20
+per_packet = 4
+gap_ms = 15
+values = []
+start = []
+before = []
+frame = "11 FF 04 3E 00 01 {rgb 0 1} 02"
+then = ["11 FF 04 3E 01 01 {rgb 1 2} 02", "11 FF 04 3E 02 01 {rgb 2 3} 02", "11 FF 04 3E 03 01 {rgb 3 4} 02"]
+
+[[device]]
+name = "Logitech G560"
+kind = "speaker"
+vid = "046D"
+pid = "0A78"
+leds = 4
+values = []
+at = [[0, 2], [6, 0], [2, 0], [4, 2]]

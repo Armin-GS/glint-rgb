@@ -1,0 +1,24 @@
+# Mountain Makalu 67 mouse. Feature report A1 of 64 bytes. Start: A1 3C, 01 at byte 16 and 64 at
+# byte 41. Each frame: A1 3C, 0F at byte 16, the colours of the eight LEDs from byte 17 and 64 at
+# byte 41. Volatile: DPI, polling rate, debounce, angle snapping and lift-off distance are never
+# sent.
+report = "feature"
+length = 64
+per_packet = 8
+values = []
+start = ["A1 3C {at 16} 01 {at 41} 64"]
+before = []
+frame = "A1 3C {at 16} 0F {rgb} {at 41} 64"
+then = []
+
+[[device]]
+name = "Mountain Makalu 67"
+kind = "mouse"
+vid = "3282"
+pid = "0003"
+interface = 1
+usage_page = "FF01"
+usage = "0002"
+leds = 8
+values = []
+at = [[0, 0], [0, 1], [0, 2], [0, 3], [2, 3], [2, 2], [2, 1], [2, 0]]

@@ -1,0 +1,33 @@
+# SteelSeries Arena 7 and Arena 9 speakers: the bottom ring and rear light of the left speaker,
+# then of the right. One output report of 64 bytes per frame: report ID 06, A7 0F, then the four
+# colours. Volatile: audio settings and the save command are never sent.
+report = "output"
+length = 64
+per_packet = 4
+values = []
+start = []
+before = []
+frame = "06 A7 0F {rgb}"
+then = []
+
+[[device]]
+name = "SteelSeries Arena 7"
+kind = "speaker"
+vid = "1038"
+pid = "1A00"
+interface = 4
+usage_page = "FFC0"
+leds = 4
+values = []
+at = [[0, 0], [0, 2], [4, 0], [4, 2]]
+
+[[device]]
+name = "SteelSeries Arena 9"
+kind = "speaker"
+vid = "1038"
+pid = "1A05"
+interface = 4
+usage_page = "FFC0"
+leds = 4
+values = []
+at = [[0, 0], [0, 2], [4, 0], [4, 2]]

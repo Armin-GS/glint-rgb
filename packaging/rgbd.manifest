@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- Embedded in rgbd.exe by tools\package.ps1 -Identity: names the package (packaging\AppxManifest.xml)
+     whose identity the program runs with once that package is registered. -->
+<assembly manifestVersion="1.0" xmlns="urn:schemas-microsoft-com:asm.v1">
+  <assemblyIdentity version="1.0.0.0" name="GlintRGB.rgbd" />
+  <msix xmlns="urn:schemas-microsoft-com:msix.v1" publisher="CN=Glint RGB" packageName="GlintRGB" applicationId="rgbd" />
+</assembly>

@@ -1,0 +1,24 @@
+# Razer Cynosa Chroma Pro: a grid of 7 rows of 25 places. Feature reports of 91 bytes: report ID,
+# status, transaction ID 1F, two bytes of packets left, protocol type, data size, command class
+# and ID, 80 argument bytes, XOR of bytes 3 to 88, a reserved byte. Start: device mode 03 (00 04
+# 03). Each frame: one row command per row (0F 03, the row, columns 00 to 16, 25 colours), 1 ms
+# apart. Every command here is volatile (nothing is stored on the keyboard).
+report = "feature"
+length = 91
+per_packet = 25
+gap_ms = 1
+values = []
+start = ["00 00 1F 00 00 00 02 00 04 03 {at 89} {xor 3 88} 00"]
+before = []
+frame = "00 00 1F 00 00 00 4A 0F 03 00 00 {row} 00 16 {rgb} {at 89} {xor 3 88} 00"
+then = []
+
+[[device]]
+name = "Razer Cynosa Chroma Pro"
+kind = "keyboard"
+vid = "1532"
+pid = "022C"
+interface = 2
+leds = 175
+values = []
+grid = [7, 25]

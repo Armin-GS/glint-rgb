@@ -1,0 +1,26 @@
+# Cooler Master MP750 mats: one colour. Output reports of 65 bytes, report ID 0: 01 04 and the
+# colour, then 06. Volatile: effects and the save command are never sent.
+report = "output"
+length = 65
+per_packet = 1
+values = []
+start = []
+before = []
+frame = "00 01 04 {rgb}"
+then = ["00 06"]
+
+[[device]]
+name = "Cooler Master MP750 L"
+kind = "mousemat"
+vid = "2516"
+pid = "0107"
+leds = 1
+values = []
+
+[[device]]
+name = "Cooler Master MP750 M"
+kind = "mousemat"
+vid = "2516"
+pid = "0105"
+leds = 1
+values = []

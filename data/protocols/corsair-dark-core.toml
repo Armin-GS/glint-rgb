@@ -1,0 +1,53 @@
+# Corsair Dark Core, Corsair Dark Core SE. Output reports of 65 bytes on the collection with usage
+# page FFC2. Start: 00 07 05 02; 00 07 04 02. Each frame: 3 reports carrying the colours. Volatile:
+# DPI, profiles, hardware lighting and the save command are never sent.
+report = "output"
+length = 65
+per_packet = 3
+gap_ms = 5
+values = []
+start = ["00 07 05 02", "00 07 04 02"]
+start_gap_ms = 50
+before = []
+frame = "00 07 AA 00 00 01 07 00 00 64 {rgb 1 2} 00 00 00 05"
+then = ["00 07 AA 00 00 02 07 00 00 64 {rgb 2 3} 00 00 00 04", "00 07 AA 00 00 04 07 00 00 64 {rgb 0 1} 00 00 00 03"]
+
+[[device]]
+name = "Corsair Dark Core"
+kind = "mouse"
+vid = "1B1C"
+pid = "1B35"
+usage_page = "FFC2"
+leds = 3
+values = []
+at = [[1, 0], [1, 2], [0, 1]]
+
+[[device]]
+name = "Corsair Dark Core SE"
+kind = "mouse"
+vid = "1B1C"
+pid = "1B4B"
+usage_page = "FFC2"
+leds = 3
+values = []
+at = [[1, 0], [1, 2], [0, 1]]
+
+[[device]]
+name = "Corsair Dark Core SE"
+kind = "mouse"
+vid = "1B1C"
+pid = "1B51"
+usage_page = "FFC2"
+leds = 3
+values = []
+at = [[1, 0], [1, 2], [0, 1]]
+
+[[device]]
+name = "Corsair Dark Core"
+kind = "mouse"
+vid = "1B1C"
+pid = "1B64"
+usage_page = "FFC2"
+leds = 3
+values = []
+at = [[1, 0], [1, 2], [0, 1]]

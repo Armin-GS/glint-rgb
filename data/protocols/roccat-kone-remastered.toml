@@ -1,0 +1,25 @@
+# ROCCAT Kone AIMO Remastered. Feature reports. Start: 0E 06 01 01 00 FF (6 bytes). Each frame: one
+# colour report and a 1 ms rest. Volatile: DPI, polling rate, profiles and the save command are
+# never sent.
+report = "feature"
+length = 46
+per_packet = 11
+rest_ms = 1
+values = []
+start = ["0E 06 01 01 00 FF"]
+start_report = "feature"
+start_length = 6
+before = []
+frame = "0D 2E {rgb 0 1} 00 {rgb 1 2} 00 {rgb 2 3} 00 {rgb 3 4} 00 {rgb 4 5} 00 {rgb 5 6} 00 {rgb 6 7} 00 {rgb 7 8} 00 {rgb 8 9} 00 {rgb 9 10} 00 {rgb 10 11}"
+then = []
+
+[[device]]
+name = "ROCCAT Kone AIMO Remastered"
+kind = "mouse"
+vid = "1E7D"
+pid = "2E2C"
+interface = 0
+usage_page = "000B"
+leds = 11
+values = []
+at = [[3, 0], [1, 1], [2, 2], [1, 3], [2, 4], [5, 1], [4, 2], [5, 3], [4, 4], [0, 2], [6, 2]]

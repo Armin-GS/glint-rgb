@@ -1,0 +1,11 @@
+[[device]]
+name = "SayoDevice E1"
+kind = "keyboard"
+bus = "usb"
+family = "SayoDevice E1"
+vid = "8089"
+pid = "0007"
+tier = "read-only"
+save = "yes"
+direct = "yes"
+effects = "yes"

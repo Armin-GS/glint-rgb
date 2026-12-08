@@ -1,0 +1,24 @@
+# Fantech K24 (shares its product ID with the MAXFIT61). Output reports of 64 bytes, report ID 01,
+# on HID interface 2 (usage page FF1B, usage 91). Start: the seven setup reports of the MAXFIT61.
+# Each frame: 10 reports (01 0F, the bank, 00, the report number, the byte count) with each key's
+# red, green and blue at its place. Volatile: effects and the save command are never sent.
+report = "output"
+length = 64
+per_packet = 21
+values = []
+start = ["01 0D", "01 15", "01 0A", "01 02", "01 07 00 00 00 0E 00 04 03 FF", "01 17 00 00 00 01 01", "01 08 00 00 00 0D 02 03 03 FF 00 00 00 00 00 00 01"]
+before = []
+frame = "01 0F 00 00 00 36"
+then = ["01 0F 00 00 01 36 {rgb 0 4}", "01 0F 00 00 02 36 00 00 00 00 00 00 00 00 00 00 00 00 {rgb 4 8}", "01 0F 00 00 03 36 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 {rgb 8 12}", "01 0F 00 00 04 36 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 {rgb 12 15}", "01 0F 00 00 05 36 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 {rgb 15 17}", "01 0F 00 00 06 36 {rgb 17 19}", "01 0F 00 00 07 12 00 00 00 00 00 00 {rgb 19 20} 00 00 00 {rgb 20 21}", "01 0F 01 00 00 36", "01 0F 01 00 01 2D"]
+
+[[device]]
+name = "Fantech K24"
+kind = "keyboard"
+vid = "0416"
+pid = "C345"
+interface = 2
+usage_page = "FF1B"
+usage = "0091"
+leds = 21
+values = []
+at = [[0, 0], [1, 0], [2, 0], [3, 0], [0, 1], [1, 1], [2, 1], [3, 1], [0, 2], [1, 2], [2, 2], [3, 2], [0, 3], [1, 3], [2, 3], [0, 4], [1, 4], [2, 4], [3, 4], [0, 5], [2, 5]]

@@ -1,0 +1,32 @@
+# Corsair Glaive RGB, Corsair Glaive Pro. Output reports of 65 bytes on the collection with usage
+# page FFC2. Start: 00 07 05 02; 00 07 04 02. Each frame: 1 reports carrying the colours. Volatile:
+# DPI, profiles, hardware lighting and the save command are never sent.
+report = "output"
+length = 65
+per_packet = 3
+values = []
+start = ["00 07 05 02", "00 07 04 02"]
+start_gap_ms = 50
+before = []
+frame = "00 07 22 03 01 02 {rgb 0 1} 06 {rgb 1 2} 01 {rgb 2 3}"
+then = []
+
+[[device]]
+name = "Corsair Glaive RGB"
+kind = "mouse"
+vid = "1B1C"
+pid = "1B34"
+usage_page = "FFC2"
+leds = 3
+values = []
+at = [[1, 2], [1, 0], [1, 1]]
+
+[[device]]
+name = "Corsair Glaive Pro"
+kind = "mouse"
+vid = "1B1C"
+pid = "1B74"
+usage_page = "FFC2"
+leds = 3
+values = []
+at = [[1, 2], [1, 0], [1, 1]]

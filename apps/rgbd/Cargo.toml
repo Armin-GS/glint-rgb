@@ -1,0 +1,20 @@
+[package]
+name = "rgbd"
+description = "Glint RGB background daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glint-api = { path = "../../crates/interface/glint-api" }
+glint-scenes = { path = "../../crates/control/glint-scenes" }
+glint-config = { path = "../../crates/control/glint-config" }
+glint-diag = { path = "../../crates/foundation/glint-diag" }
+glint-platform = { path = "../../crates/foundation/glint-platform" }
+glint-transport = { path = "../../crates/hardware/glint-transport" }
+glint-devices = { path = "../../crates/hardware/glint-devices" }
+glint-canvas = { path = "../../crates/render/glint-canvas" }
+glint-inputs = { path = "../../crates/inputs/glint-inputs" }
+glint-safety = { path = "../../crates/hardware/glint-safety" }
+windows-sys = { version = "0.101", features = ["Win32_System_LibraryLoader"] }

@@ -1,0 +1,23 @@
+# ROCCAT Kain 100. Feature reports. Start: 0E 06 01 01 00 FF (6 bytes). Each frame: one colour
+# report and a 1 ms rest. Volatile: DPI, polling rate, profiles and the save command are never sent.
+report = "feature"
+length = 11
+per_packet = 1
+rest_ms = 1
+values = []
+start = ["0E 06 01 01 00 FF"]
+start_report = "feature"
+start_length = 6
+before = []
+frame = "0D 0B {rgb 0 1}"
+then = []
+
+[[device]]
+name = "ROCCAT Kain 100"
+kind = "mouse"
+vid = "1E7D"
+pid = "2D00"
+interface = 3
+leds = 1
+values = []
+at = [[1, 0]]

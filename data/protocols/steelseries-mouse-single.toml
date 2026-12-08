@@ -1,0 +1,82 @@
+# SteelSeries mice with one LED. Output reports: report ID 0, command 05 00, then the colour.
+# The start packet sets the steady effect (07 00 01). Volatile: the mouse keeps a change only
+# after its save command (09 00), which is never sent.
+report = "output"
+length = 6
+per_packet = 1
+values = []
+start = ["00 07 00 01"]
+frame = "00 05 00 {rgb}"
+then = []
+
+[[device]]
+name = "SteelSeries Rival 100"
+kind = "mouse"
+vid = "1038"
+pid = "1702"
+interface = 0
+leds = 1
+values = []
+
+[[device]]
+name = "SteelSeries Rival 100 (Dell China)"
+kind = "mouse"
+vid = "1038"
+pid = "170A"
+interface = 0
+leds = 1
+values = []
+
+[[device]]
+name = "SteelSeries Rival 100 Dota 2 Edition"
+kind = "mouse"
+vid = "1038"
+pid = "170B"
+interface = 0
+leds = 1
+values = []
+
+[[device]]
+name = "SteelSeries Rival 100 Dota 2 Edition (Lenovo)"
+kind = "mouse"
+vid = "1038"
+pid = "170C"
+interface = 0
+leds = 1
+values = []
+
+[[device]]
+name = "SteelSeries Rival 105"
+kind = "mouse"
+vid = "1038"
+pid = "1814"
+interface = 0
+leds = 1
+values = []
+
+[[device]]
+name = "SteelSeries Rival 110"
+kind = "mouse"
+vid = "1038"
+pid = "1729"
+interface = 0
+leds = 1
+values = []
+
+[[device]]
+name = "SteelSeries Rival 106"
+kind = "mouse"
+vid = "1038"
+pid = "1816"
+interface = 0
+leds = 1
+values = []
+
+[[device]]
+name = "SteelSeries Rival 300S"
+kind = "mouse"
+vid = "1038"
+pid = "1810"
+interface = 0
+leds = 1
+values = []

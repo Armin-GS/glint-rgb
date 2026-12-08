@@ -1,0 +1,8 @@
+[[device]]
+name = "Vertagear RGB LED Upgrade Kits"
+kind = "accessory"
+bus = "usb"
+family = "Vertagear RGB LED Upgrade Kits"
+vid = "1E71"
+pid = "2004"
+tier = "read-only"

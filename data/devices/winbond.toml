@@ -1,0 +1,11 @@
+[[device]]
+name = "Winbond Gaming Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Winbond Gaming Keyboard"
+vid = "0416"
+pid = "B23C"
+tier = "read-only"
+save = "automatic"
+direct = "n/a"
+effects = "yes"

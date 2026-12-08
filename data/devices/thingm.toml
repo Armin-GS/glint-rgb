@@ -1,0 +1,11 @@
+[[device]]
+name = "ThingM blink(1) mk2"
+kind = "ledstrip"
+bus = "usb"
+family = "ThingM Blink"
+vid = "27B8"
+pid = "01ED"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

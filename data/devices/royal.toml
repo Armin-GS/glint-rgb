@@ -1,0 +1,80 @@
+[[device]]
+name = "Royal Kludge RK61"
+kind = "keyboard"
+bus = "usb"
+family = "Royal Kludge RK61"
+vid = "258A"
+pid = "004A"
+tier = "read-only"
+
+[[device]]
+name = "Royal Kludge RK61"
+kind = "keyboard"
+bus = "usb"
+family = "Royal Kludge RK61"
+vid = "258A"
+pid = "0055"
+tier = "read-only"
+
+[[device]]
+name = "Royal Kludge RK61"
+kind = "keyboard"
+bus = "usb"
+family = "Royal Kludge RK61"
+vid = "258A"
+pid = "0060"
+tier = "read-only"
+
+[[device]]
+name = "Royal Kludge RK61"
+kind = "keyboard"
+bus = "usb"
+family = "Royal Kludge RK61"
+vid = "258A"
+pid = "007A"
+tier = "read-only"
+
+[[device]]
+name = "Royal Kludge RK84"
+kind = "keyboard"
+bus = "usb"
+family = "Royal Kludge RK84"
+vid = "258A"
+pid = "0059"
+tier = "read-only"
+
+[[device]]
+name = "Royal Kludge RK84"
+kind = "keyboard"
+bus = "usb"
+family = "Royal Kludge RK84"
+vid = "258A"
+pid = "005D"
+tier = "read-only"
+
+[[device]]
+name = "Royal Kludge RK84"
+kind = "keyboard"
+bus = "usb"
+family = "Royal Kludge RK84"
+vid = "258A"
+pid = "00C8"
+tier = "read-only"
+
+[[device]]
+name = "Royal Kludge RK84"
+kind = "keyboard"
+bus = "usb"
+family = "Royal Kludge RK84"
+vid = "258A"
+pid = "00F4"
+tier = "read-only"
+
+[[device]]
+name = "Royal Kludge RK84"
+kind = "keyboard"
+bus = "usb"
+family = "Royal Kludge RK84"
+vid = "258A"
+pid = "010D"
+tier = "read-only"

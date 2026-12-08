@@ -1,0 +1,225 @@
+// Colour choice: preset bars and a round swatch of the colour now, which opens a colour wheel
+// with red, green, blue and hex fields beside it; the check mark sends the colour made there.
+import { LineEdit, Slider } from "std-widgets.slint";
+import { Theme } from "../theme/steel.slint";
+import { IconButton, Swatch, Tips } from "basics.slint";
+
+// Hex text of a colour and back, done by the glue.
+export global ColourText {
+    pure callback hex(color) -> string;
+    // the colour a typed hex code names, or `old` when it names none
+    pure callback parse(string, color) -> color;
+}
+
+// A labelled number field of the picker, one row high.
+component Channel inherits HorizontalLayout {
+    in property <string> label;
+    in property <int> value;
+    callback accepted(int);
+    spacing: 6px;
+    height: 32px;
+    Text { text: root.label; width: 34px; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; }
+    edit := LineEdit {
+        width: 72px;
+        text: root.value;
+        input-type: number;
+        accepted(t) => { root.accepted(Math.clamp(t.to-float(), 0, 255)); }
+    }
+    changed value => { edit.text = self.value; }
+}
+
+// Hue around the wheel and saturation out from its centre, the channels and the hex code beside
+// it, brightness under both. The wheel stays at full brightness; the colour made shows beside the
+// colour now and is sent only by the check mark.
+component Wheel inherits VerticalLayout {
+    in property <color> colour;
+    callback apply(color);
+    callback cancel();
+    property <float> hue;
+    property <float> sat;
+    property <float> val;
+    property <color> made: hsv(root.hue, root.sat, root.val);
+    // as tall as the four fields beside it
+    property <length> size: 4 * 32px + 3 * 6px;
+    function load(c: color) {
+        root.hue = c.to-hsv().hue;
+        root.sat = c.to-hsv().saturation;
+        root.val = c.to-hsv().value;
+    }
+    function from-point(px: length, py: length) {
+        let dx = px - root.size / 2;
+        let dy = py - root.size / 2;
+        root.hue = Math.mod(Math.atan2(dx / 1px, -dy / 1px) / 1deg + 360, 360);
+        root.sat = Math.min(1, Math.sqrt(dx * dx / 1px / 1px + dy * dy / 1px / 1px) / (root.size / 2 / 1px));
+        // a hue picked while the colour is black shows at full brightness
+        if root.val == 0 { root.val = 1; }
+    }
+    init => { root.load(root.colour); }
+    changed val => { bright.value = self.val * 100; }
+    changed made => { hex.text = ColourText.hex(self.made); }
+    spacing: 10px;
+    HorizontalLayout {
+        spacing: 12px;
+        Rectangle {
+            width: root.size;
+            height: root.size;
+            // hues clockwise from red at the top
+            Rectangle {
+                border-radius: root.size / 2;
+                background: @conic-gradient(#FF0000 0deg, #FFFF00 60deg, #00FF00 120deg, #00FFFF 180deg, #0000FF 240deg, #FF00FF 300deg, #FF0000 360deg);
+            }
+            // white at the centre, none at the rim (the gradient reaches the box corner)
+            Rectangle {
+                border-radius: root.size / 2;
+                background: @radial-gradient(circle, #FFFFFF 0%, #FFFFFF00 70.71%);
+            }
+            Rectangle {
+                x: root.size / 2 + root.sat * root.size / 2 * Math.sin(root.hue * 1deg) - 7px;
+                y: root.size / 2 - root.sat * root.size / 2 * Math.cos(root.hue * 1deg) - 7px;
+                width: 14px;
+                height: 14px;
+                border-radius: 7px;
+                border-width: 2px;
+                border-color: #FFFFFF;
+                background: hsv(root.hue, root.sat, 1);
+            }
+            TouchArea {
+                accessible-role: slider;
+                accessible-label: "Colour wheel";
+                pointer-event(e) => {
+                    if e.kind == PointerEventKind.down { root.from-point(self.mouse-x, self.mouse-y); }
+                }
+                moved => { if self.pressed { root.from-point(self.mouse-x, self.mouse-y); } }
+            }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            Channel { label: "Red"; value: root.made.red; accepted(v) => { root.load(rgb(v, root.made.green, root.made.blue)); } }
+            Channel { label: "Green"; value: root.made.green; accepted(v) => { root.load(rgb(root.made.red, v, root.made.blue)); } }
+            Channel { label: "Blue"; value: root.made.blue; accepted(v) => { root.load(rgb(root.made.red, root.made.green, v)); } }
+            HorizontalLayout {
+                spacing: 6px;
+                height: 32px;
+                Text { text: "Hex"; width: 34px; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; }
+                hex := LineEdit {
+                    width: 72px;
+                    text: ColourText.hex(root.made);
+                    accepted(t) => {
+                        root.load(ColourText.parse(t, root.made));
+                        self.text = ColourText.hex(root.made);
+                    }
+                }
+            }
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Text { text: "Brightness"; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; }
+        bright := Slider {
+            horizontal-stretch: 1;
+            minimum: 0;
+            maximum: 100;
+            value: root.val * 100;
+            accessible-label: "Brightness";
+            changed(v) => { root.val = v / 100; }
+        }
+        Text { text: Math.round(root.val * 100) + "%"; width: 34px; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; horizontal-alignment: right; }
+    }
+    // the colour now and the one made, side by side, then the buttons
+    HorizontalLayout {
+        spacing: 6px;
+        Rectangle {
+            horizontal-stretch: 1;
+            height: 32px;
+            border-radius: Theme.radius;
+            border-width: 1px;
+            border-color: Theme.line;
+            clip: true;
+            accessible-role: text;
+            accessible-label: "Colour now " + ColourText.hex(root.colour) + ", new colour " + ColourText.hex(root.made);
+            HorizontalLayout {
+                Rectangle { background: root.colour; }
+                Rectangle { background: root.made; }
+            }
+        }
+        IconButton { label: "Cancel"; commands: "M 4 4 L 12 12 M 12 4 L 4 12"; clicked => { root.cancel(); } }
+        IconButton { label: "Apply"; commands: "M 3 8.5 L 6.5 12 L 13 4.5"; tint: Theme.verified; clicked => { root.apply(root.made); } }
+    }
+}
+
+
+
+// The preset bars, then the colour now as a round swatch in a rainbow ring that opens the
+// wheel under the row, its right edge on the row's.
+export component ColourChoice inherits HorizontalLayout {
+    in property <color> colour;
+    in property <[{name: string, colour: color}]> presets: [
+        { name: "Red", colour: #FF0000 },
+        { name: "Green", colour: #00FF00 },
+        { name: "Blue", colour: #0000FF },
+        { name: "Cyan", colour: #22D3EE },
+        { name: "Amber", colour: #FFB020 },
+        { name: "Violet", colour: #A855F7 },
+        { name: "White", colour: #FFFFFF },
+        { name: "Off", colour: #000000 },
+    ];
+    callback pick(color);
+    spacing: 6px;
+    alignment: end;
+    for p in root.presets: VerticalLayout {
+        alignment: center;
+        Swatch { colour: p.colour; name: p.name; clicked => { root.pick(p.colour); } }
+    }
+    VerticalLayout {
+        alignment: center;
+        padding-left: 4px;
+        custom := Rectangle {
+            width: 24px;
+            height: 24px;
+            border-radius: 12px;
+            background: @conic-gradient(#FF0000 0deg, #FFFF00 60deg, #00FF00 120deg, #00FFFF 180deg, #0000FF 240deg, #FF00FF 300deg, #FF0000 360deg);
+            accessible-role: button;
+            accessible-label: "Custom colour";
+            Rectangle {
+                width: 16px;
+                height: 16px;
+                border-radius: 8px;
+                border-width: 1px;
+                border-color: Theme.panel;
+                background: root.colour;
+            }
+            touch := TouchArea {
+                changed has-hover => { Tips.hover(self.has-hover, "Custom colour", custom.absolute-position, custom.width, custom.height); }
+                clicked => {
+                    Tips.text = "";
+                    popup.show();
+                }
+            }
+        }
+    }
+    // stays open while its own controls are used; a click outside or Cancel drops the change
+    popup := PopupWindow {
+        close-policy: close-on-click-outside;
+        x: root.width - self.width;
+        y: root.height + 6px;
+        width: 300px;
+        height: wheel.preferred-height;
+        Rectangle {
+            background: Theme.panel;
+            border-color: Theme.line;
+            border-width: 1px;
+            border-radius: Theme.card-radius;
+            drop-shadow-blur: 12px;
+            drop-shadow-color: #00000080;
+        }
+        wheel := Wheel {
+            padding: 14px;
+            colour: root.colour;
+            apply(c) => {
+                root.pick(c);
+                popup.close();
+            }
+            cancel => { popup.close(); }
+        }
+    }
+}

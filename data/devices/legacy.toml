@@ -1,0 +1,26 @@
+[[device]]
+name = "Legacy Dark Core"
+kind = "mouse"
+bus = "usb"
+family = "Legacy Corsair Mouse"
+vid = "1B1C"
+pid = "1B35"
+tier = "read-only"
+
+[[device]]
+name = "Legacy Dark Core"
+kind = "mouse"
+bus = "usb"
+family = "Legacy Corsair Mouse"
+vid = "1B1C"
+pid = "1B64"
+tier = "read-only"
+
+[[device]]
+name = "Legacy Dark Core SE"
+kind = "mouse"
+bus = "usb"
+family = "Legacy Corsair Mouse"
+vid = "1B1C"
+pid = "1B51"
+tier = "read-only"

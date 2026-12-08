@@ -1,0 +1,11 @@
+[[device]]
+name = "Dark Project KD3B V2"
+kind = "keyboard"
+bus = "usb"
+family = "Dark Project Keyboard"
+vid = "195D"
+pid = "2061"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"

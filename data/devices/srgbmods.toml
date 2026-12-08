@@ -1,0 +1,50 @@
+[[device]]
+name = "SRGBMods LED Controller v1"
+kind = "ledstrip"
+bus = "usb"
+family = "SRGBmods LED Controller V1"
+vid = "16D0"
+pid = "1205"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"
+
+[[device]]
+name = "SRGBmods LED Controller v2"
+kind = "ledstrip"
+bus = "usb"
+family = "SRGBmods LED Controller v2"
+vid = "16D0"
+pid = "1201"
+tier = "read-only"
+
+[[device]]
+name = "SRGBmods Pico LED Controller"
+kind = "ledstrip"
+bus = "usb"
+family = "SRGBmods LED Controller V1"
+vid = "16D0"
+pid = "1123"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"
+
+[[device]]
+name = "SRGBmods Wifi LC - Nanoleaf"
+kind = "accessory"
+bus = "usb"
+family = "SRGBmods Wifi LC - Nanoleaf"
+vid = "16D0"
+pid = "1176"
+tier = "read-only"
+
+[[device]]
+name = "SRGBmods Wifi LC - WLED"
+kind = "ledstrip"
+bus = "usb"
+family = "SRGBmods Wifi LC - WLED"
+vid = "16D0"
+pid = "113B"
+tier = "read-only"

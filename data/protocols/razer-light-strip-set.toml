@@ -1,0 +1,40 @@
+# Razer Chroma light strip set: three channels of up to 120 LEDs each, set up by the user. Start,
+# on interface 0 (91-byte feature reports, XOR of bytes 3 to 88 at byte 89): software mode
+# (00 04 03 01). With writing to the device turned on: the two setup reports 00 37 01 and
+# 00 47 01 01, whose storage is not documented. Each frame, on interface 1: one 381-byte feature
+# report per lit channel (04, or 84 for the third: channel twice, 00, LED count less one,
+# colours), 10 ms apart.
+report = "feature"
+length = 381
+per_packet = 120
+gap_ms = 10
+values = []
+channels = 3
+second = [0, "000C", "0001"]
+start_on_second = true
+start_report = "feature"
+start_length = 91
+start = ["00 00 1F 00 00 00 02 00 04 03 01 {at 89} {xor 3 88} 00"]
+save = [
+    "00 00 1F 00 00 00 01 00 37 01 {at 89} {xor 3 88} 00",
+    "00 00 9F 00 00 00 02 00 47 01 01 {at 89} {xor 3 88} 00",
+]
+save_known = true
+before = []
+frame = [
+    "00 04 {channel} {channel} 00 {last} {rgb}",
+    "00 04 {channel} {channel} 00 {last} {rgb}",
+    "00 84 {channel} {channel} 00 {last} {rgb}",
+]
+then = []
+
+[[device]]
+name = "Razer Chroma Light Strip Set"
+kind = "ledstrip"
+vid = "1532"
+pid = "0F2C"
+interface = 1
+usage_page = "000C"
+usage = "0001"
+leds = 120
+values = []

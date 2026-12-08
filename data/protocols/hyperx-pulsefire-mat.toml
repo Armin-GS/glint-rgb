@@ -1,0 +1,36 @@
+# HyperX Pulsefire Mat: two LEDs, bottom left and top right. Every frame opens with feature
+# report 04 F2 (byte 9: 02), then one feature report with each LED as 81 and its colour.
+# Volatile: effects and the save command are never sent, so the stored lighting comes back
+# when the mat is plugged in again.
+report = "feature"
+length = 65
+per_packet = 2
+values = []
+start = []
+before = ["00 04 F2 {at 9} 02"]
+frame = "00 {81 rgb}"
+then = []
+
+[[device]]
+name = "HyperX Pulsefire Mat"
+kind = "mousemat"
+vid = "03F0"
+pid = "0F8D"
+interface = 1
+usage_page = "FF90"
+usage = "FF00"
+leds = 2
+values = []
+at = [[0, 6], [15, 0]]
+
+[[device]]
+name = "HyperX Pulsefire Mat"
+kind = "mousemat"
+vid = "0951"
+pid = "1741"
+interface = 1
+usage_page = "FF90"
+usage = "FF00"
+leds = 2
+values = []
+at = [[0, 6], [15, 0]]

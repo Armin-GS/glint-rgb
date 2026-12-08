@@ -1,0 +1,8 @@
+[[device]]
+name = "Feker IK75 (QMK/VIA)"
+kind = "accessory"
+bus = "usb"
+family = "Feker IK75 (QMK/VIA)"
+vid = "F2E7"
+pid = "1226"
+tier = "read-only"

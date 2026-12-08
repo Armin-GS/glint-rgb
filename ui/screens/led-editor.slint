@@ -1,0 +1,370 @@
+// LED editor: where each LED of one component sits, in mm from its centre before the component is
+// turned or stretched on the Layout page. Presets ring, line and grid; drag a dot or type its
+// position, on a grid when Grid is on; pick several (Ctrl+click or a box) to move or turn them
+// together; light one LED to find it; a second spot for an LED seen in two places. Going back
+// fits the component's box to its LEDs.
+import { Button, ComboBox } from "std-widgets.slint";
+import { Theme } from "../theme/steel.slint";
+import { Field, Units } from "../components/basics.slint";
+import { LayoutState, LayoutItem, LayoutDot } from "layout.slint";
+
+// One choice of a segmented control.
+component Segment inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked;
+    min-width: label.preferred-width + 24px;
+    background: root.active ? Theme.hover : touch.has-hover ? Theme.raised : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    touch := TouchArea { clicked => { root.clicked(); } }
+    label := Text { text: root.text; color: root.active ? Theme.text-high : Theme.text-mid; font-size: 13px; }
+}
+
+// A draggable LED dot at `x-mm`, `y-mm` (`mm` is one millimetre on screen), shifted by `dx`, `dy`
+// while it is dragged; the editor keeps the shift so picked dots move together.
+component Dot inherits Rectangle {
+    in property <float> x-mm;
+    in property <float> y-mm;
+    in property <length> mm;
+    in property <length> cx;
+    in property <length> cy;
+    in property <length> dx;
+    in property <length> dy;
+    in property <string> label;
+    in property <bool> first;
+    in property <bool> chosen;
+    // a second spot: drawn as a dashed ring
+    in property <bool> spot;
+    // true with Ctrl or Shift held
+    callback pressed(bool);
+    callback drag(length, length);
+    callback dropped();
+    property <length> size: root.first ? 22px : 18px;
+    x: root.cx + root.x-mm * root.mm + root.dx - self.size / 2;
+    y: root.cy + root.y-mm * root.mm + root.dy - self.size / 2;
+    width: self.size;
+    height: self.size;
+    border-radius: self.size / 2;
+    background: root.spot ? transparent : root.first ? Theme.accent : Theme.text-mid;
+    border-width: root.chosen ? 3px : root.spot ? 1.5px : 0px;
+    border-color: root.chosen ? Theme.accent-text : Theme.text-mid;
+    accessible-role: button;
+    accessible-label: root.spot ? "Second spot of LED " + root.label : "LED " + root.label;
+    Text {
+        text: root.label;
+        color: root.spot ? Theme.text-mid : Theme.window;
+        font-size: 10px;
+        font-weight: 600;
+    }
+    TouchArea {
+        mouse-cursor: move;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down { root.pressed(e.modifiers.control || e.modifiers.shift); }
+            if e.kind == PointerEventKind.up { root.dropped(); }
+        }
+        moved => { root.drag(self.mouse-x - self.pressed-x, self.mouse-y - self.pressed-y); }
+    }
+}
+
+export component LedEditor inherits Rectangle {
+    // an output is turned on
+    in property <bool> devices-found;
+    property <LayoutItem> item: LayoutState.selected >= 0 ? LayoutState.items[LayoutState.selected] : { };
+    property <int> led: min(LayoutState.led, max(0, root.item.leds - 1));
+    property <LayoutDot> dot: root.item.dots[root.led];
+    // the grid: on by default, its step in mm (the choices follow the units)
+    property <bool> grid: true;
+    property <int> step-index: 2;
+    property <[float]> steps: Units.inches ? [1.5875, 3.175, 6.35, 12.7] : [1, 2, 5, 10];
+    property <float> step: root.steps[root.step-index];
+    pure function snapped(v: float) -> float { return root.grid ? Math.round(v / root.step) * root.step : Math.round(v * 10) / 10; }
+    // the LED (or second spot) dragged now, -1 for none, and how far it moved on screen
+    property <int> dragging: -1;
+    property <int> spot-dragging: -1;
+    property <length> drag-x;
+    property <length> drag-y;
+    // a picked LED dragged takes the other picked ones with it
+    property <bool> group: root.dragging >= 0 && LayoutState.picked-count > 1 && LayoutState.picked[root.dragging];
+
+    VerticalLayout {
+        // ── Bar ──────────────────────────────────────────────────
+        HorizontalLayout {
+            height: 56px;
+            padding: 12px;
+            padding-left: 20px;
+            padding-right: 20px;
+            spacing: 12px;
+            Button {
+                text: "Back to layout";
+                clicked => {
+                    LayoutState.fit-box(root.item.header, root.item.index);
+                    LayoutState.editing-leds = false;
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                Text { text: root.item.name; color: Theme.text-high; font-size: 17px; font-weight: 600; overflow: elide; }
+            }
+            Rectangle {
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Theme.line;
+                clip: true;
+                HorizontalLayout {
+                    Segment { text: "Snap to grid"; active: root.grid; clicked => { root.grid = !root.grid; } }
+                }
+            }
+            ComboBox {
+                width: 110px;
+                enabled: root.grid;
+                model: Units.inches ? ["1/16 in", "1/8 in", "1/4 in", "1/2 in"] : ["1 mm", "2 mm", "5 mm", "10 mm"];
+                current-index <=> root.step-index;
+            }
+            Rectangle {
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: Theme.line;
+                clip: true;
+                HorizontalLayout {
+                    Segment { text: "Ring"; active: root.item.shape == 0; clicked => { LayoutState.led-preset(root.item.header, root.item.index, 0); } }
+                    Segment { text: "Line"; active: root.item.shape == 1; clicked => { LayoutState.led-preset(root.item.header, root.item.index, 1); } }
+                    Segment { text: "Grid"; clicked => { LayoutState.led-preset(root.item.header, root.item.index, 2); } }
+                    Segment { text: "LED by LED"; active: root.item.shape == 2; }
+                }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.line; }
+
+        HorizontalLayout {
+            // ── The component's LEDs ─────────────────────────────
+            area := Rectangle {
+                horizontal-stretch: 1;
+                min-width: 420px;
+                background: Theme.window;
+                // the LEDs' reach and a small margin, at least 15 mm, so a few close LEDs are not blown up
+                property <float> reach-x: max(15, root.item.half-w + 8);
+                property <float> reach-y: max(15, root.item.half-h + 8);
+                property <length> mm: min((self.width - 48px) / (2 * self.reach-x), (self.height - 72px) / (2 * self.reach-y));
+                property <length> cx: self.width / 2;
+                property <length> cy: (self.height - 24px) / 2;
+                // a box drawn on the empty area picks the LEDs in it
+                property <bool> boxing;
+                property <bool> adding;
+                pure function to-mm-x(v: length) -> float { return (v - self.cx) / self.mm; }
+                pure function to-mm-y(v: length) -> float { return (v - self.cy) / self.mm; }
+                frame := Rectangle {
+                    x: area.cx - area.reach-x * area.mm;
+                    y: area.cy - area.reach-y * area.mm;
+                    width: 2 * area.reach-x * area.mm;
+                    height: 2 * area.reach-y * area.mm;
+                    border-radius: 6px;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    background: Theme.panel;
+                    clip: true;
+                    // grid lines through the centre, at least 8 px apart (every few steps when close)
+                    property <float> gap: root.step * Math.ceil(8px / (root.step * area.mm));
+                    property <int> nx: Math.floor(area.reach-x / self.gap);
+                    property <int> ny: Math.floor(area.reach-y / self.gap);
+                    if root.grid: Rectangle {
+                        for i in 2 * frame.nx + 1: Rectangle {
+                            x: (area.reach-x + (i - frame.nx) * frame.gap) * area.mm;
+                            width: 1px;
+                            height: frame.height;
+                            background: Theme.line;
+                        }
+                        for i in 2 * frame.ny + 1: Rectangle {
+                            y: (area.reach-y + (i - frame.ny) * frame.gap) * area.mm;
+                            height: 1px;
+                            width: frame.width;
+                            background: Theme.line;
+                        }
+                    }
+                }
+                // the centre
+                Rectangle { x: area.cx - 6px; y: area.cy; width: 12px; height: 1px; background: Theme.text-low; }
+                Rectangle { x: area.cx; y: area.cy - 6px; width: 1px; height: 12px; background: Theme.text-low; }
+                box := TouchArea {
+                    pointer-event(e) => {
+                        if e.kind == PointerEventKind.down { area.adding = e.modifiers.control || e.modifiers.shift; }
+                        if e.kind == PointerEventKind.up {
+                            if area.boxing {
+                                LayoutState.pick-box(root.item.header, root.item.index, area.to-mm-x(self.pressed-x), area.to-mm-y(self.pressed-y), area.to-mm-x(self.mouse-x), area.to-mm-y(self.mouse-y), area.adding);
+                            } else if !area.adding {
+                                LayoutState.pick(root.item.header, root.item.index, -1, 3);
+                            }
+                            area.boxing = false;
+                        }
+                    }
+                    moved => { area.boxing = true; }
+                }
+                if area.boxing: Rectangle {
+                    x: min(box.pressed-x, box.mouse-x);
+                    y: min(box.pressed-y, box.mouse-y);
+                    width: abs(box.mouse-x - box.pressed-x);
+                    height: abs(box.mouse-y - box.pressed-y);
+                    border-width: 1px;
+                    border-color: Theme.accent;
+                    background: Theme.accent.with-alpha(0.12);
+                }
+                for s in root.item.extra: Dot {
+                    x-mm: s.x;
+                    y-mm: s.y;
+                    mm: area.mm;
+                    cx: area.cx;
+                    cy: area.cy;
+                    dx: s.led == root.spot-dragging ? root.drag-x : 0;
+                    dy: s.led == root.spot-dragging ? root.drag-y : 0;
+                    label: s.led + 1;
+                    spot: true;
+                    chosen: s.led == root.led;
+                    pressed => {
+                        LayoutState.led = s.led;
+                        root.spot-dragging = s.led;
+                        root.drag-x = 0;
+                        root.drag-y = 0;
+                    }
+                    drag(x, y) => {
+                        root.drag-x += x;
+                        root.drag-y += y;
+                    }
+                    dropped => {
+                        if root.drag-x != 0 || root.drag-y != 0 {
+                            LayoutState.move-spot(root.item.header, root.item.index, s.led, root.snapped(s.x + root.drag-x / area.mm), root.snapped(s.y + root.drag-y / area.mm));
+                        }
+                        root.spot-dragging = -1;
+                        root.drag-x = 0;
+                        root.drag-y = 0;
+                    }
+                }
+                for d[k] in root.item.dots: Dot {
+                    x-mm: d.x;
+                    y-mm: d.y;
+                    mm: area.mm;
+                    cx: area.cx;
+                    cy: area.cy;
+                    dx: k == root.dragging || (root.group && LayoutState.picked[k]) ? root.drag-x : 0;
+                    dy: k == root.dragging || (root.group && LayoutState.picked[k]) ? root.drag-y : 0;
+                    label: k + 1;
+                    first: k == 0;
+                    chosen: k == root.led || LayoutState.picked[k];
+                    pressed(add) => {
+                        LayoutState.led = k;
+                        if add {
+                            LayoutState.pick(root.item.header, root.item.index, k, 1);
+                        } else if !LayoutState.picked[k] {
+                            LayoutState.pick(root.item.header, root.item.index, k, 0);
+                        }
+                        root.dragging = k;
+                        root.drag-x = 0;
+                        root.drag-y = 0;
+                    }
+                    drag(x, y) => {
+                        root.drag-x += x;
+                        root.drag-y += y;
+                    }
+                    dropped => {
+                        if root.drag-x != 0 || root.drag-y != 0 {
+                            // the dragged LED lands on the grid; picked ones move as far as it did
+                            let bx = root.snapped(d.x + root.drag-x / area.mm) - d.x;
+                            let by = root.snapped(d.y + root.drag-y / area.mm) - d.y;
+                            if root.group {
+                                LayoutState.move-picked(root.item.header, root.item.index, bx, by);
+                            } else {
+                                LayoutState.move-led(root.item.header, root.item.index, k, d.x + bx, d.y + by);
+                            }
+                        }
+                        root.dragging = -1;
+                        root.drag-x = 0;
+                        root.drag-y = 0;
+                    }
+                }
+                Text {
+                    x: 16px;
+                    y: parent.height - 28px;
+                    text: "Drag a dot to move it; Ctrl+click or draw a box to pick several. LED 1 is blue. Positions are before turning and stretching.";
+                    color: Theme.text-low;
+                    font-size: 12px;
+                }
+            }
+            Rectangle { width: 1px; background: Theme.line; }
+
+            // ── The picked LEDs and all LEDs ──────────────────────
+            Rectangle {
+                width: 240px;
+                background: Theme.panel;
+                VerticalLayout {
+                    padding: 18px;
+                    spacing: 10px;
+                    alignment: start;
+                    if LayoutState.picked-count > 1: VerticalLayout {
+                        spacing: 10px;
+                        Text { text: LayoutState.picked-count + " LEDs picked"; color: Theme.text-high; font-size: 15px; font-weight: 600; }
+                        Text { text: "Drag one of them to move them all."; color: Theme.text-low; font-size: 12px; wrap: word-wrap; }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Button { text: "Turn left 15°"; clicked => { LayoutState.turn-picked(root.item.header, root.item.index, -15); } }
+                            Button { text: "Right 15°"; clicked => { LayoutState.turn-picked(root.item.header, root.item.index, 15); } }
+                        }
+                        Field {
+                            label: "Turn by (degrees, clockwise)";
+                            field-width: 204px;
+                            value: 90;
+                            accepted(v) => { LayoutState.turn-picked(root.item.header, root.item.index, v); }
+                        }
+                        Button { text: "Pick none"; clicked => { LayoutState.pick(root.item.header, root.item.index, -1, 3); } }
+                    }
+                    if LayoutState.picked-count <= 1: VerticalLayout {
+                        spacing: 10px;
+                        Text { text: "LED " + (root.led + 1) + " of " + root.item.leds; color: Theme.text-high; font-size: 15px; font-weight: 600; }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            Field {
+                                label: "X";
+                                mm: true;
+                                field-width: 97px;
+                                value: root.dot.x;
+                                accepted(v) => { LayoutState.move-led(root.item.header, root.item.index, root.led, v, root.dot.y); }
+                            }
+                            Field {
+                                label: "Y";
+                                mm: true;
+                                field-width: 97px;
+                                value: root.dot.y;
+                                accepted(v) => { LayoutState.move-led(root.item.header, root.item.index, root.led, root.dot.x, v); }
+                            }
+                        }
+                        Button {
+                            text: "Light this LED";
+                            enabled: root.devices-found;
+                            clicked => { LayoutState.identify(root.item.header, root.item.first + root.led, 1); }
+                        }
+                        Button {
+                            text: root.dot.spot2 ? "Remove the second spot" : "Add a second spot";
+                            clicked => { LayoutState.led-action(root.item.header, root.item.index, root.led, root.dot.spot2 ? 3 : 2); }
+                        }
+                        Text {
+                            text: "For one LED seen in two places, like a pump head lit from one LED. It shows the same colour in both.";
+                            color: Theme.text-low;
+                            font-size: 12px;
+                            wrap: word-wrap;
+                        }
+                    }
+                    Rectangle { height: 1px; background: Theme.line; }
+                    Text { text: "All LEDs"; color: Theme.text-high; font-size: 15px; font-weight: 600; }
+                    Button { text: "Pick all"; clicked => { LayoutState.pick(root.item.header, root.item.index, -1, 2); } }
+                    Button { text: "Reverse direction"; clicked => { LayoutState.led-action(root.item.header, root.item.index, 0, 0); } }
+                    Button { text: "Move LED 1 one step"; clicked => { LayoutState.led-action(root.item.header, root.item.index, 0, 1); } }
+                    Button { text: "Fit the box to the LEDs"; clicked => { LayoutState.fit-box(root.item.header, root.item.index); } }
+                    Button {
+                        text: "Blink the whole component";
+                        enabled: root.devices-found;
+                        clicked => { LayoutState.identify(root.item.header, root.item.first, root.item.leds); }
+                    }
+                }
+            }
+        }
+    }
+}

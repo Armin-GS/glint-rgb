@@ -1,0 +1,17 @@
+[[device]]
+name = "Aqua Computer Farbwerk 360"
+kind = "accessory"
+bus = "usb"
+family = "Aqua Computer Farbwerk 360"
+vid = "0C70"
+pid = "F010"
+tier = "read-only"
+
+[[device]]
+name = "Aqua Computer Farbwerk Nano"
+kind = "accessory"
+bus = "usb"
+family = "Aqua Computer Farbwerk Nano"
+vid = "0C70"
+pid = "F00F"
+tier = "read-only"

@@ -1,0 +1,11 @@
+[[device]]
+name = "Np93 ALPHA - Gaming Mouse"
+kind = "mouse"
+bus = "usb"
+family = "Lexip Mouse"
+vid = "04D8"
+pid = "FD0A"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"

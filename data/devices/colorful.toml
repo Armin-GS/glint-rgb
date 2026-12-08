@@ -1,0 +1,32 @@
+[[device]]
+name = "Colorful 3060 iGame Ultra"
+kind = "gpu"
+bus = "i2c"
+family = "Colorful Ampere GPU"
+vid = "10DE"
+pid = "2544"
+svid = "7377"
+spid = "1500"
+tier = "read-only"
+
+[[device]]
+name = "Colorful 3090 iGame Advanced OC-V"
+kind = "gpu"
+bus = "i2c"
+family = "Colorful Ampere GPU"
+vid = "10DE"
+pid = "2204"
+svid = "7377"
+spid = "140A"
+tier = "read-only"
+
+[[device]]
+name = "Colorful 4070Ti Battle Axe"
+kind = "gpu"
+bus = "i2c"
+family = "Colorful Ampere GPU"
+vid = "10DE"
+pid = "2782"
+svid = "7377"
+spid = "2001"
+tier = "read-only"

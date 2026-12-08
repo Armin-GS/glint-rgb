@@ -1,0 +1,160 @@
+# Thermaltake Riing Quad and LEDBOX controllers (lighting only): five channels of up to 60 LEDs,
+# set up by the user. Output reports of 193 bytes. Start: FE 33. Each frame: one report per lit
+# channel, 32 52, the channel (01 to 05), direct mode 24 and the colours, green, red, blue.
+# Volatile. Fan speed (32 51) and the speed read (33 51) are never sent; the controller keeps
+# running its fans by itself.
+report = "output"
+length = 193
+per_packet = 60
+values = []
+channels = 5
+source = 4
+risk = "This controller also runs fans. Glint RGB sends only its lighting commands and never changes fan speed."
+start = ["00 FE 33"]
+before = []
+frame = "00 32 52 {channel 1} 24 {grb}"
+then = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "2260"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "2261"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "2262"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "2263"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "2264"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "2265"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "2266"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "2267"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "2268"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "2269"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "226A"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "226B"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "226C"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "226D"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "226E"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "226F"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "2270"
+leds = 60
+values = []
+
+[[device]]
+name = "Thermaltake Riing Quad Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "232B"
+leds = 60
+values = []

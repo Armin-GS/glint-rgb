@@ -1,0 +1,531 @@
+# Razer standard matrix. Feature reports of 91 bytes: report ID, status, transaction ID, two bytes of packets
+# left, protocol type, data size, command class and ID, 80 argument bytes, XOR of bytes 3 to
+# 88, a reserved byte. Every command here is volatile (nothing is stored on the device).
+report = "feature"
+length = 91
+per_packet = "cols"
+values = ["rid", "tid", "size", "cols"]
+start = []
+# custom frame, one row of LEDs (row, first and last column, colours)
+frame = "{rid} 00 {tid} 00 00 00 {size} 03 0B FF {row} 00 {last} {rgb} {at 89} {xor 3 88} 00"
+# switch to the custom frame just sent
+then = ["{rid} 00 {tid} 00 00 00 02 03 0A 05 00 {at 89} {xor 3 88} 00"]
+
+[[device]]
+name = "Razer Naga Hex V2"
+kind = "mouse"
+vid = "1532"
+pid = "0050"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 63, 13, 3]
+
+[[device]]
+name = "Razer BlackWidow Chroma"
+kind = "keyboard"
+vid = "1532"
+pid = "0203"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 70, 22]
+
+[[device]]
+name = "Razer Blade Stealth (2016)"
+kind = "laptop"
+vid = "1532"
+pid = "0205"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer BlackWidow Chroma Tournament Edition"
+kind = "keyboard"
+vid = "1532"
+pid = "0209"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 70, 22]
+
+[[device]]
+name = "Razer Blade (2016)"
+kind = "laptop"
+vid = "1532"
+pid = "020F"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade Pro (2016)"
+kind = "laptop"
+vid = "1532"
+pid = "0210"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 150
+grid = [6, 25]
+values = [0, 63, 79, 25]
+
+[[device]]
+name = "Razer Blackwidow Chroma Overwatch"
+kind = "keyboard"
+vid = "1532"
+pid = "0211"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 70, 22]
+
+[[device]]
+name = "Razer Core"
+kind = "gpu"
+vid = "1532"
+pid = "0215"
+interface = 0
+usage_page = "FF00"
+usage = "0001"
+leds = 9
+values = [0, 63, 31, 9]
+
+[[device]]
+name = "Razer BlackWidow X Chroma"
+kind = "keyboard"
+vid = "1532"
+pid = "0216"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 70, 22]
+
+[[device]]
+name = "Razer BlackWidow X Chroma Tournament Edition"
+kind = "keyboard"
+vid = "1532"
+pid = "021A"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 70, 22]
+
+[[device]]
+name = "Razer Blade Stealth (Late 2016)"
+kind = "laptop"
+vid = "1532"
+pid = "0220"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer BlackWidow Chroma V2"
+kind = "keyboard"
+vid = "1532"
+pid = "0221"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 70, 22]
+
+[[device]]
+name = "Razer Blade (Late 2016)"
+kind = "laptop"
+vid = "1532"
+pid = "0224"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade Pro (2017)"
+kind = "laptop"
+vid = "1532"
+pid = "0225"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 150
+grid = [6, 25]
+values = [0, 63, 79, 25]
+
+[[device]]
+name = "Razer Blade Stealth (2017)"
+kind = "laptop"
+vid = "1532"
+pid = "022D"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade Pro (2017 FullHD)"
+kind = "laptop"
+vid = "1532"
+pid = "022F"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 150
+grid = [6, 25]
+values = [0, 63, 79, 25]
+
+[[device]]
+name = "Razer Blade Stealth (Late 2017)"
+kind = "laptop"
+vid = "1532"
+pid = "0232"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (2018 Advanced)"
+kind = "laptop"
+vid = "1532"
+pid = "0233"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade Pro (2019)"
+kind = "laptop"
+vid = "1532"
+pid = "0234"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade Stealth (2019)"
+kind = "laptop"
+vid = "1532"
+pid = "0239"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (2019 Advanced)"
+kind = "laptop"
+vid = "1532"
+pid = "023A"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (2018 Base)"
+kind = "laptop"
+vid = "1532"
+pid = "023B"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (2018 Mercury)"
+kind = "laptop"
+vid = "1532"
+pid = "0240"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (2019 Mercury)"
+kind = "laptop"
+vid = "1532"
+pid = "0245"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (2019 Base)"
+kind = "laptop"
+vid = "1532"
+pid = "0246"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 63, 7, 1]
+
+[[device]]
+name = "Razer Blade Stealth (Late 2019)"
+kind = "laptop"
+vid = "1532"
+pid = "024A"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 63, 7, 1]
+
+[[device]]
+name = "Razer Blade Pro (Late 2019)"
+kind = "laptop"
+vid = "1532"
+pid = "024C"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (2019 Studio)"
+kind = "laptop"
+vid = "1532"
+pid = "024D"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade Stealth (2020)"
+kind = "laptop"
+vid = "1532"
+pid = "0252"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 63, 7, 1]
+
+[[device]]
+name = "Razer Blade 15 (2020 Advanced)"
+kind = "laptop"
+vid = "1532"
+pid = "0253"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (2020 Base)"
+kind = "laptop"
+vid = "1532"
+pid = "0255"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 16
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade Pro 17 (2020)"
+kind = "laptop"
+vid = "1532"
+pid = "0256"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade Stealth (Late 2020)"
+kind = "laptop"
+vid = "1532"
+pid = "0259"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 16
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade (Late 2020)"
+kind = "laptop"
+vid = "1532"
+pid = "0268"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Book 13 (2020)"
+kind = "laptop"
+vid = "1532"
+pid = "026A"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (2021 Advanced)"
+kind = "laptop"
+vid = "1532"
+pid = "026D"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (2021 Base)"
+kind = "laptop"
+vid = "1532"
+pid = "026F"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 16
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 14 (2021)"
+kind = "laptop"
+vid = "1532"
+pid = "0270"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (Late 2021 Advanced)"
+kind = "laptop"
+vid = "1532"
+pid = "0276"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade Pro 17 (2021)"
+kind = "laptop"
+vid = "1532"
+pid = "0279"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 63, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (2021 Base)"
+kind = "laptop"
+vid = "1532"
+pid = "027A"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 16
+values = [0, 31, 52, 16]
+
+[[device]]
+name = "Razer Blade 15 (2022)"
+kind = "laptop"
+vid = "1532"
+pid = "028A"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 31, 52, 16]
+
+[[device]]
+name = "Razer Blade 14 (2022)"
+kind = "laptop"
+vid = "1532"
+pid = "028C"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 31, 52, 16]
+
+[[device]]
+name = "Razer Blade 14 (2023)"
+kind = "laptop"
+vid = "1532"
+pid = "029D"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 96
+grid = [6, 16]
+values = [0, 31, 52, 16]

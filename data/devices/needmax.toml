@@ -1,0 +1,11 @@
+[[device]]
+name = "NEEDMAX 10 ELITE"
+kind = "ledstrip"
+bus = "usb"
+family = "DRGB Controller"
+vid = "2023"
+pid = "1410"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

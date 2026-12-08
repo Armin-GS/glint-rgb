@@ -1,0 +1,989 @@
+# Razer extended matrix. Feature reports of 91 bytes: report ID, status, transaction ID, two bytes of packets
+# left, protocol type, data size, command class and ID, 80 argument bytes, XOR of bytes 3 to
+# 88, a reserved byte. Every command here is volatile (nothing is stored on the device).
+report = "feature"
+length = 91
+per_packet = "cols"
+values = ["rid", "tid", "size", "cols"]
+start = []
+# custom frame, one row of LEDs (row, first and last column, colours)
+frame = "{rid} 00 {tid} 00 00 00 {size} 0F 03 00 00 {row} 00 {last} {rgb} {at 89} {xor 3 88} 00"
+# switch to the custom frame just sent
+then = ["{rid} 00 {tid} 00 00 00 0C 0F 02 00 00 08 {at 89} {xor 3 88} 00"]
+
+[[device]]
+name = "Razer Lancehead 2017 (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "005A"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 16
+values = [0, 63, 53, 16]
+
+[[device]]
+name = "Razer Mamba Hyperflux (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "0069"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 2
+values = [0, 63, 11, 2]
+
+[[device]]
+name = "Razer Abyssus Elite DVa Edition"
+kind = "mouse"
+vid = "1532"
+pid = "006A"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 63, 8, 1]
+
+[[device]]
+name = "Razer DeathAdder Essential"
+kind = "mouse"
+vid = "1532"
+pid = "006E"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 2
+values = [0, 63, 11, 2]
+
+[[device]]
+name = "Razer DeathAdder Essential (White Edition)"
+kind = "mouse"
+vid = "1532"
+pid = "0071"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 2
+values = [0, 63, 11, 2]
+
+[[device]]
+name = "Razer Naga Classic"
+kind = "mouse"
+vid = "1532"
+pid = "0093"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 31, 14, 3]
+
+[[device]]
+name = "Razer DeathAdder Essential V2"
+kind = "mouse"
+vid = "1532"
+pid = "0098"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 2
+values = [0, 31, 11, 2]
+
+[[device]]
+name = "Razer Cobra"
+kind = "mouse"
+vid = "1532"
+pid = "00A3"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 31, 8, 1]
+
+[[device]]
+name = "Razer Mouse Dock Pro"
+kind = "light"
+vid = "1532"
+pid = "00A4"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 8
+values = [0, 255, 29, 8]
+
+[[device]]
+name = "Razer Cobra Pro (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "00AF"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 11
+values = [0, 31, 38, 11]
+
+[[device]]
+name = "Razer Cobra Pro (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "00B0"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 11
+values = [0, 31, 38, 11]
+
+[[device]]
+name = "Razer Basilisk V3 X HyperSpeed"
+kind = "mouse"
+vid = "1532"
+pid = "00B9"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 31, 8, 1]
+
+[[device]]
+name = "Razer Basilisk V3 35K"
+kind = "mouse"
+vid = "1532"
+pid = "00CB"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 11
+values = [0, 31, 38, 11]
+
+[[device]]
+name = "Razer Basilisk V3 Pro 35K (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "00CC"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 13
+values = [0, 31, 44, 13]
+
+[[device]]
+name = "Razer Basilisk V3 Pro 35K (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "00CD"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 13
+values = [0, 31, 44, 13]
+
+[[device]]
+name = "Razer Basilisk V3 Pro 35K Phantom Green Edition (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "00D6"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 13
+values = [0, 31, 44, 13]
+
+[[device]]
+name = "Razer Basilisk V3 Pro 35K Phantom Green Edition (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "00D7"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 13
+values = [0, 31, 44, 13]
+
+[[device]]
+name = "Razer Basilisk V4 Pro (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "00E2"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 13
+values = [0, 31, 44, 13]
+
+[[device]]
+name = "Razer Basilisk V4 Pro (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "00E3"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 13
+values = [0, 31, 44, 13]
+
+[[device]]
+name = "Razer Naga Pro V3 (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "00E7"
+usage_page = "0001"
+usage = "0003"
+leds = 3
+values = [0, 31, 14, 3]
+
+[[device]]
+name = "Razer Naga Pro V3 (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "00E8"
+usage_page = "0001"
+usage = "0003"
+leds = 3
+values = [0, 31, 14, 3]
+
+[[device]]
+name = "Razer Mouse Dock V2 Pro"
+kind = "light"
+vid = "1532"
+pid = "00F1"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 8
+values = [0, 255, 29, 8]
+
+[[device]]
+name = "Razer Ornata Chroma"
+kind = "keyboard"
+vid = "1532"
+pid = "021E"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 71, 22]
+
+[[device]]
+name = "Razer Huntsman Elite"
+kind = "keyboard"
+vid = "1532"
+pid = "0226"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 207
+grid = [9, 23]
+values = [0, 63, 74, 23]
+
+[[device]]
+name = "Razer Huntsman"
+kind = "keyboard"
+vid = "1532"
+pid = "0227"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 71, 22]
+
+[[device]]
+name = "Razer BlackWidow Elite"
+kind = "keyboard"
+vid = "1532"
+pid = "0228"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 31, 71, 22]
+
+[[device]]
+name = "Razer Cynosa Chroma"
+kind = "keyboard"
+vid = "1532"
+pid = "022A"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 74, 22]
+
+[[device]]
+name = "Razer Tartarus V2"
+kind = "keypad"
+vid = "1532"
+pid = "022B"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 24
+grid = [4, 6]
+values = [0, 31, 23, 6]
+
+[[device]]
+name = "Razer Cynosa Lite"
+kind = "keyboard"
+vid = "1532"
+pid = "023F"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 31, 8, 1]
+
+[[device]]
+name = "Razer BlackWidow 2019"
+kind = "keyboard"
+vid = "1532"
+pid = "0241"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 198
+grid = [9, 22]
+values = [0, 63, 71, 22]
+
+[[device]]
+name = "Razer Tartarus Pro"
+kind = "keypad"
+vid = "1532"
+pid = "0244"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 21
+values = [0, 31, 68, 21]
+
+[[device]]
+name = "Razer Blackwidow V3"
+kind = "keyboard"
+vid = "1532"
+pid = "024E"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 71, 22]
+
+[[device]]
+name = "Razer Huntsman Mini"
+kind = "keyboard"
+vid = "1532"
+pid = "0257"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 75
+grid = [5, 15]
+values = [0, 31, 50, 15]
+
+[[device]]
+name = "Razer Huntsman Mini"
+kind = "keyboard"
+vid = "1532"
+pid = "005E"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 75
+grid = [5, 15]
+values = [0, 31, 50, 15]
+
+[[device]]
+name = "Razer BlackWidow V3 Mini (Wired)"
+kind = "keyboard"
+vid = "1532"
+pid = "0258"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 80
+grid = [5, 16]
+values = [0, 31, 53, 16]
+
+[[device]]
+name = "Razer Ornata Chroma V2"
+kind = "keyboard"
+vid = "1532"
+pid = "025D"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 71, 22]
+
+[[device]]
+name = "Razer Cynosa v2"
+kind = "keyboard"
+vid = "1532"
+pid = "025E"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 71, 22]
+
+[[device]]
+name = "Razer Huntsman V2 Analog"
+kind = "keyboard"
+vid = "1532"
+pid = "0266"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 198
+grid = [9, 22]
+values = [0, 31, 71, 22]
+
+[[device]]
+name = "Razer Huntsman V2 TKL"
+kind = "keyboard"
+vid = "1532"
+pid = "026B"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 132
+grid = [6, 22]
+values = [0, 31, 71, 22]
+
+[[device]]
+name = "Razer Huntsman V2"
+kind = "keyboard"
+vid = "1532"
+pid = "026C"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 132
+grid = [6, 22]
+values = [0, 31, 71, 22]
+
+[[device]]
+name = "Razer BlackWidow V3 Mini (Wireless)"
+kind = "keyboard"
+vid = "1532"
+pid = "0271"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 80
+grid = [5, 16]
+values = [0, 159, 53, 16]
+
+[[device]]
+name = "Razer Huntsman Mini Analog"
+kind = "keyboard"
+vid = "1532"
+pid = "0282"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 75
+grid = [5, 15]
+values = [0, 31, 50, 15]
+
+[[device]]
+name = "Razer Blackwidow V4"
+kind = "keyboard"
+vid = "1532"
+pid = "0287"
+interface = 3
+usage_page = "0001"
+usage = "0000"
+leds = 184
+grid = [8, 23]
+values = [0, 31, 74, 23]
+
+[[device]]
+name = "Razer Blackwidow V4 Pro"
+kind = "keyboard"
+vid = "1532"
+pid = "028D"
+interface = 3
+usage_page = "0001"
+usage = "0000"
+leds = 184
+grid = [8, 23]
+values = [0, 31, 74, 23]
+
+[[device]]
+name = "Razer Ornata V3"
+kind = "keyboard"
+vid = "1532"
+pid = "028F"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 10
+values = [0, 31, 35, 10]
+
+[[device]]
+name = "Razer DeathStalker V2 Pro (Wired)"
+kind = "keyboard"
+vid = "1532"
+pid = "0292"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 198
+grid = [9, 22]
+values = [0, 63, 71, 22]
+
+[[device]]
+name = "Razer Blackwidow V4 X"
+kind = "keyboard"
+vid = "1532"
+pid = "0293"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 31, 71, 22]
+
+[[device]]
+name = "Razer Deathstalker V2"
+kind = "keyboard"
+vid = "1532"
+pid = "0295"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 198
+grid = [9, 22]
+values = [0, 63, 71, 22]
+
+[[device]]
+name = "Razer DeathStalker V2 Pro TKL (Wireless)"
+kind = "keyboard"
+vid = "1532"
+pid = "0296"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 102
+grid = [6, 17]
+values = [0, 159, 56, 17]
+
+[[device]]
+name = "Razer DeathStalker V2 Pro TKL (Wired)"
+kind = "keyboard"
+vid = "1532"
+pid = "0298"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 102
+grid = [6, 17]
+values = [0, 31, 56, 17]
+
+[[device]]
+name = "Razer Ornata V3 rev2"
+kind = "keyboard"
+vid = "1532"
+pid = "02A1"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 10
+values = [0, 31, 35, 10]
+
+[[device]]
+name = "Razer Ornata V3 TKL"
+kind = "keyboard"
+vid = "1532"
+pid = "02A3"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 8
+values = [0, 31, 29, 8]
+
+[[device]]
+name = "Razer Blackwidow V4 75% (Wired)"
+kind = "keyboard"
+vid = "1532"
+pid = "02A5"
+interface = 3
+usage_page = "0001"
+usage = "0000"
+leds = 108
+grid = [6, 18]
+values = [0, 31, 59, 18]
+
+[[device]]
+name = "Razer Huntsman V3 Pro"
+kind = "keyboard"
+vid = "1532"
+pid = "02A6"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 71, 22]
+
+[[device]]
+name = "Razer Huntsman V3 Pro TKL White"
+kind = "keyboard"
+vid = "1532"
+pid = "02A7"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 114
+grid = [6, 19]
+values = [0, 63, 62, 19]
+
+[[device]]
+name = "Razer Blackwidow V4 Pro 75% (Wired)"
+kind = "keyboard"
+vid = "1532"
+pid = "02B3"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 108
+grid = [6, 18]
+values = [0, 31, 59, 18]
+
+[[device]]
+name = "Razer Blackwidow V4 Pro 75% (Wireless)"
+kind = "keyboard"
+vid = "1532"
+pid = "02B4"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 108
+grid = [6, 18]
+values = [0, 31, 59, 18]
+
+[[device]]
+name = "Razer Blackwidow V4 Low Profile TKL (Wireless)"
+kind = "keyboard"
+vid = "1532"
+pid = "02D2"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 108
+grid = [6, 18]
+values = [0, 159, 59, 18]
+
+[[device]]
+name = "Razer Blackwidow V4 Low Profile TKL (Wired)"
+kind = "keyboard"
+vid = "1532"
+pid = "02D4"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 108
+grid = [6, 18]
+values = [0, 31, 59, 18]
+
+[[device]]
+name = "Razer Blackwidow V4 TKL (Wireless)"
+kind = "keyboard"
+vid = "1532"
+pid = "02D5"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 108
+grid = [6, 18]
+values = [0, 159, 59, 18]
+
+[[device]]
+name = "Razer Blackwidow V4 TKL (Wired)"
+kind = "keyboard"
+vid = "1532"
+pid = "02D7"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 108
+grid = [6, 18]
+values = [0, 31, 59, 18]
+
+[[device]]
+name = "Razer Huntsman V3 HE Magnetic Mini"
+kind = "keyboard"
+vid = "1532"
+pid = "02E4"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 132
+grid = [6, 22]
+values = [0, 63, 71, 22]
+
+[[device]]
+name = "Razer Nommo Chroma"
+kind = "speaker"
+vid = "1532"
+pid = "0517"
+interface = 1
+usage_page = "0001"
+usage = "0003"
+leds = 48
+grid = [2, 24]
+values = [0, 31, 77, 24]
+
+[[device]]
+name = "Razer Nommo Pro"
+kind = "speaker"
+vid = "1532"
+pid = "0518"
+interface = 1
+usage_page = "0001"
+usage = "0003"
+leds = 16
+grid = [2, 8]
+values = [0, 31, 29, 8]
+
+[[device]]
+name = "Razer Leviathan V2"
+kind = "speaker"
+vid = "1532"
+pid = "0532"
+interface = 2
+usage_page = "000C"
+usage = "0001"
+leds = 18
+grid = [2, 9]
+values = [7, 31, 32, 9]
+
+[[device]]
+name = "Razer Leviathan V2 X"
+kind = "speaker"
+vid = "1532"
+pid = "054A"
+interface = 0
+usage_page = "000C"
+usage = "0001"
+leds = 14
+values = [7, 31, 47, 14]
+
+[[device]]
+name = "Razer Goliathus"
+kind = "mousemat"
+vid = "1532"
+pid = "0C01"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 31, 8, 1]
+
+[[device]]
+name = "Razer Goliathus Extended"
+kind = "mousemat"
+vid = "1532"
+pid = "0C02"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 31, 8, 1]
+
+[[device]]
+name = "Razer Firefly V2"
+kind = "mousemat"
+vid = "1532"
+pid = "0C04"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 19
+values = [0, 31, 62, 19]
+
+[[device]]
+name = "Razer Strider Chroma"
+kind = "mousemat"
+vid = "1532"
+pid = "0C05"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 19
+values = [0, 31, 62, 19]
+
+[[device]]
+name = "Razer Goliathus Chroma 3XL"
+kind = "mousemat"
+vid = "1532"
+pid = "0C06"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 31, 8, 1]
+
+[[device]]
+name = "Razer Firefly V2 Pro"
+kind = "mousemat"
+vid = "1532"
+pid = "0C08"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 17
+values = [0, 31, 56, 17]
+
+[[device]]
+name = "Razer Tiamat 7.1 V2"
+kind = "headset"
+vid = "1532"
+pid = "0F03"
+interface = 0
+leds = 17
+values = [0, 63, 56, 17]
+
+[[device]]
+name = "Razer Chroma HDK"
+kind = "ledstrip"
+vid = "1532"
+pid = "0F09"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 64
+grid = [4, 16]
+values = [0, 31, 53, 16]
+
+[[device]]
+name = "Razer Chroma PC Case Lighting Kit"
+kind = "ledstrip"
+vid = "1532"
+pid = "0F0E"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 32
+grid = [2, 16]
+values = [0, 31, 53, 16]
+
+[[device]]
+name = "Lian Li O11 Dynamic - Razer Edition"
+kind = "ledstrip"
+vid = "1532"
+pid = "0F13"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 64
+grid = [4, 16]
+values = [0, 31, 53, 16]
+
+[[device]]
+name = "Razer Kraken Kitty Edition"
+kind = "headset"
+vid = "1532"
+pid = "0F19"
+interface = 1
+usage_page = "0001"
+usage = "0003"
+leds = 4
+values = [0, 31, 17, 4]
+
+[[device]]
+name = "Razer Core X"
+kind = "gpu"
+vid = "1532"
+pid = "0F1A"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 16
+values = [0, 63, 53, 16]
+
+[[device]]
+name = "Razer Seiren Emote"
+kind = "microphone"
+vid = "1532"
+pid = "0F1B"
+usage_page = "000C"
+usage = "0001"
+leds = 64
+grid = [4, 16]
+values = [0, 63, 53, 16]
+
+[[device]]
+name = "Razer Mouse Bungee V3 Chroma"
+kind = "mouse"
+vid = "1532"
+pid = "0F1D"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 15
+values = [0, 31, 50, 15]
+
+[[device]]
+name = "Razer Base Station V2 Chroma"
+kind = "headset_stand"
+vid = "1532"
+pid = "0F20"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 15
+values = [0, 31, 50, 15]
+
+[[device]]
+name = "Razer Thunderbolt 4 Dock Chroma"
+kind = "accessory"
+vid = "1532"
+pid = "0F21"
+interface = 0
+leds = 12
+values = [0, 31, 41, 12]
+
+[[device]]
+name = "Razer Laptop Stand Chroma V2"
+kind = "ledstrip"
+vid = "1532"
+pid = "0F2B"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 15
+values = [0, 31, 50, 15]
+
+[[device]]
+name = "Razer Thunderbolt 5 Dock Chroma"
+kind = "accessory"
+vid = "1532"
+pid = "0F52"
+usage_page = "000C"
+usage = "0001"
+leds = 12
+values = [0, 63, 41, 12]
+
+[[device]]
+name = "Razer Tomahawk ATX Case"
+kind = "accessory"
+vid = "1532"
+pid = "0F17"
+interface = 2
+leds = 64
+grid = [4, 16]
+values = [0, 31, 53, 16]
+
+[[device]]
+name = "Razer Raptor 27"
+kind = "accessory"
+vid = "1532"
+pid = "0F12"
+interface = 0
+leds = 12
+values = [0, 31, 41, 12]

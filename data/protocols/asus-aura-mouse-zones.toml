@@ -1,0 +1,320 @@
+# ASUS Aura mice lit one zone at a time. Output reports of 65 bytes: report ID 0, command 51 28,
+# the zone, 0, mode 0 (static), brightness, the colour, then direction, random and speed 0.
+# Volatile: the mouse keeps its stored lighting until a save, which is never sent.
+report = "output"
+length = 65
+per_packet = 1
+values = ["brightness", "zone1", "zone2", "zone3"]
+start = []
+frame = "00 51 28 {each zone1} 00 00 {brightness} {rgb}"
+then = []
+
+[[device]]
+name = "ASUS ROG Gladius II"
+kind = "mouse"
+vid = "0B05"
+pid = "1845"
+interface = 2
+usage_page = "FF01"
+leds = 3
+values = [4, 0, 1, 2]
+
+[[device]]
+name = "ASUS ROG Pugio"
+kind = "mouse"
+vid = "0B05"
+pid = "1846"
+interface = 2
+usage_page = "FF01"
+leds = 3
+values = [4, 0, 1, 2]
+
+[[device]]
+name = "ASUS ROG Strix Impact"
+kind = "mouse"
+vid = "0B05"
+pid = "1847"
+interface = 2
+usage_page = "FF01"
+leds = 1
+values = [4, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Gladius II Origin"
+kind = "mouse"
+vid = "0B05"
+pid = "1877"
+interface = 2
+usage_page = "FF01"
+leds = 3
+values = [4, 0, 1, 2]
+
+[[device]]
+name = "ASUS TUF Gaming M5"
+kind = "mouse"
+vid = "0B05"
+pid = "1898"
+interface = 2
+usage_page = "FF01"
+leds = 1
+values = [4, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Gladius II Wireless"
+kind = "mouse"
+vid = "0B05"
+pid = "189E"
+interface = 1
+usage_page = "FF13"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS ROG Gladius II Wireless"
+kind = "mouse"
+vid = "0B05"
+pid = "18A0"
+interface = 2
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS ROG Gladius II Origin COD"
+kind = "mouse"
+vid = "0B05"
+pid = "18B1"
+interface = 2
+usage_page = "FF01"
+leds = 3
+values = [4, 0, 1, 2]
+
+[[device]]
+name = "ASUS ROG Gladius II Core"
+kind = "mouse"
+vid = "0B05"
+pid = "18DD"
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS ROG Strix Impact II"
+kind = "mouse"
+vid = "0B05"
+pid = "18E1"
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS ROG Chakram (Wired)"
+kind = "mouse"
+vid = "0B05"
+pid = "18E3"
+interface = 0
+usage_page = "FF01"
+leds = 3
+values = [4, 0, 1, 2]
+
+[[device]]
+name = "ASUS ROG Chakram (Wireless)"
+kind = "mouse"
+vid = "0B05"
+pid = "18E5"
+interface = 0
+usage_page = "FF01"
+leds = 3
+values = [4, 0, 1, 2]
+
+[[device]]
+name = "ASUS ROG Pugio II (Wired)"
+kind = "mouse"
+vid = "0B05"
+pid = "1906"
+interface = 0
+usage_page = "FF01"
+leds = 3
+values = [4, 0, 1, 2]
+
+[[device]]
+name = "ASUS ROG Pugio II (Wireless)"
+kind = "mouse"
+vid = "0B05"
+pid = "1908"
+interface = 0
+usage_page = "FF01"
+leds = 3
+values = [4, 0, 1, 2]
+
+[[device]]
+name = "ASUS TUF Gaming M3"
+kind = "mouse"
+vid = "0B05"
+pid = "1910"
+interface = 1
+usage_page = "FF01"
+leds = 1
+values = [4, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Strix Impact II Wireless USB"
+kind = "mouse"
+vid = "0B05"
+pid = "1947"
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS ROG Strix Impact II Wireless 2.4 Ghz"
+kind = "mouse"
+vid = "0B05"
+pid = "1949"
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS ROG Strix Impact II Electro Punk"
+kind = "mouse"
+vid = "0B05"
+pid = "1956"
+interface = 0
+usage_page = "FF01"
+leds = 3
+values = [4, 0, 1, 2]
+
+[[device]]
+name = "ASUS ROG Chakram Core"
+kind = "mouse"
+vid = "0B05"
+pid = "1958"
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS ROG Keris"
+kind = "mouse"
+vid = "0B05"
+pid = "195C"
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS ROG Keris Wireless USB"
+kind = "mouse"
+vid = "0B05"
+pid = "195E"
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS ROG Keris Wireless 2.4Ghz"
+kind = "mouse"
+vid = "0B05"
+pid = "1960"
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS ROG Keris EVA Edition"
+kind = "mouse"
+vid = "0B05"
+pid = "1A59"
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS ROG Keris Wireless Bluetooth"
+kind = "mouse"
+vid = "0B05"
+pid = "1962"
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS ROG Gladius III"
+kind = "mouse"
+vid = "0B05"
+pid = "197B"
+interface = 0
+usage_page = "FF01"
+leds = 3
+values = [100, 0, 1, 2]
+
+[[device]]
+name = "ASUS ROG Gladius III Wireless USB"
+kind = "mouse"
+vid = "0B05"
+pid = "197D"
+interface = 0
+usage_page = "FF01"
+leds = 3
+values = [100, 0, 1, 2]
+
+[[device]]
+name = "ASUS ROG Gladius III Wireless 2.4Ghz"
+kind = "mouse"
+vid = "0B05"
+pid = "197F"
+interface = 0
+usage_page = "FF01"
+leds = 3
+values = [100, 0, 1, 2]
+
+[[device]]
+name = "ASUS ROG Gladius III Wireless Bluetooth"
+kind = "mouse"
+vid = "0B05"
+pid = "1981"
+interface = 0
+usage_page = "FF01"
+leds = 3
+values = [100, 0, 1, 2]
+
+[[device]]
+name = "ASUS ROG Strix Impact II Moonlight White"
+kind = "mouse"
+vid = "0B05"
+pid = "19D2"
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0]
+
+[[device]]
+name = "ASUS TUF Gaming M3 Gen II"
+kind = "mouse"
+vid = "0B05"
+pid = "1A9B"
+interface = 2
+usage_page = "FF01"
+leds = 1
+values = [100, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Gladius III Core"
+kind = "mouse"
+vid = "0B05"
+pid = "1C8D"
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [100, 0, 1, 0]

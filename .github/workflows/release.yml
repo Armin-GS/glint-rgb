@@ -1,0 +1,96 @@
+# Builds a release when a version tag is pushed: v1.2.3 for a release, v1.2.3-beta.1 or
+# v1.2.3-rc.1 for a pre-release. The tag must match the version in Cargo.toml. Tests, then
+# tools/package.ps1 -Msi makes the installer and the portable zip, each with its SHA-256, and
+# publishes them as a GitHub release (marked as a pre-release when the tag has a suffix).
+# A manual run keeps the packages as a workflow artifact instead.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  LLVM_MINGW: llvm-mingw-20261202-ucrt-x86_64
+  LLVM_MINGW_TAG: "20261202"
+
+jobs:
+  package:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the release notes list the commits since the previous tag
+
+      - name: llvm-mingw
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\llvm-mingw.zip"
+          Invoke-WebRequest "https://github.com/mstorsjo/llvm-mingw/releases/download/$env:LLVM_MINGW_TAG/$env:LLVM_MINGW.zip" -OutFile $zip
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+          Add-Content $env:GITHUB_PATH "$env:RUNNER_TEMP\$env:LLVM_MINGW\bin"
+
+      - name: Rust (gnullvm)
+        shell: pwsh
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnullvm --profile minimal
+          rustup default stable-x86_64-pc-windows-gnullvm
+
+      - name: Test
+        run: cargo test --workspace --release
+
+      - name: WiX 5
+        run: dotnet tool install --global wix --version 5.0.2
+
+      - name: Package
+        shell: pwsh
+        run: |
+          ./tools/package.ps1 -Msi
+          foreach ($file in Get-ChildItem dist/* -File -Include *.zip, *.msi -Name) {
+            (Get-FileHash "dist/$file" -Algorithm SHA256).Hash.ToLower() + "  $file" | Out-File "dist/$file.sha256" -Encoding ascii
+          }
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+          if ($tag -ne "v$version") { throw "Tag $tag does not match the version $version in Cargo.toml." }
+          $pre = if ($tag.Contains("-")) { "--prerelease" } else { "--latest" }
+          $download = @(
+            "## Download", "",
+            "- **Glint-RGB-$version-setup.msi**: installer (Program Files and a Start menu entry).",
+            "- **Glint-RGB-$version-portable.zip**: no install; unzip anywhere and start ``glint-ui.exe``.",
+            "",
+            "The packages are not code-signed yet: on the first start Windows shows ""Windows protected your PC""; choose ""More info"", then ""Run anyway"". Each file has a ``.sha256`` beside it.",
+            ""
+          )
+          # one line per commit since the previous tag, with the issues it settles
+          $prev = git describe --tags --abbrev=0 "$tag^" 2>$null
+          $range = if ($prev) { "$prev..$tag" } else { $tag }
+          $lines = foreach ($c in git log --no-merges --format=%H $range) {
+            $subject = git log -1 --format=%s $c
+            if ($subject -like "release:*") { continue }
+            $refs = [regex]::Matches((git log -1 --format=%b $c) -join "`n", '(?i)\b(?:fixes|closes|resolves) (#\d+)') | ForEach-Object { $_.Groups[1].Value }
+            "- $subject" + $(if ($refs) { " ($($refs -join ', '))" })
+          }
+          ($download + @("## Changes", "") + $lines) -join "`n" | Out-File notes.md -Encoding utf8
+          gh release create $tag (Get-ChildItem dist -File | ForEach-Object FullName) $pre --notes-file notes.md --generate-notes --title "Glint RGB $tag"
+
+      - name: Keep the package (manual runs)
+        if: "!startsWith(github.ref, 'refs/tags/')"
+        uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: |
+            dist/*.zip*
+            dist/*.msi*

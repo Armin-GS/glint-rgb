@@ -1,0 +1,24 @@
+# ROCCAT Elo 7.1 USB. Output reports with report ID FF. Start: FF 01, FF 02, FF 03 00 01, FF 04 00
+# 00 F4 and FF 01 (16 bytes), 10 ms apart. Each frame: FF 04 00 00 and the colour (17 bytes).
+# Volatile: DPI, polling rate, profiles and the save command are never sent.
+report = "output"
+length = 17
+per_packet = 1
+values = []
+start = ["FF 01", "FF 02", "FF 03 00 01", "FF 04 00 00 F4", "FF 01"]
+start_report = "output"
+start_length = 16
+start_gap_ms = 10
+before = []
+frame = "FF 04 00 00 {rgb 0 1}"
+then = []
+
+[[device]]
+name = "ROCCAT Elo 7.1 USB"
+kind = "headset"
+vid = "1E7D"
+pid = "3A34"
+interface = 3
+leds = 1
+values = []
+at = [[1, 0]]

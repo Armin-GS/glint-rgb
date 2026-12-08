@@ -1,0 +1,19 @@
+# Corsair Dark Core RGB Pro Wireless Mode. Output reports of 65 bytes. Start: 00 09 01 03 00 02; 00 09 02 6E; 00 09 0D 00 01. Each frame: 1 report carrying the colours. Volatile: DPI, profiles, hardware lighting and the save command are never sent.
+report = "output"
+length = 65
+per_packet = 10
+values = []
+start = ["00 09 01 03 00 02", "00 09 02 6E", "00 09 0D 00 01"]
+before = []
+frame = "00 09 06 00 24 00 00 00 {r 0 1} {r 1 2} {r 2 3} {r 3 4} {r 4 5} {r 5 6} {r 6 7} {r 7 8} {r 8 9} {r 1 2} {r 2 3} {r 9 10} {g 0 1} {g 1 2} {g 2 3} {g 3 4} {g 4 5} {g 5 6} {g 6 7} {g 7 8} {g 8 9} {g 1 2} {g 2 3} {g 9 10} {b 0 1} {b 1 2} {b 2 3} {b 3 4} {b 4 5} {b 5 6} {b 6 7} {b 7 8} {b 8 9} {b 1 2} {b 2 3} {b 9 10}"
+then = []
+
+[[device]]
+name = "Corsair Dark Core RGB Pro Wireless Mode"
+kind = "mouse"
+vid = "1B1C"
+pid = "1B81"
+interface = 1
+leds = 10
+values = []
+at = [[3, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [3, 5], [5, 5], [0, 0], [3, 1]]

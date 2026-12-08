@@ -1,0 +1,43 @@
+name: Game lighting
+description: A game effect looks wrong, or a game you would like supported
+title: "Game: "
+labels: [game]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Glint RGB follows games only through the data a game publishes for this purpose (such as
+        Game State Integration or a local game API). It never reads game memory or injects into
+        a game, so a game without such data cannot be supported.
+  - type: input
+    id: game
+    attributes:
+      label: Game
+      placeholder: Dota 2
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - A supported game's effect looks wrong
+        - A supported game does not react at all
+        - Request for a new game
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: >-
+        For an effect: what happened in the game, what the lights did and what you expected. For
+        a request: what the game publishes (a link to its documentation helps) and which events
+        you would like to see.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Glint RGB version
+      placeholder: 0.1.0-beta.1

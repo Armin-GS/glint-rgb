@@ -1,0 +1,8 @@
+[[device]]
+name = "Mars Gaming MM4"
+kind = "mouse"
+bus = "usb"
+family = "Mars mouse"
+vid = "04D9"
+pid = "FA58"
+tier = "read-only"

@@ -1,0 +1,25 @@
+[workspace]
+resolver = "3"
+members = ["crates/*/*", "apps/*"]
+
+[workspace.package]
+version = "0.1.0-beta.1"
+edition = "2024"
+license = "MIT"
+publish = false
+
+# Effects draw 64,000 pixels a frame: optimized even in debug builds, so a test run's CPU use is real.
+[profile.dev.package.glint-effects]
+opt-level = 3
+
+[profile.dev.package.glint-canvas]
+opt-level = 3
+
+[profile.dev.package.glint-scenes]
+opt-level = 3
+
+# Release builds for the package (tools/package.ps1): smaller and faster binaries
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

@@ -1,0 +1,32 @@
+# HyperX Pulsefire Haste (wired): one logo LED. Feature reports of 65 bytes on the vendor
+# collection (usage page FF90). Each frame: the direct setup 04 F2 with 02 at byte 8, then the
+# colour 81 R G B with 02 at byte 8. Volatile: DPI, polling rate and the save commands are never
+# sent.
+report = "feature"
+length = 65
+per_packet = 1
+values = []
+start = []
+before = ["00 04 F2 {at 8} 02"]
+frame = "00 81 {rgb} {at 8} 02"
+then = []
+
+[[device]]
+name = "HyperX Pulsefire Haste"
+kind = "mouse"
+vid = "0951"
+pid = "1727"
+interface = 3
+usage_page = "FF90"
+leds = 1
+values = []
+
+[[device]]
+name = "HyperX Pulsefire Haste"
+kind = "mouse"
+vid = "03F0"
+pid = "0F8F"
+interface = 3
+usage_page = "FF90"
+leds = 1
+values = []

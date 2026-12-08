@@ -1,0 +1,11 @@
+[[device]]
+name = "Genesis Thor 300"
+kind = "keyboard"
+bus = "usb"
+family = "Genesis Thor 300"
+vid = "258A"
+pid = "0090"
+tier = "read-only"
+save = "automatic"
+direct = "problematic"
+effects = "yes"

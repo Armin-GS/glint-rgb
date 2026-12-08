@@ -1,0 +1,15 @@
+[package]
+name = "glint-api"
+description = "UI API: commands and events, their pipe codec, and the UI's connection to the daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glint-config = { path = "../../control/glint-config" }
+glint-effects = { path = "../../render/glint-effects" }
+glint-scenes = { path = "../../control/glint-scenes" }
+glint-platform = { path = "../../foundation/glint-platform" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

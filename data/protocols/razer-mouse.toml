@@ -1,0 +1,341 @@
+# Razer mice. Feature reports of 91 bytes: report ID, status, transaction ID, two bytes of packets
+# left, protocol type, data size, command class and ID, 80 argument bytes, XOR of bytes 3 to
+# 88, a reserved byte. Every command here is volatile (nothing is stored on the device).
+# Start: the custom effect (0F 02, effect 08) once. Each frame: every LED in one row (0F 03).
+report = "feature"
+length = 91
+per_packet = "cols"
+values = ["rid", "tid", "size", "cols"]
+start = ["{rid} 00 {tid} 00 00 00 06 0F 02 00 00 08 00 01 {at 89} {xor 3 88} 00"]
+frame = "{rid} 00 {tid} 00 00 00 {size} 0F 03 00 00 {row} 00 {last} {rgb} {at 89} {xor 3 88} 00"
+then = []
+
+[[device]]
+name = "Razer Lancehead 2017 (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "0059"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 63, 14, 3]
+
+[[device]]
+name = "Razer DeathAdder Elite"
+kind = "mouse"
+vid = "1532"
+pid = "005C"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 63, 14, 3]
+
+[[device]]
+name = "Razer Lancehead Tournament Edition"
+kind = "mouse"
+vid = "1532"
+pid = "0060"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 16
+values = [0, 63, 53, 16]
+
+[[device]]
+name = "Razer Basilisk"
+kind = "mouse"
+vid = "1532"
+pid = "0064"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 2
+values = [0, 63, 11, 2]
+
+[[device]]
+name = "Razer Basilisk Essential"
+kind = "mouse"
+vid = "1532"
+pid = "0065"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 63, 8, 1]
+
+[[device]]
+name = "Razer Abyssus Essential"
+kind = "mouse"
+vid = "1532"
+pid = "006B"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 63, 14, 3]
+
+[[device]]
+name = "Razer Lancehead 2019 (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "006F"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 63, 14, 3]
+
+[[device]]
+name = "Razer Lancehead 2019 (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "0070"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 63, 14, 3]
+
+[[device]]
+name = "Razer Mamba 2018 (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "0072"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 2
+values = [0, 63, 11, 2]
+
+[[device]]
+name = "Razer Mamba 2018 (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "0073"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 2
+values = [0, 63, 11, 2]
+
+[[device]]
+name = "Razer Viper"
+kind = "mouse"
+vid = "1532"
+pid = "0078"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 63, 8, 1]
+
+[[device]]
+name = "Razer Viper Ultimate (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "007A"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 63, 8, 1]
+
+[[device]]
+name = "Razer Viper Ultimate (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "007B"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 63, 8, 1]
+
+[[device]]
+name = "Razer DeathAdder V2 (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "007C"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 63, 14, 3]
+
+[[device]]
+name = "Razer DeathAdder V2 (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "007D"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 63, 14, 3]
+
+[[device]]
+name = "Razer DeathAdder V2"
+kind = "mouse"
+vid = "1532"
+pid = "0084"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 2
+values = [0, 31, 11, 2]
+
+[[device]]
+name = "Razer Basilisk V2"
+kind = "mouse"
+vid = "1532"
+pid = "0085"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 2
+values = [0, 63, 11, 2]
+
+[[device]]
+name = "Razer Basilisk Ultimate"
+kind = "mouse"
+vid = "1532"
+pid = "0086"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 13
+values = [0, 31, 44, 13]
+
+[[device]]
+name = "Razer Basilisk Ultimate (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "0088"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 13
+values = [0, 31, 44, 13]
+
+[[device]]
+name = "Razer Viper Mini"
+kind = "mouse"
+vid = "1532"
+pid = "008A"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 63, 8, 1]
+
+[[device]]
+name = "Razer DeathAdder V2 Mini"
+kind = "mouse"
+vid = "1532"
+pid = "008C"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 31, 8, 1]
+
+[[device]]
+name = "Razer Naga Left Handed"
+kind = "mouse"
+vid = "1532"
+pid = "008D"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 31, 14, 3]
+
+[[device]]
+name = "Razer Naga Pro (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "008F"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 31, 14, 3]
+
+[[device]]
+name = "Razer Naga Pro (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "0090"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 31, 14, 3]
+
+[[device]]
+name = "Razer Viper 8kHz"
+kind = "mouse"
+vid = "1532"
+pid = "0091"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 31, 8, 1]
+
+[[device]]
+name = "Razer Basilisk V3"
+kind = "mouse"
+vid = "1532"
+pid = "0099"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 11
+values = [0, 31, 38, 11]
+
+[[device]]
+name = "Razer Naga Pro V2 (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "00A7"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 31, 14, 3]
+
+[[device]]
+name = "Razer Naga Pro V2 (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "00A8"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 3
+values = [0, 31, 14, 3]
+
+[[device]]
+name = "Razer Basilisk V3 Pro (Wired)"
+kind = "mouse"
+vid = "1532"
+pid = "00AA"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 13
+values = [0, 31, 44, 13]
+
+[[device]]
+name = "Razer Basilisk V3 Pro (Wireless)"
+kind = "mouse"
+vid = "1532"
+pid = "00AB"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 13
+values = [0, 31, 44, 13]

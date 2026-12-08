@@ -1,0 +1,11 @@
+[[device]]
+name = "HP Omen 30L"
+kind = "motherboard"
+bus = "usb"
+family = "HP Omen 30L"
+vid = "103C"
+pid = "84FD"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

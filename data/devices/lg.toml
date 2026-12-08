@@ -1,0 +1,20 @@
+[[device]]
+name = "LG 27GN950-B Monitor"
+kind = "accessory"
+bus = "usb"
+family = "LGMonitor"
+vid = "043E"
+pid = "9A8A"
+tier = "read-only"
+save = "automatic"
+direct = "yes"
+effects = "yes"
+
+[[device]]
+name = "LG UltraGear 38GL950G"
+kind = "accessory"
+bus = "usb"
+family = "LG UltraGear 38GL950G"
+vid = "043E"
+pid = "9A57"
+tier = "read-only"

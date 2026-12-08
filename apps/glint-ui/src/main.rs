@@ -1,0 +1,2650 @@
+//! UI process: thin glue between `glint-api` and the Slint screens in `ui/`. The `rgbd` daemon owns
+//! the devices; closing the window leaves the lighting running (Quit is in the daemon's tray icon).
+#![windows_subsystem = "windows"]
+
+use glint_api::{
+    Command, Daemon, Effect, Event, Found, Kind, Layer, Lighting, Period, Rule, Scene, Schedule,
+    When,
+};
+use glint_config::{Backup, Component, Place, Scenes, Setup, WindowState};
+use slint::{Model, VecModel};
+use std::sync::{Arc, Mutex};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
+
+slint::include_modules!();
+
+mod themes;
+mod views;
+use views::*;
+
+/// Identify blinks running now, as `[header, first LED, count]`; each one's button shows Stop.
+type Blinking = Arc<Mutex<Vec<[u16; 3]>>>;
+
+thread_local! {
+    /// The ids behind the Inputs page's output and display rows (`show_input_choices`).
+    static CHOICES: RefCell<[Vec<String>; 2]> = RefCell::default();
+    /// Adds outputs for OpenRGB zones, Dynamic Lighting arrays or USB devices (by address prefix)
+    /// new to the setup, and marks the USB devices at the given addresses untested (set once the
+    /// setup handlers exist).
+    static ADD_ZONES: RefCell<Option<Box<dyn Fn(&str, &[(String, String, u16, Vec<[f32; 2]>)], &[String], &[(String, String)], &[(String, u8)], &[(String, bool)], &[(String, Vec<String>)])>>> = const { RefCell::new(None) };
+    /// The schedule as the daemon last sent it (edits apply here first), the period on and the
+    /// hold; UI thread only.
+    static SCHEDULE: RefCell<(Schedule, Option<usize>, Option<u16>)> = RefCell::default();
+    /// The rule that holds now, as the daemon last reported it.
+    static RULE: Cell<Option<usize>> = const { Cell::new(None) };
+    /// Settings, Diagnostics: whether it is open (frames are counted only then) and each device's
+    /// counts (drawn, shown, failed) for the last `DIAG_SECONDS` seconds.
+    static DIAG: RefCell<(bool, Vec<(String, std::collections::VecDeque<[u32; 3]>)>)> = RefCell::default();
+    /// The effect set by hand, as the daemon last reported it.
+    static EFFECT: Cell<Option<Effect>> = const { Cell::new(None) };
+    /// The name of the scene running now, as the daemon last reported it.
+    static RUNNING: RefCell<Option<String>> = const { RefCell::new(None) };
+    /// The user's scenes. The daemon keeps them and changes them only when this window asks, so
+    /// its first list is taken and later echoes are skipped (a stale echo would undo a slider
+    /// still being dragged).
+    static SCENES: RefCell<Option<Scenes>> = const { RefCell::new(None) };
+    /// Earlier and undone setups, for Undo and Redo on the Layout page.
+    static HISTORY: RefCell<History> = RefCell::default();
+    /// Set while Undo or Redo puts a setup back, so that change is not recorded itself.
+    static RESTORING: Cell<bool> = const { Cell::new(false) };
+    /// The devices of the last Detect, for the device report.
+    static FOUND: RefCell<Vec<Found>> = const { RefCell::new(Vec::new()) };
+    /// The things picked on the selected scene's canvas.
+    static PICKED: RefCell<Vec<glint_scenes::Item>> = const { RefCell::new(Vec::new()) };
+    /// The setup with the selected scene's layout in use, for its canvas.
+    static SCENE_SETUP: RefCell<Setup> = RefCell::default();
+}
+
+fn main() {
+    glint_platform::keep_crashes("glint-ui");
+    glint_platform::show_last_crash();
+    if let Err(e) = run() {
+        glint_platform::record_crash("glint-ui", &format!("could not start: {e}"));
+        glint_platform::alert(&format!("Glint RGB could not start: {e}"));
+    }
+}
+
+fn run() -> Result<(), Box<dyn std::error::Error>> {
+    // previews of a game effect show a sample match while the game runs none
+    glint_api::sample_when_idle(true);
+    let effects_dir = glint_platform::config_dir()?.join("effects");
+    let _ = glint_api::load_user_effects(&effects_dir);
+    let window_path = glint_platform::config_dir()?.join("window.toml");
+    let window = Rc::new(RefCell::new(glint_config::load::<WindowState>(
+        &window_path,
+    )?));
+    // the processor draws by default (lowest memory); without a usable graphics card it still does
+    let gpu = window.borrow().gpu
+        && slint::BackendSelector::new()
+            .renderer_name("femtovg".into())
+            .select()
+            .is_ok();
+    if !gpu {
+        slint::BackendSelector::new()
+            .renderer_name("software".into())
+            .select()?;
+    }
+    let ui = MainWindow::new()?;
+    ui.set_version(env!("CARGO_PKG_VERSION").into());
+    colour_text(&ui);
+    ui.global::<EffectState>()
+        .set_thumbs(slint::ModelRc::new(VecModel::from(effect_thumbs())));
+    let path = glint_platform::config_dir()?.join("setup.toml");
+    let setup = Rc::new(RefCell::new(glint_config::load::<Setup>(&path)?));
+    setup.borrow_mut().place_lit();
+    let blinking = Blinking::default();
+    let headers = Rc::new(VecModel::from(header_views(&mut setup.borrow_mut(), &[])));
+    ui.set_headers(headers.clone().into());
+    set_targets(&ui, &mut setup.borrow_mut());
+    set_counts(&ui, &setup.borrow());
+
+    let (weak, b) = (ui.as_weak(), blinking.clone());
+    let on_event = move |event: Event| {
+        let (weak, blinking) = (weak.clone(), b.clone());
+        let _ = slint::invoke_from_event_loop(move || {
+            let Some(ui) = weak.upgrade() else { return };
+            match event {
+                // one entry a second per device; a device that stopped drawing gets zeros and
+                // leaves once its whole minute is empty
+                Event::Rates(list) => DIAG.with_borrow_mut(|(_, d)| {
+                    for (name, _) in &list {
+                        if !d.iter().any(|(n, _)| n == name) {
+                            d.push((name.clone(), Default::default()));
+                        }
+                    }
+                    for (name, seconds) in d.iter_mut() {
+                        if seconds.len() == DIAG_SECONDS {
+                            seconds.pop_front();
+                        }
+                        seconds.push_back(
+                            list.iter()
+                                .find(|(n, _)| n == name)
+                                .map_or([0; 3], |(_, c)| *c),
+                        );
+                    }
+                    d.retain(|(_, seconds)| seconds.iter().any(|c| c[0] > 0));
+                    show_diagnostics(
+                        &ui,
+                        d,
+                        ui.global::<Performance>().get_frame_rate().max(1) as u32,
+                    );
+                }),
+                Event::Hotkeys(keys) => {
+                    let keys: Vec<slint::SharedString> = (0..glint_api::HOTKEY_ACTIONS)
+                        .map(|i| keys.get(i).cloned().unwrap_or_default().into())
+                        .collect();
+                    ui.global::<Shortcuts>()
+                        .set_keys(Rc::new(VecModel::from(keys)).into());
+                }
+                Event::Detected(list) => {
+                    show_found(&ui, &list);
+                    FOUND.set(list);
+                }
+                Event::Identifying { target, on } => {
+                    let mut blinking = blinking.lock().unwrap();
+                    blinking.retain(|&t| t != target);
+                    if on {
+                        blinking.push(target);
+                    }
+                    let headers = ui.get_headers();
+                    let Some(i) = row_of(&headers, header_number(i32::from(target[0]))) else {
+                        return;
+                    };
+                    if let Some(mut view) = headers.row_data(i) {
+                        mark_blinking(&mut view, &blinking);
+                        headers.set_row_data(i, view);
+                    }
+                }
+                Event::Status(s) => {
+                    ui.set_status(s.into());
+                    ui.set_problem("".into());
+                }
+                Event::Problem(s) => ui.set_problem(s.into()),
+                Event::Quit => {
+                    let _ = slint::quit_event_loop();
+                }
+                Event::Hello { .. } => {} // checked by the API
+                Event::StartAtLogin(on) => ui.set_start_at_login(on),
+                Event::OffWithDisplay(on) => ui.set_off_with_display(on),
+                Event::RamLighting(on) => ui.set_ram_lighting(on),
+                Event::EneMemory(on) => ui.set_ene_memory(on),
+                Event::SpdProtection(on) => ui.set_spd_protection(match on {
+                    None => 1,
+                    Some(false) => 2,
+                    Some(true) => 3,
+                }),
+                Event::FrameRate(fps) => ui.global::<Performance>().set_frame_rate(fps.into()),
+                Event::Effect(e) => {
+                    EFFECT.set(e);
+                    let s = ui.global::<EffectState>();
+                    let running = e.map_or(-1, |e| kind_index(e.kind));
+                    // the settings follow the daemon when another effect starts, not on the echo of a drag
+                    if let Some(e) = e.filter(|_| running != s.get_running()) {
+                        show_effect(&s, &e);
+                    }
+                    s.set_running(running);
+                    refresh_home(&ui);
+                }
+                // an echo of this window's own edit is equal and changes nothing
+                Event::Schedule(s) => {
+                    if SCHEDULE.with_borrow_mut(|c| (c.0 != s).then(|| c.0 = s).is_some()) {
+                        refresh_schedule(&ui);
+                    }
+                }
+                Event::ScheduleState {
+                    period,
+                    held_at,
+                    rule,
+                } => {
+                    RULE.set(rule);
+                    SCHEDULE.with_borrow_mut(|c| (c.1, c.2) = (period, held_at));
+                    refresh_schedule(&ui);
+                }
+                Event::Scenes(list) => {
+                    if SCENES.with_borrow(Option::is_none) {
+                        let scenes = Scenes { scene: list };
+                        show_scenes(&ui, &scenes);
+                        SCENES.set(Some(scenes));
+                        refresh_schedule(&ui);
+                        ui.global::<SceneState>().invoke_send_layouts();
+                        ui.global::<SceneState>().invoke_show_scene();
+                    }
+                }
+                Event::Scene(name) => {
+                    ui.global::<SceneState>()
+                        .set_running(name.clone().unwrap_or_default().into());
+                    RUNNING.set(name);
+                    refresh_home(&ui);
+                }
+                Event::Memory {
+                    mb,
+                    history,
+                    growth,
+                    cpu,
+                    fps,
+                    handles,
+                } => show_resources(&ui, mb, &history, growth, cpu, fps, handles),
+                Event::Brightness(v) => ui.global::<HomeState>().set_brightness(v.into()),
+                Event::Inputs { inputs, running } => {
+                    glint_api::set_inputs(&inputs); // the previews draw with what the inputs give
+                    show_inputs(&ui, &inputs, running);
+                }
+                Event::GamesSetUp(games) => show_games_set_up(&ui, &games),
+                Event::InputChoices {
+                    outputs,
+                    displays,
+                    output,
+                    display,
+                    sensitivity,
+                } => {
+                    let ids = show_input_choices(
+                        &ui,
+                        &outputs,
+                        &displays,
+                        &output,
+                        &display,
+                        sensitivity,
+                    );
+                    CHOICES.set(ids);
+                }
+                Event::Receiving(games) => {
+                    let on: Vec<bool> = Kind::ALL.iter().map(|k| games.contains(k)).collect();
+                    ui.global::<EffectState>()
+                        .set_receiving(slint::ModelRc::new(VecModel::from(on)));
+                    show_receiving(&ui, &games);
+                }
+                Event::Owner(owner) => {
+                    if owner.as_deref() != Some("openrgb") {
+                        ui.set_openrgb_state(0);
+                    }
+                    if owner.is_some() {
+                        ui.set_scanned(true); // the other app drives the devices: nothing to look for
+                        ui.set_lamps_state(0);
+                    }
+                    ui.set_owner(owner.as_deref().map_or("", glint_platform::app_name).into());
+                }
+                Event::OpenRgb(zones) => {
+                    ui.set_openrgb_state(if zones.is_empty() { 1 } else { 2 });
+                    ADD_ZONES.with_borrow(|add| {
+                        add.as_ref()
+                            .map(|add| add(glint_config::OPENRGB, &zones, &[], &[], &[], &[], &[]))
+                    });
+                }
+                // a list kept from before another app took the devices says nothing now
+                Event::Lamps { arrays, available } if ui.get_owner().is_empty() => {
+                    ui.set_lamps_state(if available { 2 } else { 1 });
+                    ADD_ZONES.with_borrow(|add| {
+                        add.as_ref()
+                            .map(|add| add(glint_config::LAMPS, &arrays, &[], &[], &[], &[], &[]))
+                    });
+                }
+                Event::Lamps { .. } => {}
+                Event::Usb {
+                    devices,
+                    untested,
+                    risky,
+                    sources,
+                    saves,
+                    models,
+                } if ui.get_owner().is_empty() => {
+                    ui.set_scanned(true);
+                    let usb = |k: &String| format!("{}{k}", glint_config::USB);
+                    let untested: Vec<String> = untested.iter().map(usb).collect();
+                    let risky: Vec<_> = risky.into_iter().map(|(k, w)| (usb(&k), w)).collect();
+                    let sources: Vec<_> = sources.into_iter().map(|(k, s)| (usb(&k), s)).collect();
+                    let saves: Vec<_> = saves.into_iter().map(|(k, s)| (usb(&k), s)).collect();
+                    let models: Vec<_> = models.into_iter().map(|(k, m)| (usb(&k), m)).collect();
+                    ADD_ZONES.with_borrow(|add| {
+                        add.as_ref().map(|add| {
+                            add(
+                                glint_config::USB,
+                                &devices,
+                                &untested,
+                                &risky,
+                                &sources,
+                                &saves,
+                                &models,
+                            )
+                        })
+                    });
+                }
+                Event::Usb { .. } => {}
+            }
+        });
+    };
+    let api = Rc::new(Daemon::idle());
+
+    let a = api.clone();
+    ui.on_identify(move |h, first, count| {
+        a.send(Command::Identify {
+            header: header_number(h),
+            first: first.max(0) as u16,
+            count: count.max(0) as u16,
+        })
+    });
+    let a = api.clone();
+    ui.on_stop_identify(move |h, first, count| {
+        a.send(Command::StopIdentify {
+            header: header_number(h),
+            first: first.max(0) as u16,
+            count: count.max(0) as u16,
+        })
+    });
+    let a = api.clone();
+    ui.on_light_from(move |h, first| {
+        a.send(Command::LightFrom {
+            header: header_number(h),
+            first: first.max(0) as u16,
+        })
+    });
+    let a = api.clone();
+    ui.on_light_one(move |h, i| {
+        a.send(Command::LightOne {
+            header: header_number(h),
+            index: i.max(0) as u16,
+        })
+    });
+    let a = api.clone();
+    ui.on_end_test(move || a.send(Command::EndTest));
+    let a = api.clone();
+    ui.on_colour(move |h, first, count, c, b| {
+        a.send(Command::Colour {
+            header: header_number(h),
+            first: first.max(0) as u16,
+            count: count.max(0) as u16,
+            rgb: scaled(c, b),
+        })
+    });
+    let a = api.clone();
+    ui.on_all_off(move || a.send(Command::AllOff));
+    let a = api.clone();
+    ui.on_set_ram_lighting(move |on| a.send(Command::RamLighting(on)));
+    let a = api.clone();
+    ui.on_set_ene_memory(move |on| a.send(Command::EneMemory(on)));
+    // the logon task is made here, where Windows' prompt comes up in front of the window
+    let weak = ui.as_weak();
+    ui.on_set_start_at_login(move |on| {
+        let weak = weak.clone();
+        std::thread::spawn(move || {
+            let daemon = std::env::current_exe()
+                .map(|e| e.with_file_name("rgbd.exe"))
+                .unwrap_or_default();
+            let done = glint_platform::set_start_at_login(glint_api::LOGON_TASK, &daemon, on);
+            let now = glint_platform::starts_at_login(glint_api::LOGON_TASK).unwrap_or(false);
+            let _ = slint::invoke_from_event_loop(move || {
+                if let Some(ui) = weak.upgrade() {
+                    ui.set_start_at_login(now);
+                    if let (Err(e), true) = (done, now != on) {
+                        ui.set_problem(format!("Start at login was not changed: {e}").into());
+                    }
+                }
+            });
+        });
+    });
+    let (a, weak) = (api.clone(), ui.as_weak());
+    ui.on_page_changed(move |page| {
+        if page != 5 {
+            a.send(Command::EndTest);
+        }
+        let open = page == 7
+            && weak
+                .upgrade()
+                .is_some_and(|ui| ui.get_settings_section() == 7);
+        DIAG.with_borrow_mut(|(watching, d)| {
+            if *watching != open {
+                *watching = open;
+                d.clear();
+                a.send(Command::Diagnostics(open));
+            }
+        });
+    });
+    let a = api.clone();
+    ui.on_set_off_with_display(move |on| a.send(Command::OffWithDisplay(on)));
+
+    // Home page: brightness over every device, and every device off
+    let home = ui.global::<HomeState>();
+    let a = api.clone();
+    home.on_set_brightness(move |v| a.send(Command::Brightness(v.round().clamp(0.0, 100.0) as u8)));
+    let a = api.clone();
+    home.on_lights_off(move || a.send(Command::AllOff));
+
+    // Effects page: a tile runs its effect with the default settings; a changed setting runs the
+    // effect again with the settings shown.
+    let effects = ui.global::<EffectState>();
+    let (a, weak) = (api.clone(), ui.as_weak());
+    effects.on_choose(move |i| {
+        let Some(ui) = weak.upgrade() else { return };
+        let e = Kind::ALL[i.clamp(0, Kind::ALL.len() as i32 - 1) as usize].defaults();
+        show_effect(&ui.global::<EffectState>(), &e);
+        a.send(Command::Effect(Some(e)));
+    });
+    let (a, weak) = (api.clone(), ui.as_weak());
+    effects.on_param(move |i, v, c| {
+        if let Some(ui) = weak.upgrade() {
+            let e = change_shown(&ui.global::<EffectState>(), i, v, c);
+            a.send(Command::Effect(Some(e)));
+        }
+    });
+    let a = api.clone();
+    effects.on_stop(move || a.send(Command::Effect(None)));
+    // a game event plays on the devices and in this window's previews alike
+    let a = api.clone();
+    effects.on_demo(move |kind, event| {
+        let Some(&game) = usize::try_from(kind).ok().and_then(|i| Kind::ALL.get(i)) else {
+            return;
+        };
+        let event = u8::try_from(event).ok();
+        glint_api::demo(game, event);
+        a.send(Command::Demo { game, event });
+    });
+    let a = api.clone();
+    let weak = ui.as_weak();
+    effects.on_set_up(move || {
+        if let Some(&game) = weak.upgrade().and_then(|ui| {
+            Kind::ALL.get(usize::try_from(ui.global::<EffectState>().get_selected()).ok()?)
+        }) {
+            a.send(Command::SetUpGame(game));
+        }
+    });
+    let inputs = ui.global::<InputsState>();
+    let a = api.clone();
+    inputs.on_set_up_game(move |i| {
+        INPUT_GAMES
+            .get(i as usize)
+            .into_iter()
+            .for_each(|&g| a.send(Command::SetUpGame(g)))
+    });
+    let a = api.clone();
+    inputs.on_remove_game(move |i| {
+        INPUT_GAMES
+            .get(i as usize)
+            .into_iter()
+            .for_each(|&g| a.send(Command::RemoveGame(g)))
+    });
+    let chosen = |list: usize, row: i32| {
+        CHOICES.with_borrow(|c| {
+            c[list]
+                .get(row.max(0) as usize)
+                .cloned()
+                .unwrap_or_default()
+        })
+    };
+    let a = api.clone();
+    inputs.on_choose_output(move |i| a.send(Command::AudioOutput(chosen(0, i))));
+    let a = api.clone();
+    inputs.on_choose_display(move |i| a.send(Command::Display(chosen(1, i))));
+    let a = api.clone();
+    inputs.on_set_sensitivity(move |v| a.send(Command::Sensitivity(v.clamp(50, 200) as u8)));
+    filter_effects(&effects, &window.borrow().favourites);
+    let (w, weak) = (window.clone(), ui.as_weak());
+    effects.on_filter(move || {
+        if let Some(ui) = weak.upgrade() {
+            filter_effects(&ui.global::<EffectState>(), &w.borrow().favourites);
+        }
+    });
+    let (w, wp, weak) = (window.clone(), window_path.clone(), ui.as_weak());
+    effects.on_favourite(move |i| {
+        let Some(&kind) = usize::try_from(i).ok().and_then(|i| Kind::ALL.get(i)) else {
+            return;
+        };
+        let mut ws = w.borrow_mut();
+        match ws.favourites.iter().position(|&k| k == kind) {
+            Some(at) => drop(ws.favourites.remove(at)),
+            None => ws.favourites.push(kind),
+        }
+        let _ = glint_config::save(&wp, &*ws);
+        if let Some(ui) = weak.upgrade() {
+            filter_effects(&ui.global::<EffectState>(), &ws.favourites);
+        }
+    });
+
+    // Schedule page: the daemon keeps and runs the schedule; each edit sends the whole of it.
+    let edit_schedule = {
+        let (a, weak) = (api.clone(), ui.as_weak());
+        Rc::new(move |change: &dyn Fn(&mut Schedule)| {
+            let Some(ui) = weak.upgrade() else { return };
+            SCHEDULE.with_borrow_mut(|(s, active, held_at)| {
+                change(s);
+                SCENES.with_borrow(|sc| {
+                    show_schedule(
+                        &ui,
+                        s,
+                        *active,
+                        RULE.get(),
+                        *held_at,
+                        sc.as_ref().unwrap_or(&Scenes::default()),
+                    )
+                });
+                a.send(Command::SetSchedule(s.clone()));
+            });
+        })
+    };
+    let schedule = ui.global::<ScheduleState>();
+    let e = edit_schedule.clone();
+    schedule.on_set_on(move |on| e(&|s| s.on = on));
+    let e = edit_schedule.clone();
+    schedule.on_set_hold(move |until_back| e(&|s| s.hold_until_back = until_back));
+    let e = edit_schedule.clone();
+    schedule.on_add(move || {
+        e(&|s| {
+            let name = format!("Period {}", s.period.len() + 1);
+            s.period.push(Period {
+                name,
+                days: [true; 7],
+                start: 18 * 60,
+                end: 23 * 60,
+                brightness: 80,
+                fade: 0,
+                fade_minutes: 0,
+                lighting: Lighting::Own,
+            });
+        })
+    });
+    let e = edit_schedule.clone();
+    schedule.on_delete(move |i| {
+        e(&|s| {
+            if (i as usize) < s.period.len() {
+                s.period.remove(i as usize);
+            }
+        })
+    });
+    // `i` from the page is always a period it shows; `get_mut` keeps a stale one harmless
+    fn at(s: &mut Schedule, i: i32) -> Option<&mut Period> {
+        s.period.get_mut(i.max(0) as usize)
+    }
+    let e = edit_schedule.clone();
+    schedule.on_set_name(move |i, name| {
+        e(&|s| at(s, i).into_iter().for_each(|p| p.name = name.to_string()))
+    });
+    let e = edit_schedule.clone();
+    schedule.on_toggle_day(move |i, d| {
+        e(&|s| {
+            at(s, i)
+                .into_iter()
+                .for_each(|p| p.days[d.clamp(0, 6) as usize] ^= true)
+        })
+    });
+    let (e, weak) = (edit_schedule.clone(), ui.as_weak());
+    schedule.on_set_times(move |i, from, to| match (parse_hhmm(&from), parse_hhmm(&to)) {
+        (Some(start), Some(end)) if start % 1440 != end => e(&|s| at(s, i).into_iter().for_each(|p| (p.start, p.end) = (start % 1440, end))),
+        _ => {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_problem("Times are HH:MM (24-hour), and a period cannot start and end at the same time.".into());
+            }
+        }
+    });
+    // dragged on the week: minutes may run past either midnight; the length stays under a day
+    let e = edit_schedule.clone();
+    schedule.on_set_span(move |i, start, end| {
+        let (start, end) = (
+            start.rem_euclid(1440) as u16,
+            ((end - 1).rem_euclid(1440) + 1) as u16,
+        );
+        if start != end {
+            e(&|s| {
+                at(s, i)
+                    .into_iter()
+                    .for_each(|p| (p.start, p.end) = (start, end))
+            });
+        }
+    });
+    let e = edit_schedule.clone();
+    schedule.on_set_lighting(move |i, l| {
+        let lighting =
+            SCENES.with_borrow(|sc| lighting_from(l, sc.as_ref().unwrap_or(&Scenes::default())));
+        e(&|s| {
+            at(s, i)
+                .into_iter()
+                .for_each(|p| p.lighting = lighting.clone())
+        })
+    });
+    let e = edit_schedule.clone();
+    schedule.on_set_brightness(move |i, v| {
+        e(&|s| {
+            at(s, i)
+                .into_iter()
+                .for_each(|p| p.brightness = v.round().clamp(0.0, 100.0) as u8)
+        })
+    });
+    let e = edit_schedule.clone();
+    schedule.on_set_fade(move |i, text, minutes| {
+        if let Some(f) = views::fade_from(&text, minutes) {
+            e(&|s| {
+                at(s, i)
+                    .into_iter()
+                    .for_each(|p| (p.fade, p.fade_minutes) = (f, 0))
+            });
+        }
+    });
+    let a = api.clone();
+    schedule.on_preview(move |i| a.send(Command::PreviewPeriod(i.max(0) as usize)));
+    let a = api.clone();
+    schedule.on_end_preview(move || a.send(Command::EndPreview));
+    let a = api.clone();
+    schedule.on_back(move || a.send(Command::BackToSchedule));
+
+    // Automatic page: the rules live in the schedule and are sent with it
+    let auto = ui.global::<AutomaticState>();
+    fn rule(s: &mut Schedule, i: i32) -> Option<&mut Rule> {
+        s.rule.get_mut(i.max(0) as usize)
+    }
+    let e = edit_schedule.clone();
+    auto.on_add(move || {
+        e(&|s| {
+            s.rule.push(Rule {
+                on: true,
+                when: When::App(String::new()),
+                lighting: Lighting::Own,
+                brightness: 100,
+                fade: 0,
+            })
+        })
+    });
+    let e = edit_schedule.clone();
+    auto.on_delete(move |i| {
+        e(&|s| {
+            if (i as usize) < s.rule.len() {
+                s.rule.remove(i as usize);
+            }
+        })
+    });
+    let (e, weak) = (edit_schedule.clone(), ui.as_weak());
+    auto.on_move(move |i, by| {
+        let j = i + by;
+        e(&|s| {
+            if i >= 0 && j >= 0 && (i.max(j) as usize) < s.rule.len() {
+                s.rule.swap(i as usize, j as usize);
+            }
+        });
+        if let Some(ui) = weak.upgrade() {
+            let g = ui.global::<AutomaticState>();
+            if g.get_selected() == i && j >= 0 && (j as usize) < g.get_rules().row_count() {
+                g.set_selected(j);
+            }
+        }
+    });
+    let e = edit_schedule.clone();
+    auto.on_set_on(move |i, on| e(&|s| rule(s, i).into_iter().for_each(|r| r.on = on)));
+    let e = edit_schedule.clone();
+    auto.on_set_kind(move |i, kind| {
+        e(&|s| {
+            rule(s, i).into_iter().for_each(|r| {
+                let now = match r.when {
+                    When::App(_) => 0,
+                    When::Idle(_) => 1,
+                    When::Locked => 2,
+                };
+                if now != kind {
+                    r.when = match kind {
+                        0 => When::App(String::new()),
+                        1 => When::Idle(10),
+                        _ => When::Locked,
+                    };
+                }
+            })
+        })
+    });
+    let e = edit_schedule.clone();
+    auto.on_set_app(move |i, app| {
+        e(&|s| {
+            rule(s, i)
+                .into_iter()
+                .for_each(|r| r.when = When::App(app.to_string()))
+        })
+    });
+    let (e, weak) = (edit_schedule.clone(), ui.as_weak());
+    auto.on_set_idle(move |i, text| match text.trim().parse::<u16>() {
+        Ok(m) if (1..=1440).contains(&m) => {
+            e(&|s| rule(s, i).into_iter().for_each(|r| r.when = When::Idle(m)))
+        }
+        _ => {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_problem("Minutes without input are a whole number from 1 to 1440.".into());
+            }
+        }
+    });
+    let e = edit_schedule.clone();
+    auto.on_browse(move |i| {
+        let Some(path) = glint_platform::pick_file(false, "", ("Program", "exe")) else {
+            return;
+        };
+        let Some(app) = path.file_name().map(|n| n.to_string_lossy().into_owned()) else {
+            return;
+        };
+        e(&|s| {
+            rule(s, i)
+                .into_iter()
+                .for_each(|r| r.when = When::App(app.clone()))
+        });
+    });
+    let weak = ui.as_weak();
+    auto.on_refresh_apps(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        SCHEDULE.with_borrow(|(s, ..)| {
+            SCENES.with_borrow(|sc| {
+                show_rules(
+                    &ui,
+                    s,
+                    RULE.get(),
+                    sc.as_ref().unwrap_or(&Scenes::default()),
+                    Some(glint_platform::apps_with_windows()),
+                )
+            })
+        });
+    });
+    let e = edit_schedule.clone();
+    auto.on_set_lighting(move |i, l| {
+        let lighting =
+            SCENES.with_borrow(|sc| lighting_from(l, sc.as_ref().unwrap_or(&Scenes::default())));
+        e(&|s| {
+            rule(s, i)
+                .into_iter()
+                .for_each(|r| r.lighting = lighting.clone())
+        })
+    });
+    let e = edit_schedule.clone();
+    auto.on_set_brightness(move |i, v| {
+        e(&|s| {
+            rule(s, i)
+                .into_iter()
+                .for_each(|r| r.brightness = v.round().clamp(0.0, 100.0) as u8)
+        })
+    });
+    let e = edit_schedule.clone();
+    auto.on_set_fade(move |i, text, minutes| {
+        if let Some(f) = views::fade_from(&text, minutes) {
+            e(&|s| rule(s, i).into_iter().for_each(|r| r.fade = f));
+        }
+    });
+    // the "now" line and today's row follow the clock
+    let clock = slint::Timer::default();
+    let weak = ui.as_weak();
+    clock.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_secs(30),
+        move || {
+            if let Some(ui) = weak.upgrade() {
+                refresh_schedule(&ui);
+            }
+        },
+    );
+
+    // the user's effects folder is read again when it changes (the daemon reports what failed);
+    // the settings of a user effect on show follow the new list
+    let effects_timer = slint::Timer::default();
+    let weak = ui.as_weak();
+    effects_timer.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_secs(2),
+        move || {
+            let changed = glint_api::load_user_effects(&effects_dir).is_some();
+            if let (true, Some(ui), Some(e)) = (changed, weak.upgrade(), EFFECT.get())
+                && e.kind == Kind::User
+            {
+                show_effect(&ui.global::<EffectState>(), &e);
+            }
+        },
+    );
+
+    // Scenes page: the daemon keeps the scenes (the schedule runs them by name); each edit sends the
+    // whole list, and the scene running by hand is sent again at once.
+    let running_index = |all: &Scenes| {
+        RUNNING.with_borrow(|r| {
+            r.as_ref()
+                .and_then(|n| all.scene.iter().position(|s| &s.name == n))
+        })
+    };
+    let scene_at = |i: i32| {
+        SCENES.with_borrow(|s| {
+            s.as_ref()
+                .and_then(|s| s.scene.get(i.max(0) as usize).cloned())
+        })
+    };
+    // The selected scene's canvas: the boxes of its layers, with `devices` also the components of
+    // its layout (kept for the preview), the picked ones marked, and its layout among the saved
+    // ones.
+    let show_canvas: Rc<dyn Fn(bool)> = {
+        let (weak, setup) = (ui.as_weak(), setup.clone());
+        Rc::new(move |devices| {
+            let Some(ui) = weak.upgrade() else { return };
+            let g = ui.global::<SceneState>();
+            let Some(scene) = scene_at(g.get_selected()) else {
+                return;
+            };
+            if devices {
+                let mut s = in_layout(&setup.borrow(), &scene.layout);
+                g.set_items(Rc::new(VecModel::from(layout_items(&mut s))).into());
+                SCENE_SETUP.set(s);
+            }
+            let picked = PICKED.with_borrow(Clone::clone);
+            let (boxes, pills) = scene_boxes(&scene, &picked);
+            g.set_boxes(Rc::new(VecModel::from(boxes)).into());
+            g.set_pills(Rc::new(VecModel::from(pills)).into());
+            mark_picked(&ui, &scene, &picked);
+            let names = setup.borrow().layout_names();
+            g.set_layout_index(
+                names
+                    .iter()
+                    .position(|n| *n == scene.layout)
+                    .map_or(0, |i| i as i32 + 1),
+            );
+            let list: Vec<slint::SharedString> = std::iter::once("The one in use".into())
+                .chain(names.into_iter().map(Into::into))
+                .collect();
+            g.set_layouts(Rc::new(VecModel::from(list)).into());
+        })
+    };
+    // Each saved layout a scene names goes to the daemon under its name (for one output, or all),
+    // so a running scene's devices sample it.
+    let send_layouts: Rc<dyn Fn(Option<u8>)> = {
+        let (api, setup) = (api.clone(), setup.clone());
+        Rc::new(move |only| {
+            let mut names: Vec<String> = SCENES.with_borrow(|s| {
+                s.iter()
+                    .flat_map(|s| &s.scene)
+                    .map(|s| s.layout.clone())
+                    .filter(|n| !n.is_empty())
+                    .collect()
+            });
+            names.sort();
+            names.dedup();
+            for name in names {
+                let mut s = setup.borrow().clone();
+                if !s.switch_layout(&name) {
+                    continue;
+                }
+                for n in s.numbers() {
+                    if only.is_none_or(|o| o == n) {
+                        let h = s.header_mut(n);
+                        api.send(Command::Layout {
+                            header: n,
+                            layout: name.clone(),
+                            points: h.points(),
+                            sizes: h.sizes(),
+                        });
+                    }
+                }
+            }
+        })
+    };
+    let edit_scenes: Rc<dyn Fn(bool, bool, &dyn Fn(&mut Vec<Scene>))> = {
+        let (weak, api, show) = (ui.as_weak(), api.clone(), show_canvas.clone());
+        Rc::new(move |rebuild, follow, change| {
+            let Some(ui) = weak.upgrade() else { return };
+            // nothing to change before the daemon's list is here; sending one would replace it
+            let Some(all) = SCENES.with_borrow_mut(|s| {
+                let all = s.as_mut()?;
+                let running = running_index(all);
+                change(&mut all.scene);
+                if let Some(s) = running.filter(|_| follow).and_then(|i| all.scene.get(i)) {
+                    api.send(Command::SceneEdited(s.clone())); // not a change by hand: a period over it stays
+                }
+                Some(all.clone())
+            }) else {
+                return;
+            };
+            api.send(Command::SetScenes(all.scene.clone()));
+            if rebuild {
+                show_scenes(&ui, &all);
+                refresh_schedule(&ui);
+            }
+            show(false);
+        })
+    };
+    let g = ui.global::<SceneState>();
+    let e = edit_scenes.clone();
+    g.on_add(move || {
+        e(true, false, &|all| {
+            let name = (1..)
+                .map(|n| format!("Scene {n}"))
+                .find(|n| all.iter().all(|s| &s.name != n))
+                .unwrap_or_default();
+            all.push(Scene {
+                name,
+                layer: vec![Layer::whole(Kind::RainbowWave.defaults())],
+                ..Default::default()
+            });
+        })
+    });
+    // the daemon stops a deleted scene that runs, without holding the schedule
+    let e = edit_scenes.clone();
+    g.on_delete(move |i| {
+        e(true, false, &|all| {
+            if (i as usize) < all.len() {
+                all.remove(i as usize);
+            }
+        })
+    });
+    // a scene file is a scenes file with one scene; an import adds every scene in it, renaming
+    // one whose name is taken
+    const SCENE_FILE: (&str, &str) = ("Glint RGB scenes", "toml");
+    let weak = ui.as_weak();
+    g.on_export(move |i| {
+        let Some(s) = scene_at(i) else { return };
+        let Some(path) = glint_platform::pick_file(true, &format!("{}.toml", s.name), SCENE_FILE)
+        else {
+            return;
+        };
+        if let (Err(e), Some(ui)) = (
+            glint_config::save(&path, &Scenes { scene: vec![s] }),
+            weak.upgrade(),
+        ) {
+            ui.set_problem(format!("Could not export the scene: {e}").into());
+        }
+    });
+    let (e, weak) = (edit_scenes.clone(), ui.as_weak());
+    g.on_import(move || {
+        let Some(path) = glint_platform::pick_file(false, "", SCENE_FILE) else {
+            return;
+        };
+        match glint_config::load::<Scenes>(&path) {
+            Ok(file) => e(true, false, &|all| {
+                for mut s in file.scene.clone() {
+                    let base = s.name.clone();
+                    s.name = (1..)
+                        .map(|n| {
+                            if n == 1 {
+                                base.clone()
+                            } else {
+                                format!("{base} ({n})")
+                            }
+                        })
+                        .find(|n| all.iter().all(|o| &o.name != n))
+                        .unwrap_or(base);
+                    all.push(s);
+                }
+            }),
+            Err(err) => {
+                if let Some(ui) = weak.upgrade() {
+                    ui.set_problem(format!("Could not import scenes: {err}").into());
+                }
+            }
+        }
+    });
+    let (e, es, weak) = (edit_scenes.clone(), edit_schedule.clone(), ui.as_weak());
+    g.on_rename(move |i, name| {
+        let Some(old) = scene_at(i).map(|s| s.name) else {
+            return;
+        };
+        let new = name.to_string();
+        e(false, true, &|all| {
+            all[i.max(0) as usize].name = new.clone()
+        });
+        // periods and rules that run the scene follow its new name
+        let named = |l: &Lighting| matches!(l, Lighting::Scene(n) if *n == old);
+        if SCHEDULE.with_borrow(|(s, ..)| {
+            s.period
+                .iter()
+                .map(|p| &p.lighting)
+                .chain(s.rule.iter().map(|r| &r.lighting))
+                .any(named)
+        }) {
+            es(&|s| {
+                let lightings = s
+                    .period
+                    .iter_mut()
+                    .map(|p| &mut p.lighting)
+                    .chain(s.rule.iter_mut().map(|r| &mut r.lighting));
+                lightings
+                    .filter(|l| named(l))
+                    .for_each(|l| *l = Lighting::Scene(new.clone()));
+            });
+        }
+        // the list shows the new name without a rebuild, so the name box keeps its focus
+        let Some(ui) = weak.upgrade() else { return };
+        let rows = ui.global::<SceneState>().get_scenes();
+        if let Some(mut row) = rows.row_data(i.max(0) as usize) {
+            row.name = name;
+            rows.set_row_data(i.max(0) as usize, row);
+        }
+    });
+    let a = api.clone();
+    g.on_run(move |i| {
+        if let Some(scene) = scene_at(i) {
+            a.send(Command::Scene(Some(scene)));
+        }
+    });
+    let a = api.clone();
+    g.on_stop(move || a.send(Command::Scene(None)));
+    let e = edit_scenes.clone();
+    g.on_add_layer(move |i| {
+        PICKED.with_borrow_mut(Vec::clear); // picks name layers by place
+        e(true, true, &|all| {
+            all.get_mut(i.max(0) as usize).into_iter().for_each(|s| {
+                s.layer.insert(0, Layer::whole(Kind::Twinkle.defaults()));
+                s.renumber(|j| Some(j + 1));
+            })
+        })
+    });
+    let e = edit_scenes.clone();
+    g.on_remove_layer(move |i, j| {
+        PICKED.with_borrow_mut(Vec::clear);
+        e(true, true, &|all| {
+            if let Some(s) = all
+                .get_mut(i.max(0) as usize)
+                .filter(|s| (j as usize) < s.layer.len())
+            {
+                let j = j as usize;
+                s.layer.remove(j);
+                s.renumber(|k| match k.cmp(&j) {
+                    std::cmp::Ordering::Less => Some(k),
+                    std::cmp::Ordering::Equal => None,
+                    std::cmp::Ordering::Greater => Some(k - 1),
+                });
+            }
+        })
+    });
+    let e = edit_scenes.clone();
+    g.on_move_layer(move |i, j, d| {
+        PICKED.with_borrow_mut(Vec::clear);
+        e(true, true, &|all| {
+            let Some(s) = all.get_mut(i.max(0) as usize) else {
+                return;
+            };
+            let to = j + d;
+            if j >= 0 && to >= 0 && (j as usize) < s.layer.len() && (to as usize) < s.layer.len() {
+                let (j, to) = (j as usize, to as usize);
+                s.layer.swap(j, to);
+                s.renumber(|k| {
+                    Some(if k == j {
+                        to
+                    } else if k == to {
+                        j
+                    } else {
+                        k
+                    })
+                });
+            }
+        })
+    });
+    let (e, weak) = (edit_scenes.clone(), ui.as_weak());
+    g.on_set_layer(move |i, j, view| {
+        let (i, j) = (i.max(0) as usize, j.max(0) as usize);
+        let Some(old) = scene_at(i as i32).and_then(|s| s.layer.get(j).copied()) else {
+            return;
+        };
+        let new = layer_from(&view, &old);
+        e(false, true, &|all| all[i].layer[j] = new);
+        // updated in place, so a slider being dragged keeps its hold
+        let Some(ui) = weak.upgrade() else { return };
+        let g = ui.global::<SceneState>();
+        if let Some(row) = g.get_scenes().row_data(i) {
+            row.layers.set_row_data(j, layer_view(&new));
+        }
+        // another effect: other settings, and no part chosen
+        if new.effect.kind != old.effect.kind {
+            g.set_part(-1);
+            if let Some(scene) = scene_at(i as i32) {
+                show_details(&ui, &scene);
+            }
+        }
+    });
+    let (e, weak) = (edit_scenes.clone(), ui.as_weak());
+    g.on_set_layer_param(move |i, j, k, v, c| {
+        let (i, j) = (i.max(0) as usize, j.max(0) as usize);
+        let (Some(mut l), Some(ui)) = (
+            scene_at(i as i32).and_then(|s| s.layer.get(j).copied()),
+            weak.upgrade(),
+        ) else {
+            return;
+        };
+        set_param(&mut l.effect, k, v, c);
+        e(false, true, &|all| all[i].layer[j] = l);
+        let g = ui.global::<SceneState>();
+        if let Some(row) = g.get_scenes().row_data(i) {
+            row.layers.set_row_data(j, layer_view(&l));
+        }
+        // the panel in place, so a slider being dragged keeps its hold; anew when its rows change
+        if g.get_layer() == j as i32 {
+            let bit = usize::try_from(g.get_part())
+                .ok()
+                .and_then(|p| part_views(&l.effect).get(p).map(|p| p.bit as u8));
+            if !refresh_rows(&g.get_details(), detail_rows(&l.effect, bit)) {
+                if let Some(scene) = scene_at(i as i32) {
+                    show_details(&ui, &scene);
+                }
+            }
+        }
+    });
+    let (e, weak) = (edit_scenes.clone(), ui.as_weak());
+    g.on_set_area(move |i, j, on, x, y, w, h| {
+        let (i, j) = (i.max(0) as usize, j.max(0) as usize);
+        let area = area_from(on, x, y, w, h);
+        e(false, true, &|all| {
+            if let Some(l) = all.get_mut(i).and_then(|s| s.layer.get_mut(j)) {
+                l.area = area;
+            }
+        });
+        // updated in place, like a layer's settings
+        let Some(ui) = weak.upgrade() else { return };
+        if let (Some(row), Some(l)) = (
+            ui.global::<SceneState>().get_scenes().row_data(i),
+            scene_at(i as i32).and_then(|s| s.layer.get(j).copied()),
+        ) {
+            row.layers.set_row_data(j, layer_view(&l));
+        }
+    });
+
+    // The daemon samples each header's LEDs where the layout puts them; it keeps the last layout,
+    // and gets it again on connecting in case the setup changed while it was not running.
+    let pending = RefCell::new(Some(on_event));
+    let (a, s) = (api.clone(), setup.clone());
+    let connect = move || {
+        if let Some(on_event) = pending.borrow_mut().take() {
+            a.connect(on_event);
+            a.send(Command::Network(s.borrow().network()));
+            a.send(Command::Writes(s.borrow().writes()));
+            a.send(Command::Models(s.borrow().models()));
+            let numbers = s.borrow().numbers();
+            for n in numbers {
+                let mut s = s.borrow_mut();
+                let h = s.header_mut(n);
+                a.send(Command::Layout {
+                    header: n,
+                    layout: String::new(),
+                    points: h.points(),
+                    sizes: h.sizes(),
+                });
+                a.send(Command::Balance {
+                    header: n,
+                    gains: h.balance(),
+                    copies: h.copies(),
+                    channels: h.channels(),
+                    gamma: h.gamma(),
+                });
+            }
+        }
+    };
+    // nothing touches a device before the first-run steps reach the scan
+    if window.borrow().welcomed {
+        connect();
+    } else {
+        ui.set_first_run(true);
+    }
+    ui.on_scan(connect);
+    ui.on_quit_app(|| {
+        let _ = slint::quit_event_loop();
+    });
+    let weak = ui.as_weak();
+    ui.on_check_conflicts(move || {
+        let app = glint_platform::running(&glint_platform::BLOCKING_APPS)
+            .ok()
+            .flatten()
+            .unwrap_or_default();
+        let name = glint_platform::app_name(&app);
+        if let Some(ui) = weak.upgrade() {
+            ui.set_conflict(name.into());
+        }
+    });
+    let (a, weak, w, wp) = (
+        api.clone(),
+        ui.as_weak(),
+        window.clone(),
+        window_path.clone(),
+    );
+    ui.on_finish_first_run(move |choice| {
+        let first = match choice {
+            0 => Some(Kind::RainbowWave.defaults()),
+            1 => Some(Kind::ColourCycle.defaults()),
+            2 => Some(Effect {
+                colour: [255, 232, 200],
+                ..Kind::Solid.defaults()
+            }),
+            _ => None,
+        };
+        a.send(first.map_or(Command::AllOff, |e| Command::Effect(Some(e))));
+        w.borrow_mut().welcomed = true;
+        let _ = glint_config::save(&wp, &*w.borrow()); // unsaved, the steps show again next time
+        if let Some(ui) = weak.upgrade() {
+            ui.set_first_run(false);
+            ui.set_page(5); // the Devices page: new devices start turned off
+        }
+    });
+    // Closing quits everything when the user chose so; otherwise the first close explains that the
+    // lights keep running, and later closes just close.
+    let (weak, w, a) = (ui.as_weak(), window.clone(), api.clone());
+    ui.window().on_close_requested(move || {
+        let Some(ui) = weak.upgrade() else {
+            return slint::CloseRequestResponse::HideWindow;
+        };
+        if w.borrow().quit_on_close {
+            a.send(Command::Quit); // nothing is sent before the first run has started the daemon
+            return slint::CloseRequestResponse::HideWindow;
+        }
+        if w.borrow().close_note_shown || ui.get_first_run() {
+            return slint::CloseRequestResponse::HideWindow;
+        }
+        ui.set_close_note(true);
+        slint::CloseRequestResponse::KeepWindowShown
+    });
+    // Settings, Theme: the saved palette now, another at once when chosen.
+    ui.set_themes(
+        Rc::new(VecModel::from(
+            themes::THEMES
+                .iter()
+                .map(|t| t.0.into())
+                .collect::<Vec<slint::SharedString>>(),
+        ))
+        .into(),
+    );
+    let theme = themes::index(&window.borrow().theme);
+    themes::apply(&ui, theme);
+    ui.set_theme(theme as i32);
+    let (weak, w, wp) = (ui.as_weak(), window.clone(), window_path.clone());
+    ui.on_set_theme(move |i| {
+        let i = (i.max(0) as usize).min(themes::THEMES.len() - 1);
+        if let Some(ui) = weak.upgrade() {
+            themes::apply(&ui, i);
+        }
+        w.borrow_mut().theme = themes::THEMES[i].0.into();
+        let _ = glint_config::save(&wp, &*w.borrow());
+    });
+    ui.global::<Units>().set_inches(window.borrow().inches);
+    let (w, wp, weak) = (window.clone(), window_path.clone(), ui.as_weak());
+    ui.global::<Units>().on_set(move |inches| {
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<Units>().set_inches(inches);
+        }
+        w.borrow_mut().inches = inches;
+        let _ = glint_config::save(&wp, &*w.borrow());
+    });
+    // Settings, Performance: the window's choices are saved here, the frame rate by the daemon
+    let p = ui.global::<Performance>();
+    p.set_gpu(window.borrow().gpu);
+    p.set_gpu_now(gpu);
+    p.set_show_resources(!window.borrow().hide_resources);
+    p.set_warn_growth(!window.borrow().quiet_growth);
+    let (w, wp, weak) = (window.clone(), window_path.clone(), ui.as_weak());
+    p.on_save(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        let p = ui.global::<Performance>();
+        let mut w = w.borrow_mut();
+        (w.gpu, w.hide_resources, w.quiet_growth) =
+            (p.get_gpu(), !p.get_show_resources(), !p.get_warn_growth());
+        let _ = glint_config::save(&wp, &*w);
+    });
+    let a = api.clone();
+    p.on_set_frame_rate(move |fps| a.send(Command::FrameRate(fps.clamp(10, 60) as u8)));
+    ui.set_on_close(i32::from(window.borrow().quit_on_close));
+    let (w, wp) = (window.clone(), window_path.clone());
+    ui.on_set_on_close(move |i| {
+        w.borrow_mut().quit_on_close = i == 1;
+        let _ = glint_config::save(&wp, &*w.borrow());
+    });
+    let (weak, w) = (ui.as_weak(), window.clone());
+    ui.on_close_window(move || {
+        w.borrow_mut().close_note_shown = true;
+        let _ = glint_config::save(&window_path, &*w.borrow());
+        if let Some(ui) = weak.upgrade() {
+            let _ = ui.hide();
+        }
+    });
+    show_layout(&ui, &mut setup.borrow_mut());
+    // The Layout page draws what the devices show: the layers as a picture, and each LED filled
+    // with the colour it gets. Drawn here with the same code, not sent by the daemon; the
+    // effect's clock is the window's, so the motion matches but not its phase. The same timer
+    // plays the effect of the Effects tile under the mouse pointer, and the selected scene on the
+    // Scenes page over that scene's layout.
+    let preview = slint::Timer::default();
+    let (weak, setup_now) = (ui.as_weak(), setup.clone());
+    let (mut canvas, mut picture, started) = (
+        glint_canvas::Canvas::default(),
+        glint_canvas::Canvas::default(),
+        std::time::Instant::now(),
+    );
+    // the tile under the mouse and when it came there: it plays from its first frame
+    let mut hovered = (-1, std::time::Instant::now());
+    preview.start(
+        slint::TimerMode::Repeated,
+        std::time::Duration::from_millis(33),
+        move || {
+            let Some(ui) = weak.upgrade() else { return };
+            let page = if ui.window().is_visible() && !ui.window().is_minimized() {
+                ui.get_page()
+            } else {
+                -1
+            };
+            // Effects page: the tile under the mouse plays its effect with the default settings;
+            // those that listen, look or measure stay still (their input runs only in the background
+            // program)
+            let e = ui.global::<EffectState>();
+            let tile = (page == 1)
+                .then(|| e.get_hovered())
+                .and_then(|i| Some((i, *Kind::ALL.get(usize::try_from(i).ok()?)?)))
+                .filter(|(_, k)| !k.follows_input());
+            e.set_live_for(tile.map_or(-1, |(i, _)| i));
+            if hovered.0 != e.get_live_for() {
+                hovered = (e.get_live_for(), std::time::Instant::now());
+            }
+            let scene = (page == 3)
+                .then(|| scene_at(ui.global::<SceneState>().get_selected()))
+                .flatten();
+            let layers = if let Some((_, k)) = tile {
+                vec![Layer::whole(k.defaults())]
+            } else if let Some(s) = &scene {
+                s.layer.clone()
+            } else if matches!(page, 0 | 2) {
+                let none = Scenes::default();
+                SCENES.with_borrow(|sc| {
+                    let sc = sc.as_ref().unwrap_or(&none);
+                    let own = RUNNING.with_borrow(|r| {
+                        match r
+                            .as_ref()
+                            .and_then(|n| sc.scene.iter().find(|s| &s.name == n))
+                        {
+                            Some(s) => s.layer.clone(),
+                            None => EFFECT.get().map(Layer::whole).into_iter().collect(),
+                        }
+                    });
+                    SCHEDULE.with_borrow(|(s, active, held_at)| {
+                        layers_now(
+                            scheduled(s, *active, RULE.get(), *held_at).map(|(l, _)| l),
+                            own,
+                            sc,
+                        )
+                    })
+                })
+            } else {
+                Vec::new()
+            };
+            let s = ui.global::<LayoutState>();
+            if tile.is_none() && scene.is_none() {
+                s.set_previewing(!layers.is_empty());
+            }
+            if layers.is_empty() && scene.is_none() {
+                return;
+            }
+            let t = if tile.is_some() { hovered.1 } else { started }
+                .elapsed()
+                .as_secs_f64();
+            glint_scenes::draw(
+                &layers,
+                t,
+                &glint_canvas::Samples::new([]),
+                1,
+                &mut canvas,
+                &mut [],
+                &mut [],
+                Some(&mut picture),
+            );
+            if tile.is_some() {
+                e.set_live(canvas_image(&picture));
+                return;
+            }
+            if scene.is_some() {
+                let g = ui.global::<SceneState>();
+                g.set_preview(canvas_image(&picture));
+                let lit = SCENE_SETUP.with_borrow_mut(|s| lit_leds(s, &layers, t, &mut canvas));
+                colour_dots(&g.get_items(), |h, led| lit_at(&lit, h, led));
+                return;
+            }
+            s.set_preview(canvas_image(&picture));
+            let lit = lit_leds(&mut setup_now.borrow_mut(), &layers, t, &mut canvas);
+            colour_dots(&s.get_items(), |h, led| lit_at(&lit, h, led));
+        },
+    );
+
+    // Header components: every change is saved at once; the Devices list is rebuilt when ranges
+    // move; the layout follows every change.
+    type Change<'a> = &'a dyn Fn(&mut Vec<Component>);
+    let edit: Rc<dyn Fn(i32, bool, Change)> = {
+        let (setup, headers, weak, path, blinking, api) = (
+            setup.clone(),
+            headers.clone(),
+            ui.as_weak(),
+            path.clone(),
+            blinking.clone(),
+            api.clone(),
+        );
+        let (send_layouts, show_canvas) = (send_layouts.clone(), show_canvas.clone());
+        Rc::new(move |number, rebuild, change| {
+            let n = header_number(number);
+            let mut s = setup.borrow_mut();
+            if !RESTORING.get() {
+                HISTORY.with_borrow_mut(|h| h.record(&s));
+            }
+            change(&mut s.header_mut(n).component);
+            s.place_lit();
+            let Some(ui) = weak.upgrade() else { return };
+            if let Err(e) = glint_config::save(&path, &*s) {
+                ui.set_problem(format!("Could not save the setup: {e}").into());
+            }
+            if rebuild {
+                if let Some(i) = row_of(&*headers, n) {
+                    headers.set_row_data(i, header_view(&mut s, n, &blinking.lock().unwrap()));
+                }
+            }
+            api.send(Command::Layout {
+                header: n,
+                layout: String::new(),
+                points: s.header_mut(n).points(),
+                sizes: s.header_mut(n).sizes(),
+            });
+            api.send(Command::Balance {
+                header: n,
+                gains: s.header_mut(n).balance(),
+                copies: s.header_mut(n).copies(),
+                channels: s.header_mut(n).channels(),
+                gamma: s.header_mut(n).gamma(),
+            });
+            show_layout(&ui, &mut s);
+            HISTORY.with_borrow(|h| {
+                ui.global::<LayoutState>().set_can_undo(!h.undo.is_empty());
+                ui.global::<LayoutState>().set_can_redo(!h.redo.is_empty());
+            });
+            // the scenes' own layouts hold the same components
+            drop(s);
+            send_layouts(Some(n));
+            show_canvas(true);
+        })
+    };
+    // Network devices: a change to the list (add, remove, name, address) is saved, the Devices
+    // list rebuilt, and the list with each device's LEDs sent to the daemon.
+    let change_network: Rc<dyn Fn(&dyn Fn(&mut Setup))> = {
+        let (setup, headers, weak, path, blinking, api) = (
+            setup.clone(),
+            headers.clone(),
+            ui.as_weak(),
+            path.clone(),
+            blinking.clone(),
+            api.clone(),
+        );
+        Rc::new(move |op| {
+            let mut s = setup.borrow_mut();
+            op(&mut s);
+            s.place_lit();
+            let Some(ui) = weak.upgrade() else { return };
+            if let Err(e) = glint_config::save(&path, &*s) {
+                ui.set_problem(format!("Could not save the setup: {e}").into());
+            }
+            headers.set_vec(header_views(&mut s, &blinking.lock().unwrap()));
+            set_targets(&ui, &mut s);
+            set_counts(&ui, &s);
+            SCENES.with_borrow(|all| all.iter().for_each(|all| show_scenes(&ui, all)));
+            api.send(Command::Network(s.network()));
+            api.send(Command::Writes(s.writes()));
+            api.send(Command::Models(s.models()));
+            for (n, _) in s.network() {
+                let h = s.header_mut(n);
+                api.send(Command::Layout {
+                    header: n,
+                    layout: String::new(),
+                    points: h.points(),
+                    sizes: h.sizes(),
+                });
+                api.send(Command::Balance {
+                    header: n,
+                    gains: h.balance(),
+                    copies: h.copies(),
+                    channels: h.channels(),
+                    gamma: h.gamma(),
+                });
+            }
+            show_layout(&ui, &mut s);
+        })
+    };
+    let (c, s) = (change_network.clone(), setup.clone());
+    ADD_ZONES.set(Some(Box::new(
+        move |prefix, zones, untested, risky, sources, saves, models| {
+            let apply = |s: &mut Setup| {
+                let added = s.add_zones(prefix, zones);
+                let usb = prefix == glint_config::USB;
+                (usb && s.set_untested(untested))
+                    | (usb && s.set_risks(risky))
+                    | (usb && s.set_sources(sources))
+                    | (usb && s.set_saves(saves))
+                    | (usb && s.set_models(models))
+                    || added
+            };
+            if apply(&mut s.borrow().clone()) {
+                c(&|s| {
+                    apply(s);
+                });
+            }
+        },
+    )));
+    let (c, weak) = (change_network.clone(), ui.as_weak());
+    ui.on_add_network(move || {
+        let added = std::cell::Cell::new(None);
+        c(&|s| added.set(s.add_network()));
+        if let (Some(ui), None) = (weak.upgrade(), added.get()) {
+            ui.set_problem(
+                format!(
+                    "Glint RGB streams to at most {} network devices.",
+                    glint_config::MAX_NETWORK
+                )
+                .into(),
+            );
+        }
+    });
+    let c = change_network.clone();
+    ui.on_edit_network(move |n, name, address| {
+        let (name, address) = (name.trim().to_string(), address.trim().to_string());
+        c(&|s| {
+            let h = s.header_mut(header_number(n));
+            (h.name, h.address) = (name.clone(), address.clone());
+        });
+    });
+    let (c, esc) = (change_network.clone(), edit_scenes.clone());
+    ui.on_remove_network(move |n| {
+        let n = header_number(n);
+        // scene layers aimed at it light every output instead (a later device may reuse its number)
+        let aimed = SCENES.with_borrow(|s| {
+            s.iter()
+                .flat_map(|s| &s.scene)
+                .flat_map(|s| &s.layer)
+                .any(|l| l.target == glint_scenes::Target::Header(n))
+        });
+        if aimed {
+            esc(true, true, &|all| {
+                all.iter_mut()
+                    .flat_map(|s| &mut s.layer)
+                    .filter(|l| l.target == glint_scenes::Target::Header(n))
+                    .for_each(|l| l.target = glint_scenes::Target::All)
+            });
+        }
+        c(&|s| {
+            s.header
+                .retain(|h| h.number != n || n < glint_config::FIRST_NETWORK)
+        });
+    });
+    // An output's brightness and on or off: saved and sent at once, as the white balance it scales
+    // (a network device turned off leaves the daemon's list, so WLED shows its own lighting)
+    let change_output: Rc<dyn Fn(u8, bool, &dyn Fn(&mut glint_config::HeaderSetup))> = {
+        let (setup, headers, weak, path, blinking, api) = (
+            setup.clone(),
+            headers.clone(),
+            ui.as_weak(),
+            path.clone(),
+            blinking.clone(),
+            api.clone(),
+        );
+        Rc::new(move |n, rebuild, op| {
+            let mut s = setup.borrow_mut();
+            op(s.header_mut(n));
+            // an output turned on comes onto the canvas
+            if s.place_lit() {
+                if let Some(ui) = weak.upgrade() {
+                    show_layout(&ui, &mut s);
+                }
+            }
+            let Some(ui) = weak.upgrade() else { return };
+            if let Err(e) = glint_config::save(&path, &*s) {
+                ui.set_problem(format!("Could not save the setup: {e}").into());
+            }
+            if n >= glint_config::FIRST_NETWORK {
+                api.send(Command::Network(s.network()));
+                api.send(Command::Writes(s.writes()));
+                api.send(Command::Models(s.models()));
+                api.send(Command::Layout {
+                    header: n,
+                    layout: String::new(),
+                    points: s.header_mut(n).points(),
+                    sizes: s.header_mut(n).sizes(),
+                });
+            }
+            let h = s.header_mut(n);
+            api.send(Command::Balance {
+                header: n,
+                gains: h.balance(),
+                copies: h.copies(),
+                channels: h.channels(),
+                gamma: h.gamma(),
+            });
+            if let Some(i) = row_of(&*headers, n).filter(|_| rebuild) {
+                headers.set_row_data(i, header_view(&mut s, n, &blinking.lock().unwrap()));
+            }
+        })
+    };
+    let c = change_output.clone();
+    ui.on_set_output_brightness(move |n, v| {
+        let v = v.clamp(0, 100) as u8;
+        c(header_number(n), false, &|h| {
+            h.brightness = (v != 100).then_some(v)
+        });
+    });
+    let c = change_output.clone();
+    ui.on_set_output_on(move |n, on| c(header_number(n), true, &|h| h.off = !on));
+    let c = change_output.clone();
+    ui.on_set_output_write(move |n, on| c(header_number(n), true, &|h| h.write = on));
+    let c = change_output.clone();
+    ui.on_set_output_model(move |n, i| {
+        c(header_number(n), true, &|h| {
+            h.model = h.models.get(i as usize).cloned().unwrap_or_default()
+        })
+    });
+    let c = change_output.clone();
+    ui.on_set_output_accepted(move |n, yes| {
+        c(header_number(n), true, &|h| {
+            h.accepted = yes;
+            h.off |= !yes;
+        })
+    });
+    // Undo and Redo put a whole earlier setup back through the same edit, header by header.
+    let restore = {
+        let (e, setup) = (edit.clone(), setup.clone());
+        move |undo: bool| {
+            let now = setup.borrow().clone();
+            let Some(mut back) = HISTORY.with_borrow_mut(|h| h.step(undo, &now)) else {
+                return;
+            };
+            RESTORING.set(true);
+            let numbers: Vec<u8> = now
+                .numbers()
+                .into_iter()
+                .filter(|&n| back.header.iter().any(|h| h.number == n))
+                .collect();
+            for n in numbers {
+                let cs = std::mem::take(&mut back.header_mut(n).component);
+                e(i32::from(n), true, &|all| *all = cs.clone());
+            }
+            RESTORING.set(false);
+        }
+    };
+    let r = restore.clone();
+    ui.global::<LayoutState>().on_undo(move || r(true));
+    ui.global::<LayoutState>().on_redo(move || restore(false));
+
+    // Saved layouts: each change works on a copy of the setup; its places then go through the
+    // edit above header by header (saved, sent, shown), and Undo starts afresh.
+    let change_layouts = {
+        let (e, setup) = (edit.clone(), setup.clone());
+        Rc::new(move |op: &dyn Fn(&mut Setup) -> bool| {
+            let mut next = setup.borrow().clone();
+            if !op(&mut next) {
+                return false;
+            }
+            HISTORY.with_borrow_mut(|h| *h = History::default());
+            {
+                let mut s = setup.borrow_mut();
+                (s.layout, s.layouts) = (next.layout.clone(), next.layouts.clone());
+            }
+            RESTORING.set(true);
+            for n in next.numbers() {
+                let cs = std::mem::take(&mut next.header_mut(n).component);
+                e(i32::from(n), true, &|all| *all = cs.clone());
+            }
+            RESTORING.set(false);
+            true
+        })
+    };
+    let (c, weak) = (change_layouts.clone(), ui.as_weak());
+    ui.global::<LayoutState>().on_switch_layout(move |i| {
+        let Some(ui) = weak.upgrade() else { return };
+        let name = ui
+            .global::<LayoutState>()
+            .get_layouts()
+            .row_data(i.max(0) as usize)
+            .unwrap_or_default();
+        c(&|s| s.switch_layout(&name));
+    });
+    let c = change_layouts.clone();
+    ui.global::<LayoutState>().on_new_layout(move || {
+        c(&|s| {
+            s.new_layout();
+            true
+        });
+    });
+    let (c, weak, s, e) = (
+        change_layouts.clone(),
+        ui.as_weak(),
+        setup.clone(),
+        edit_scenes.clone(),
+    );
+    ui.global::<LayoutState>().on_rename_layout(move |name| {
+        let old = s.borrow().layout_name().to_string();
+        if !c(&|s| s.rename_layout(&name)) {
+            if let Some(ui) = weak.upgrade() {
+                ui.set_problem("A layout needs a name that no other layout has.".into());
+            }
+            return;
+        }
+        // the scenes on it follow its new name
+        let new = s.borrow().layout_name().to_string();
+        if SCENES.with_borrow(|all| all.iter().flat_map(|a| &a.scene).any(|sc| sc.layout == old)) {
+            e(false, true, &|all| {
+                for sc in all.iter_mut().filter(|sc| sc.layout == old) {
+                    sc.layout.clone_from(&new);
+                }
+            });
+        }
+    });
+    ui.global::<LayoutState>().on_delete_layout(move || {
+        change_layouts(&|s| s.delete_layout());
+    });
+
+    // Scenes canvas: picks, moves and resizes, groups, the layout each scene uses and its parts.
+    let g = ui.global::<SceneState>();
+    let (weak, show) = (ui.as_weak(), show_canvas.clone());
+    g.on_show_scene(move || {
+        PICKED.with_borrow_mut(Vec::clear);
+        let Some(ui) = weak.upgrade() else { return };
+        ui.global::<SceneState>().set_part(-1);
+        show(true);
+        if let Some(scene) = scene_at(ui.global::<SceneState>().get_selected()) {
+            show_details(&ui, &scene);
+        }
+    });
+    let sl = send_layouts.clone();
+    g.on_send_layouts(move || sl(None));
+    let weak = ui.as_weak();
+    g.on_pick(move |kind, a, b, add| {
+        let Some(ui) = weak.upgrade() else { return };
+        let g = ui.global::<SceneState>();
+        let Some(scene) = scene_at(g.get_selected()) else {
+            return;
+        };
+        let item = item_of(kind, a, b);
+        let mates = scene.group_of(item);
+        let picked = PICKED.with_borrow_mut(|p| {
+            if !add {
+                *p = mates;
+            } else if p.contains(&item) {
+                p.retain(|i| !mates.contains(i));
+            } else {
+                p.extend(
+                    mates
+                        .into_iter()
+                        .filter(|i| !p.contains(i))
+                        .collect::<Vec<_>>(),
+                );
+            }
+            p.clone()
+        });
+        // the panel follows the thing clicked
+        match item {
+            glint_scenes::Item::Layer(j) => {
+                g.set_layer(j as i32);
+                g.set_part(-1);
+            }
+            glint_scenes::Item::Part(j, bit) => {
+                g.set_layer(j as i32);
+                let at = scene.layer.get(j).and_then(|l| {
+                    part_views(&l.effect)
+                        .iter()
+                        .position(|p| p.bit == i32::from(bit))
+                });
+                g.set_part(at.map_or(-1, |i| i as i32));
+            }
+            glint_scenes::Item::Component(..) => {}
+        }
+        mark_picked(&ui, &scene, &picked);
+        if !matches!(item, glint_scenes::Item::Component(..)) {
+            show_details(&ui, &scene);
+        }
+    });
+    let weak = ui.as_weak();
+    g.on_clear_pick(move || {
+        PICKED.with_borrow_mut(Vec::clear);
+        let Some(ui) = weak.upgrade() else { return };
+        if let Some(scene) = scene_at(ui.global::<SceneState>().get_selected()) {
+            mark_picked(&ui, &scene, &[]);
+        }
+    });
+    // A component of a scene's layout moved by (dx, dy) mm: through the header edit when the
+    // layout is the one in use, else in that saved layout alone.
+    let move_components: Rc<dyn Fn(&str, &[(u8, usize)], f32, f32)> = {
+        let (setup, path, e, sl, show, weak) = (
+            setup.clone(),
+            path.clone(),
+            edit.clone(),
+            send_layouts.clone(),
+            show_canvas.clone(),
+            ui.as_weak(),
+        );
+        Rc::new(move |layout, items, dx, dy| {
+            let shift = |p: &mut Place| {
+                p.x = (p.x + dx).clamp(0.0, 640.0);
+                p.y = (p.y + dy).clamp(0.0, 400.0);
+            };
+            let mut s = in_layout(&setup.borrow(), layout);
+            if s.layout_name() == setup.borrow().layout_name() {
+                for &(n, j) in items {
+                    e(i32::from(n), false, &|cs| {
+                        if let Some(p) = cs.get_mut(j).and_then(|c| c.place.as_mut()) {
+                            shift(p);
+                        }
+                    });
+                }
+                return;
+            }
+            for &(n, j) in items {
+                if let Some(p) = s
+                    .header_mut(n)
+                    .component
+                    .get_mut(j)
+                    .and_then(|c| c.place.as_mut())
+                {
+                    shift(p);
+                }
+            }
+            s.store_layout();
+            let saved = {
+                let mut real = setup.borrow_mut();
+                real.layouts = s.layouts;
+                glint_config::save(&path, &*real)
+            };
+            if let (Err(err), Some(ui)) = (saved, weak.upgrade()) {
+                ui.set_problem(format!("Could not save the setup: {err}").into());
+            }
+            sl(None);
+            show(true);
+        })
+    };
+    let (e, weak, mc) = (edit_scenes.clone(), ui.as_weak(), move_components.clone());
+    g.on_move_picked(move |dx, dy| {
+        let Some(ui) = weak.upgrade() else { return };
+        let g = ui.global::<SceneState>();
+        let i = g.get_selected().max(0) as usize;
+        let Some(scene) = scene_at(i as i32) else {
+            return;
+        };
+        let picked = PICKED.with_borrow(Clone::clone);
+        let (mut dx, mut dy) = (dx, dy);
+        // the first picked box lands on a device edge near it
+        let rows: Vec<SceneBox> = g.get_boxes().iter().collect();
+        let lead = rows.iter().find(|b| b.picked);
+        if let Some(b) = lead.filter(|_| g.get_snap() && !g.get_edit_components()) {
+            let devices = SCENE_SETUP.with_borrow_mut(device_rects);
+            let (sx, sy) = snap([b.x + dx, b.y + dy, b.w, b.h], &devices, false);
+            (dx, dy) = (dx + sx, dy + sy);
+        }
+        let parts: Vec<_> = picked
+            .iter()
+            .filter(|i| !matches!(i, glint_scenes::Item::Component(..)))
+            .copied()
+            .collect();
+        if !parts.is_empty() {
+            e(true, true, &|all| {
+                let Some(s) = all.get_mut(i) else { return };
+                for &item in &parts {
+                    move_item(s, item, |[x, y, w, h]| [x + dx, y + dy, w, h]);
+                }
+            });
+        }
+        let components: Vec<(u8, usize)> = picked
+            .iter()
+            .filter_map(|i| match *i {
+                glint_scenes::Item::Component(n, j) => Some((n, j)),
+                _ => None,
+            })
+            .collect();
+        if !components.is_empty() {
+            mc(
+                &scene.layout,
+                &components,
+                dx * glint_canvas::MM_PER_PX,
+                dy * glint_canvas::MM_PER_PX,
+            );
+        }
+    });
+    let (e, weak) = (edit_scenes.clone(), ui.as_weak());
+    g.on_resize(move |kind, a, b, w, h| {
+        let Some(ui) = weak.upgrade() else { return };
+        let g = ui.global::<SceneState>();
+        let i = g.get_selected().max(0) as usize;
+        let rows: Vec<SceneBox> = g.get_boxes().iter().collect();
+        let (mut w, mut h) = (w, h);
+        if let Some(old) = rows.iter().find(|r| (r.kind, r.a, r.b) == (kind, a, b)) {
+            if g.get_snap() {
+                let devices = SCENE_SETUP.with_borrow_mut(device_rects);
+                let (sw, sh) = snap([old.x, old.y, w, h], &devices, true);
+                (w, h) = (w + sw, h + sh);
+            }
+        }
+        e(true, true, &|all| {
+            if let Some(s) = all.get_mut(i) {
+                move_item(s, item_of(kind, a, b), |[x, y, _, _]| [x, y, w, h]);
+            }
+        });
+    });
+    let (e, weak) = (edit_scenes.clone(), ui.as_weak());
+    g.on_group(move || {
+        let picked = PICKED.with_borrow(Clone::clone);
+        let Some(ui) = weak.upgrade() else { return };
+        let i = ui.global::<SceneState>().get_selected().max(0) as usize;
+        e(false, false, &|all| {
+            if let Some(s) = all.get_mut(i) {
+                for g in &mut s.group {
+                    g.retain(|t| !picked.contains(t));
+                }
+                s.group.push(picked.clone());
+                s.group.retain(|g| g.len() > 1);
+            }
+        });
+    });
+    let (e, weak) = (edit_scenes.clone(), ui.as_weak());
+    g.on_ungroup(move || {
+        let picked = PICKED.with_borrow(Clone::clone);
+        let Some(ui) = weak.upgrade() else { return };
+        let i = ui.global::<SceneState>().get_selected().max(0) as usize;
+        e(false, false, &|all| {
+            if let Some(s) = all.get_mut(i) {
+                s.group.retain(|g| !g.iter().any(|t| picked.contains(t)));
+            }
+        });
+    });
+    let (e, s, sl, show) = (
+        edit_scenes.clone(),
+        setup.clone(),
+        send_layouts.clone(),
+        show_canvas.clone(),
+    );
+    g.on_set_layout(move |i, at| {
+        let names = s.borrow().layout_names();
+        let name = usize::try_from(at - 1)
+            .ok()
+            .and_then(|k| names.get(k).cloned())
+            .unwrap_or_default();
+        e(false, true, &|all| {
+            if let Some(sc) = all.get_mut(i.max(0) as usize) {
+                sc.layout.clone_from(&name);
+            }
+        });
+        sl(None);
+        show(true);
+    });
+    // a copy of the scene's layout for it alone, named after the scene where that name is free
+    let (e, s, sl, path, weak, show) = (
+        edit_scenes.clone(),
+        setup.clone(),
+        send_layouts.clone(),
+        path.clone(),
+        ui.as_weak(),
+        show_canvas.clone(),
+    );
+    g.on_new_layout(move |i| {
+        let Some(scene) = scene_at(i) else { return };
+        let mut copy = in_layout(&s.borrow(), &scene.layout);
+        copy.new_layout();
+        copy.rename_layout(&scene.name);
+        let name = copy.layout_name().to_string();
+        let saved = {
+            let mut real = s.borrow_mut();
+            real.layouts = copy.layouts;
+            let saved = glint_config::save(&path, &*real);
+            if let Some(ui) = weak.upgrade() {
+                show_layout(&ui, &mut real);
+            }
+            saved
+        };
+        if let (Err(err), Some(ui)) = (saved, weak.upgrade()) {
+            ui.set_problem(format!("Could not save the setup: {err}").into());
+        }
+        e(false, true, &|all| {
+            if let Some(sc) = all.get_mut(i.max(0) as usize) {
+                sc.layout.clone_from(&name);
+            }
+        });
+        sl(None);
+        show(true);
+    });
+    let (e, weak) = (edit_scenes.clone(), ui.as_weak());
+    g.on_move_part(move |i, j, bit, up| {
+        let (i, j, bit) = (i.max(0) as usize, j.max(0) as usize, bit.clamp(0, 7) as u8);
+        e(true, true, &|all| {
+            if let Some(l) = all.get_mut(i).and_then(|s| s.layer.get_mut(j)) {
+                l.effect.move_part(bit, up);
+            }
+        });
+        // the moved part stays chosen
+        let (Some(ui), Some(l)) = (
+            weak.upgrade(),
+            scene_at(i as i32).and_then(|s| s.layer.get(j).copied()),
+        ) else {
+            return;
+        };
+        let g = ui.global::<SceneState>();
+        if g.get_layer() == j as i32 {
+            let at = part_views(&l.effect)
+                .iter()
+                .position(|p| p.bit == i32::from(bit));
+            g.set_part(at.map_or(-1, |k| k as i32));
+            if let Some(scene) = scene_at(i as i32) {
+                show_details(&ui, &scene);
+            }
+        }
+    });
+    let e = edit_scenes.clone();
+    g.on_set_part_place(move |i, j, bit, whole, x, y, w, h| {
+        let b = if whole {
+            WHOLE
+        } else if [x, y, w, h] == WHOLE {
+            [80.0, 50.0, 160.0, 100.0]
+        } else {
+            [x, y, w, h]
+        };
+        e(true, true, &|all| {
+            if let Some(s) = all.get_mut(i.max(0) as usize) {
+                move_item(s, item_of(1, j, bit), |_| b);
+            }
+        });
+    });
+
+    // Layout page: each change is a change to the component's place.
+    let place = |e: &Rc<dyn Fn(i32, bool, Change)>, n: i32, j: i32, p: Option<Place>| {
+        e(n, false, &|cs| {
+            if let Some(c) = cs.get_mut(j.max(0) as usize) {
+                c.place = p;
+                c.off_canvas &= p.is_none();
+            }
+        })
+    };
+    let layout = ui.global::<LayoutState>();
+    let e = edit.clone();
+    layout.on_place(move |n, j| place(&e, n, j, Some(Place::CENTRE)));
+    let e = edit.clone();
+    layout.on_remove(move |n, j| {
+        e(n, false, &|cs| {
+            if let Some(c) = cs.get_mut(j.max(0) as usize) {
+                (c.place, c.off_canvas) = (None, true);
+            }
+        })
+    });
+    let placed = |s: &Rc<RefCell<Setup>>, n: i32, j: i32| {
+        s.borrow_mut()
+            .header_mut(header_number(n))
+            .component
+            .get(j.max(0) as usize)
+            .and_then(|c| c.place)
+    };
+    let (e, weak, s) = (edit.clone(), ui.as_weak(), setup.clone());
+    layout.on_moved(move |n, j, x, y| {
+        let snap = weak
+            .upgrade()
+            .is_some_and(|ui| ui.global::<LayoutState>().get_snap());
+        let at =
+            |v: f32, max: f32| (if snap { (v / 10.0).round() * 10.0 } else { v }).clamp(0.0, max);
+        if let Some(old) = placed(&s, n, j) {
+            place(
+                &e,
+                n,
+                j,
+                Some(Place {
+                    x: at(x, 640.0),
+                    y: at(y, 400.0),
+                    ..old
+                }),
+            );
+        }
+    });
+    let (e, s) = (edit.clone(), setup.clone());
+    layout.on_set(move |n, j, x, y, rotation, sx, sy| {
+        // a negative width mirrors the shape; the size stays between a tenth and ten times
+        let size = |v: f32| v.signum() * v.abs().clamp(0.1, 10.0);
+        let Some(old) = placed(&s, n, j) else { return };
+        let p = Place {
+            x: x.clamp(0.0, 640.0),
+            y: y.clamp(0.0, 400.0),
+            rotation: rotation.rem_euclid(360.0),
+            scale_x: size(sx),
+            scale_y: sy.clamp(0.1, 10.0),
+            ..old
+        };
+        place(&e, n, j, Some(p));
+    });
+    // LED editor: each change is a change to the component's LED spots
+    let component =
+        |e: &Rc<dyn Fn(i32, bool, Change)>, n: i32, j: i32, change: &dyn Fn(&mut Component)| {
+            e(n, false, &|cs| {
+                if let Some(c) = cs.get_mut(j.max(0) as usize) {
+                    change(c);
+                }
+            })
+        };
+    let e = edit.clone();
+    layout.on_set_led_size(move |n, j, mm| {
+        let mm = mm.clamp(
+            0.0,
+            2.0 * glint_canvas::MAX_RADIUS * glint_canvas::MM_PER_PX,
+        );
+        component(&e, n, j, &|c| {
+            c.led_size = (mm >= glint_canvas::MM_PER_PX).then_some(mm)
+        });
+    });
+    let e = edit.clone();
+    layout.on_led_preset(move |n, j, preset| {
+        component(&e, n, j, &|c| match preset {
+            0 => c.set_shape(glint_canvas::Shape::Ring),
+            1 => c.set_shape(glint_canvas::Shape::Line),
+            _ => c.set_grid(),
+        })
+    });
+    let e = edit.clone();
+    layout.on_move_led(move |n, j, led, x, y| {
+        component(&e, n, j, &|c| c.move_led(led.max(0) as usize, [x, y]))
+    });
+    let e = edit.clone();
+    layout.on_move_spot(move |n, j, led, x, y| {
+        component(&e, n, j, &|c| c.move_spot(led.max(0) as u16, [x, y]))
+    });
+    let e = edit.clone();
+    layout.on_led_action(move |n, j, led, action| {
+        let led = led.max(0) as u16;
+        component(&e, n, j, &|c| match action {
+            0 => c.reverse_leds(),
+            1 => c.step_leds(),
+            2 => c.add_spot(led),
+            _ => c.remove_spot(led),
+        })
+    });
+    // the LEDs picked in the LED editor, of the component it last picked in
+    let picked = Rc::new(VecModel::<bool>::default());
+    layout.set_picked(picked.clone().into());
+    let picked_of = Rc::new(Cell::new((0, -1)));
+    let leds_of = |s: &Rc<RefCell<Setup>>, n: i32, j: i32| {
+        s.borrow_mut()
+            .header_mut(header_number(n))
+            .component
+            .get(j.max(0) as usize)
+            .cloned()
+    };
+    // sets the picks to `f(LED)` for every LED of the component, and the count with them
+    let set_picks = {
+        let (picked, picked_of, weak) = (picked.clone(), picked_of.clone(), ui.as_weak());
+        Rc::new(
+            move |n: i32, j: i32, leds: usize, f: &dyn Fn(usize, bool) -> bool| {
+                let fresh = picked_of.replace((n, j)) != (n, j) || picked.row_count() != leds;
+                let now: Vec<bool> = (0..leds)
+                    .map(|i| f(i, !fresh && picked.row_data(i).unwrap_or(false)))
+                    .collect();
+                if let Some(ui) = weak.upgrade() {
+                    ui.global::<LayoutState>()
+                        .set_picked_count(now.iter().filter(|&&p| p).count() as i32);
+                }
+                picked.set_vec(now);
+            },
+        )
+    };
+    let (sp, s) = (set_picks.clone(), setup.clone());
+    layout.on_pick(move |n, j, led, how| {
+        let Some(c) = leds_of(&s, n, j) else { return };
+        let led = led.max(0) as usize;
+        sp(n, j, usize::from(c.leds), &|i, was| match how {
+            0 => i == led,
+            1 => was != (i == led),
+            2 => true,
+            _ => false,
+        });
+    });
+    let (sp, s) = (set_picks.clone(), setup.clone());
+    layout.on_pick_box(move |n, j, x0, y0, x1, y1, add| {
+        let Some(c) = leds_of(&s, n, j) else { return };
+        let at = c.locals();
+        let inside = |i: usize| {
+            at.get(i).is_some_and(|&(x, y)| {
+                (x0.min(x1)..=x0.max(x1)).contains(&x) && (y0.min(y1)..=y0.max(y1)).contains(&y)
+            })
+        };
+        sp(n, j, usize::from(c.leds), &|i, was| {
+            (add && was) || inside(i)
+        });
+    });
+    // the picked LEDs, when they are this component's
+    let picks = Rc::new(move |n: i32, j: i32| {
+        (0..picked.row_count())
+            .filter(|&i| picked_of.get() == (n, j) && picked.row_data(i) == Some(true))
+            .collect::<Vec<usize>>()
+    });
+    let (e, p) = (edit.clone(), picks.clone());
+    layout
+        .on_move_picked(move |n, j, x, y| component(&e, n, j, &|c| c.move_leds(&p(n, j), [x, y])));
+    let (e, p) = (edit.clone(), picks.clone());
+    layout.on_turn_picked(move |n, j, degrees| {
+        component(&e, n, j, &|c| c.turn_leds(&p(n, j), degrees))
+    });
+    let (e, s) = (edit.clone(), setup.clone());
+    layout.on_fit_box(move |n, j| {
+        // only a change goes into the history
+        let Some(mut c) = leds_of(&s, n, j) else {
+            return;
+        };
+        let before = c.clone();
+        c.fit_box();
+        if c != before {
+            component(&e, n, j, &|c| c.fit_box());
+        }
+    });
+    let a = api.clone();
+    layout.on_identify(move |h, first, count| {
+        a.send(Command::Identify {
+            header: header_number(h),
+            first: first.max(0) as u16,
+            count: count.max(0) as u16,
+        })
+    });
+    let a = api.clone();
+    layout.on_stop_identify(move |h, first, count| {
+        a.send(Command::StopIdentify {
+            header: header_number(h),
+            first: first.max(0) as u16,
+            count: count.max(0) as u16,
+        })
+    });
+    let e = edit.clone();
+    ui.on_add_component(move |n| {
+        e(n, true, &|cs| {
+            cs.push(Component {
+                name: format!("Component {}", cs.len() + 1),
+                kind: "Fan".into(),
+                leds: 8,
+                copies: 1,
+                ..Default::default()
+            })
+        })
+    });
+    let e = edit.clone();
+    ui.on_remove_component(move |n, j| {
+        e(n, true, &|cs| {
+            if (j as usize) < cs.len() {
+                cs.remove(j as usize);
+            }
+        })
+    });
+    let e = edit.clone();
+    ui.on_move_component(move |n, j, d| {
+        e(n, true, &|cs| {
+            let to = j + d;
+            if j >= 0 && to >= 0 && (j as usize) < cs.len() && (to as usize) < cs.len() {
+                cs.swap(j as usize, to as usize);
+            }
+        })
+    });
+    let (e, s, h) = (edit.clone(), setup.clone(), headers.clone());
+    ui.on_edit_component(move |n, j, name, kind, leds, copies| {
+        let new = Component {
+            name: name.to_string(),
+            kind: kind.to_string(),
+            leds: leds.clamp(1, i32::from(glint_config::MAX_NETWORK_LEDS)) as u16,
+            copies: copies.clamp(1, 8) as u8,
+            ..Default::default()
+        };
+        let j = j.max(0) as usize;
+        let name_only = s
+            .borrow_mut()
+            .header_mut(header_number(n))
+            .component
+            .get(j)
+            .is_some_and(|old| {
+                (&old.kind, old.leds, old.copies) == (&new.kind, new.leds, new.copies)
+            });
+        let row_name = new.name.clone();
+        e(n, !name_only, &|cs| {
+            if let Some(c) = cs.get_mut(j) {
+                // keeps its place and LED spots (spots no longer matching the LED count follow the shape)
+                *c = Component {
+                    place: c.place,
+                    spots: std::mem::take(&mut c.spots),
+                    extra: std::mem::take(&mut c.extra),
+                    balance: c.balance,
+                    order: c.order.take(),
+                    gamma: c.gamma,
+                    led_size: c.led_size,
+                    ..new.clone()
+                };
+            }
+        });
+        if name_only {
+            // keep the typed name in the list without rebuilding it, so the text box keeps focus
+            let rows = row_of(&*h, header_number(n))
+                .and_then(|i| h.row_data(i))
+                .map(|v| v.components);
+            if let Some(mut row) = rows.as_ref().and_then(|r| r.row_data(j)) {
+                row.name = row_name.into();
+                rows.unwrap().set_row_data(j, row);
+            }
+        }
+    });
+
+    // white balance: kept and sent at once; the row is updated in place so the sliders keep the drag
+    let (e, h) = (edit.clone(), headers.clone());
+    ui.on_set_balance(move |n, j, r, g, b| {
+        let rgb = [r, g, b].map(|v| v.clamp(0, 100) as u8);
+        let j = j.max(0) as usize;
+        e(n, false, &|cs| {
+            if let Some(c) = cs.get_mut(j) {
+                c.balance = (rgb != [100; 3]).then_some(rgb);
+            }
+        });
+        let rows = row_of(&*h, header_number(n))
+            .and_then(|i| h.row_data(i))
+            .map(|v| v.components);
+        if let Some(mut row) = rows.as_ref().and_then(|r| r.row_data(j)) {
+            (row.red, row.green, row.blue) = (r, g, b);
+            rows.unwrap().set_row_data(j, row);
+        }
+    });
+    let e = edit.clone();
+    ui.on_set_order(move |n, j, i| {
+        let order = ORDERS
+            .get(i.max(0) as usize)
+            .filter(|&&o| o != ORDERS[0])
+            .map(|o| o.to_string());
+        e(n, true, &|cs| {
+            if let Some(c) = cs.get_mut(j.max(0) as usize) {
+                c.order = order.clone();
+            }
+        });
+    });
+    let (e, h) = (edit.clone(), headers.clone());
+    ui.on_set_gamma(move |n, j, g| {
+        let g = (g.clamp(1.0, 3.0) * 10.0).round() / 10.0;
+        let j = j.max(0) as usize;
+        e(n, false, &|cs| {
+            if let Some(c) = cs.get_mut(j) {
+                c.gamma = (g != 1.0).then_some(g);
+            }
+        });
+        let rows = row_of(&*h, header_number(n))
+            .and_then(|i| h.row_data(i))
+            .map(|v| v.components);
+        if let Some(mut row) = rows.as_ref().and_then(|r| r.row_data(j)) {
+            row.gamma = g;
+            rows.unwrap().set_row_data(j, row);
+        }
+    });
+
+    // Settings, Backup: the components, saved layouts, scenes, schedule and brightness as one file. An import
+    // goes through the same edits as the pages, after saving what was there.
+    let current: Rc<dyn Fn() -> Backup> = {
+        let (setup, weak) = (setup.clone(), ui.as_weak());
+        Rc::new(move || Backup {
+            brightness: weak.upgrade().map_or(100, |ui| {
+                ui.global::<HomeState>().get_brightness().round() as u8
+            }),
+            setup: setup.borrow().clone(),
+            scenes: SCENES.with_borrow(|s| s.clone().unwrap_or_default()),
+            schedule: SCHEDULE.with_borrow(|s| s.0.clone()),
+        })
+    };
+    const KIND: (&str, &str) = ("Glint RGB backup", "toml");
+    let (c, weak) = (current.clone(), ui.as_weak());
+    // Settings, Shortcuts: a key press while a field waits becomes that action's hotkey; the same
+    // keys leave any other action
+    let (a, rw) = (api.clone(), ui.as_weak());
+    let set_key = move |action: i32, combo: String| {
+        let Some(ui) = rw.upgrade() else { return };
+        let s = ui.global::<Shortcuts>();
+        let mut keys: Vec<String> = s.get_keys().iter().map(|k| k.to_string()).collect();
+        keys.resize(glint_api::HOTKEY_ACTIONS, String::new());
+        keys.iter_mut()
+            .filter(|k| !combo.is_empty() && **k == combo)
+            .for_each(|k| k.clear());
+        if let Some(k) = keys.get_mut(action.max(0) as usize) {
+            *k = combo;
+        }
+        a.send(Command::SetHotkeys(keys));
+        s.set_waiting(-1);
+        s.set_note("".into());
+    };
+    let (set, rw) = (Rc::new(set_key), ui.as_weak());
+    let s = set.clone();
+    ui.global::<Shortcuts>().on_pressed(move |action, text, ctrl, alt, shift, win| {
+        let Some(key) = key_name(&text) else {
+            // a modifier on its own: wait for the key that goes with it
+            if !matches!(text.chars().next(), Some('\u{10}'..='\u{17}')) {
+                if let Some(ui) = rw.upgrade() {
+                    ui.global::<Shortcuts>().set_note("That key cannot be a shortcut: use a letter, a digit, an F key, an arrow, Home, End, Page Up, Page Down, Insert, Delete, Space or Pause.".into());
+                }
+            }
+            return;
+        };
+        let mods = [(ctrl, "Ctrl"), (alt, "Alt"), (shift, "Shift"), (win, "Win")];
+        let combo = mods.iter().filter(|m| m.0).map(|m| m.1).chain([key.as_str()]).collect::<Vec<_>>().join("+");
+        if glint_platform::hotkey(&combo).is_some() {
+            s(action, combo);
+        } else if let Some(ui) = rw.upgrade() {
+            ui.global::<Shortcuts>().set_note(format!("{combo} would take that key from typing: add Ctrl, Alt or Win (an F key may stand alone).").into());
+        }
+    });
+    ui.global::<Shortcuts>()
+        .on_clear(move |action| set(action, String::new()));
+    // Devices, Other devices: a scan when the list opens, and the device report
+    let a = api.clone();
+    ui.global::<FoundState>()
+        .on_detect(move || a.send(Command::Detect));
+    let rw = ui.as_weak();
+    ui.global::<FoundState>().on_export_report(move || {
+        let Some(path) = glint_platform::pick_file(true, "Glint RGB device report.txt", ("Text file", "txt")) else { return };
+        let text = FOUND.with_borrow(|f| device_report(env!("CARGO_PKG_VERSION"), f));
+        let note = match std::fs::write(&path, text) {
+            Ok(()) => format!("Saved to {}. It holds the devices listed here with their IDs and HID usages, no serial numbers; names are as the devices give them, so read it before sharing.", path.display()),
+            Err(e) => format!("Could not save the report: {e}"),
+        };
+        if let Some(ui) = rw.upgrade() {
+            ui.global::<FoundState>().set_note(note.into());
+        }
+    });
+    ui.on_export_backup(move || {
+        let Some(path) = glint_platform::pick_file(true, "Glint RGB backup.toml", KIND) else {
+            return;
+        };
+        let note = match glint_config::save(&path, &c()) {
+            Ok(()) => format!("Exported to {}.", path.display()),
+            Err(e) => format!("Could not export: {e}"),
+        };
+        if let Some(ui) = weak.upgrade() {
+            ui.set_backup_note(note.into());
+        }
+    });
+    let before = glint_platform::config_dir()?.join("before-import.toml");
+    let (weak, a, e, cn) = (
+        ui.as_weak(),
+        api.clone(),
+        edit.clone(),
+        change_network.clone(),
+    );
+    let (es, esc, s) = (edit_schedule.clone(), edit_scenes.clone(), setup.clone());
+    ui.on_import_backup(move || {
+        let Some(path) = glint_platform::pick_file(false, "", KIND) else {
+            return;
+        };
+        let import = || -> std::io::Result<()> {
+            let backup = glint_config::load::<Backup>(&path)?;
+            glint_config::save(&before, &current())?;
+            {
+                let mut s = s.borrow_mut();
+                (s.layout, s.layouts) = (backup.setup.layout.clone(), backup.setup.layouts.clone());
+            }
+            // network devices as in the backup, then every component through the edit
+            cn(&|s| {
+                s.header.retain(|h| h.number < glint_config::FIRST_NETWORK);
+                s.header.extend(
+                    backup
+                        .setup
+                        .header
+                        .iter()
+                        .filter(|h| h.number >= glint_config::FIRST_NETWORK)
+                        .cloned(),
+                );
+                s.header.sort_by_key(|h| h.number);
+            });
+            let numbers = s.borrow().numbers();
+            for n in numbers {
+                let cs = backup
+                    .setup
+                    .header
+                    .iter()
+                    .find(|h| h.number == n)
+                    .map_or_else(Vec::new, |h| h.component.clone());
+                e(i32::from(n), true, &|all| *all = cs.clone());
+            }
+            esc(true, false, &|all| *all = backup.scenes.scene.clone());
+            es(&|s| *s = backup.schedule.clone());
+            a.send(Command::Brightness(backup.brightness.min(100)));
+            Ok(())
+        };
+        let note = match import() {
+            Ok(()) => format!("Imported {}.", path.display()),
+            Err(e) => format!("Could not import: {e}"),
+        };
+        if let Some(ui) = weak.upgrade() {
+            ui.set_backup_note(note.into());
+        }
+    });
+
+    ui.run()?;
+    drop(ui); // releases the callbacks and with them the other handles to `api`
+    drop(api); // closes the pipe; the daemon keeps the lighting and waits for the next UI
+    Ok(())
+}
+
+/// Setups before each change (newest last) and those undone. Changes closer together than
+/// `BURST` (a drag, typing a name, an import) are one step.
+#[derive(Default)]
+struct History {
+    undo: Vec<Setup>,
+    redo: Vec<Setup>,
+    last: Option<std::time::Instant>,
+}
+
+const BURST: std::time::Duration = std::time::Duration::from_millis(700);
+const STEPS: usize = 50;
+
+impl History {
+    /// Keeps `before`, the setup a change is about to replace.
+    fn record(&mut self, before: &Setup) {
+        let now = std::time::Instant::now();
+        if self.last.is_none_or(|t| now - t > BURST) {
+            self.undo.push(before.clone());
+            if self.undo.len() > STEPS {
+                self.undo.remove(0);
+            }
+        }
+        self.last = Some(now);
+        self.redo.clear();
+    }
+
+    /// The setup to go back (`undo`) or forward to from `now`, which is kept for the other way.
+    fn step(&mut self, undo: bool, now: &Setup) -> Option<Setup> {
+        let (from, to) = if undo {
+            (&mut self.undo, &mut self.redo)
+        } else {
+            (&mut self.redo, &mut self.undo)
+        };
+        let s = from.pop()?;
+        to.push(now.clone());
+        self.last = None;
+        Some(s)
+    }
+}
+/// Shows the schedule as kept here, with the scenes among the lighting choices.
+fn refresh_schedule(ui: &MainWindow) {
+    SCHEDULE.with_borrow(|(s, active, held_at)| {
+        SCENES.with_borrow(|sc| {
+            show_schedule(
+                ui,
+                s,
+                *active,
+                RULE.get(),
+                *held_at,
+                sc.as_ref().unwrap_or(&Scenes::default()),
+            )
+        })
+    });
+    refresh_home(ui);
+}
+
+/// Shows on the Home page what is showing now.
+fn refresh_home(ui: &MainWindow) {
+    let none = Scenes::default();
+    SCHEDULE.with_borrow(|(s, active, held_at)| {
+        SCENES.with_borrow(|sc| {
+            RUNNING.with_borrow(|r| {
+                show_now(
+                    ui,
+                    scheduled(s, *active, RULE.get(), *held_at),
+                    held_at.is_some(),
+                    EFFECT.get(),
+                    r.as_deref(),
+                    sc.as_ref().unwrap_or(&none),
+                )
+            })
+        })
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn undo_goes_back_one_burst_at_a_time_and_redo_forward() {
+        let setup = |leds: u16| {
+            let mut s = Setup::default();
+            s.header_mut(1).component.push(Component {
+                leds,
+                ..Default::default()
+            });
+            s
+        };
+        let mut h = History::default();
+        h.record(&setup(1));
+        h.record(&setup(2)); // in the same burst: not a step of its own
+        assert_eq!(h.undo.len(), 1);
+        h.last = None; // the burst is over
+        h.record(&setup(3));
+        assert_eq!(h.step(true, &setup(4)), Some(setup(3)));
+        assert_eq!(h.step(true, &setup(3)), Some(setup(1)));
+        assert_eq!(h.step(true, &setup(1)), None);
+        assert_eq!(h.step(false, &setup(1)), Some(setup(3)));
+        h.record(&setup(3)); // a new change drops what was undone
+        assert_eq!(h.step(false, &setup(5)), None);
+    }
+}
+
+/// What each LED of every output shows under `layers` at `t` seconds (the layers on every output
+/// and those on it alone), by output number, in chain order.
+fn lit_leds(
+    setup: &mut Setup,
+    layers: &[Layer],
+    t: f64,
+    canvas: &mut glint_canvas::Canvas,
+) -> Vec<(i32, Vec<[u8; 3]>)> {
+    use glint_scenes::Target;
+    let outputs = setup.network();
+    outputs
+        .into_iter()
+        .map(|(n, _)| {
+            let own: Vec<Layer> = layers
+                .iter()
+                .filter(|l| l.target == Target::All || l.target == Target::Header(n))
+                .map(|l| Layer {
+                    target: Target::All,
+                    ..*l
+                })
+                .collect();
+            let h = setup.header_mut(n);
+            let (points, sizes) = (h.points(), h.sizes());
+            let mut lit = vec![[0; 3]; points.len()];
+            let mut under = lit.clone();
+            let samples = glint_canvas::Samples::sized(
+                points
+                    .iter()
+                    .zip(sizes.iter().chain(std::iter::repeat(&0.0)))
+                    .map(|(p, &r)| (p[0], p[1], r)),
+            );
+            glint_scenes::draw(
+                &own,
+                t,
+                &samples,
+                lit.len().max(1),
+                canvas,
+                &mut under,
+                &mut lit,
+                None,
+            );
+            (i32::from(n), lit)
+        })
+        .collect()
+}
+
+/// LED `led` of output `header` in `lit_leds`'s list.
+fn lit_at(lit: &[(i32, Vec<[u8; 3]>)], header: i32, led: usize) -> Option<[u8; 3]> {
+    lit.iter()
+        .find(|(n, _)| *n == header)
+        .and_then(|(_, l)| l.get(led).copied())
+}

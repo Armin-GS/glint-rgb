@@ -1,0 +1,29 @@
+# ROCCAT Pyro. Start: feature reports on HID interface 1 (usage page FF01): the lighting setup and
+# 0E 05 01 (software control). Each frame: output reports of 65 bytes, report ID 0, on interface 3
+# (usage page FF00): A1, the report number and the key colours. Volatile: key assignments, profiles
+# and the save command are never sent.
+report = "output"
+length = 65
+per_packet = 106
+values = []
+start = ["0D 10 00 00 02 0F 45", "0E 05 01", "11 6D 01 00 09 06 45 80 00 FF 0A 00 FF 0A 00 FF 0A 00 FF 0A 00 FF 0A 00 FF 0A 00 FF 11 00 FF 11 00 FF 11 00 FF 11 00 FF 17 00 FF 17 00 FF 17 00 FF 17 00 FF 17 00 FF 17 00 FF 1E 00 FF 1E 00 1C 1C FF 1C 1C FF FF 1E 00 FF 1E 00 FF 1E 00 FF 25 00 FF 25 00 FF 25 00 FF 25 00 FF 25 00 FF 2B 00 FF 2B 00 FF 2B 00 FF 2B 00 FF 32 00 FF 32 00 FF 39 00 FF 39 00 FF 32 00 FF 39 00 FF 39 00 FF 3F 00 FF 39 00 FF 39 00 FF 3F 00 FF 3F 00 FF 46 00 42 42 FF 42 42 FF FF 3F 00 FF 3F 00 FF 46 00 FF 46 00 FF 4D 00 48 48 FF FF 46 00 FF 46 00 FF 4D 00 FF 4D 00 FE 53 00 FE 53 00 FF 4D 00 FF 4D 00 FE 53 00 FC 57 00 FC 57 00 FC 57 00 FC 57 00 FC 57 00 FC 57 00 FA 5C 00 5B 5B FF FA 5C 00 FA 5C 00 FA 5C 00 FA 5C 00 F8 62 00 F8 62 00 F6 66 00 F8 62 00 61 61 FF F6 66 00 F6 66 00 67 67 FF F6 66 00 F4 6B 00 F4 6B 00 F4 6B 00 F4 6B 00 F1 71 00 F1 71 00 F1 71 00 F1 71 00 F1 71 00 EF 75 00 EF 75 00 EF 75 00 EF 75 00 80 80 FF ED 7A 00 ED 7A 00 ED 7A 00 ED 7A 00 ED 7A 00 86 86 FF EB 7F 00 EB 7F 00 EB 7F 00 EB 7F 00 8D 8D FF E9 84 00 E9 84 00 E9 84 00 E9 84 00 E9 84 00 93 93 FF E7 89 00 E7 89 00 93 93 FF E7 89 00 FE 9C"]
+start_report = "feature"
+start_length = 365
+start_gap_ms = 20
+before = []
+frame = "00 A1 01 80 01 {rgb 75 76} {rgb 93 94} {rgb 0 1} {rgb 16 17} {rgb 37 38} {rgb 58 59} {rgb 76 77} {rgb 94 95} {rgb 17 18} {rgb 38 39} {rgb 59 60} {rgb 77 78} {rgb 95 96} {rgb 1 2} {rgb 18 19} {rgb 39 40} {rgb 60 61} {rgb 78 79}"
+then = ["00 A1 02 00 00 {rgb 2 3} {rgb 19 20} {rgb 40 41} {rgb 61 62} {rgb 79 80} {rgb 3 4} {rgb 20 21} {rgb 41 42} {rgb 62 63} {rgb 80 81} {rgb 4 5} {rgb 21 22} {rgb 42 43} {rgb 63 64} {rgb 81 82} {rgb 96 97} {rgb 22 23} {rgb 43 44} {rgb 64 65} {rgb 82 83}", "00 A1 03 00 00 {rgb 5 6} {rgb 23 24} {rgb 44 45} {rgb 65 66} {rgb 83 84} 00 00 00 00 00 00 {rgb 6 7} {rgb 24 25} {rgb 45 46} {rgb 66 67} {rgb 84 85} 00 00 00 {rgb 7 8} {rgb 25 26} {rgb 46 47} {rgb 67 68} {rgb 85 86} {rgb 97 98} {rgb 8 9}", "00 A1 04 00 00 {rgb 26 27} {rgb 47 48} {rgb 68 69} {rgb 86 87} {rgb 98 99} {rgb 9 10} {rgb 27 28} {rgb 48 49} {rgb 69 70} 00 00 00 {rgb 99 100} {rgb 10 11} {rgb 28 29} {rgb 49 50} {rgb 70 71} {rgb 87 88} {rgb 100 101} {rgb 11 12} 00 00 00 {rgb 12 13}", "00 A1 05 00 00 {rgb 29 30} {rgb 50 51} {rgb 71 72} {rgb 13 14} {rgb 30 31} {rgb 51 52} {rgb 101 102} {rgb 14 15} {rgb 31 32} {rgb 52 53} {rgb 88 89} {rgb 102 103} {rgb 15 16} {rgb 32 33} {rgb 53 54} {rgb 103 104} 00 00 00 {rgb 33 34} {rgb 54 55} {rgb 72 73}", "00 A1 06 00 00 {rgb 89 90} {rgb 104 105} 00 00 00 {rgb 34 35} {rgb 55 56} {rgb 73 74} {rgb 90 91} 00 00 00 {rgb 35 36} {rgb 56 57} {rgb 74 75} {rgb 91 92} {rgb 105 106} 00 00 00 {rgb 36 37} {rgb 57 58} 00 00 00 {rgb 92 93}"]
+second = [1, "FF01", "0001"]
+start_on_second = true
+
+[[device]]
+name = "ROCCAT Pyro"
+kind = "keyboard"
+vid = "1E7D"
+pid = "314C"
+interface = 3
+usage_page = "FF00"
+usage = "0001"
+leds = 106
+values = []
+at = [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [6, 1], [7, 1], [8, 1], [9, 1], [10, 1], [11, 1], [12, 1], [13, 1], [14, 1], [15, 1], [16, 1], [0, 2], [1, 2], [2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [7, 2], [8, 2], [9, 2], [10, 2], [11, 2], [12, 2], [13, 2], [14, 2], [15, 2], [16, 2], [17, 1], [18, 2], [19, 2], [20, 2], [0, 3], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3], [7, 3], [8, 3], [9, 3], [10, 3], [11, 3], [12, 3], [13, 3], [14, 3], [15, 3], [16, 3], [17, 3], [18, 3], [19, 3], [20, 3], [0, 4], [1, 4], [2, 4], [3, 4], [4, 4], [5, 4], [6, 4], [7, 4], [8, 4], [9, 4], [10, 4], [11, 4], [12, 4], [13, 4], [17, 4], [18, 4], [19, 4], [0, 5], [1, 5], [2, 5], [3, 5], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [9, 5], [10, 5], [11, 5], [13, 5], [15, 5], [17, 5], [18, 5], [19, 5], [20, 5], [0, 6], [1, 6], [2, 6], [6, 6], [10, 6], [11, 6], [12, 6], [13, 6], [14, 6], [15, 6], [16, 6], [17, 6], [19, 6]]

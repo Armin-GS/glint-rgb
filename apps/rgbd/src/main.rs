@@ -1,0 +1,1830 @@
+//! Glint RGB daemon: owns the devices and takes the UI's commands over named pipes
+//! (`glint-api`), one UI at a time. Each device controller has its own worker thread and command
+//! queue (`devices`). It keeps running when the UI closes. Quit in its tray icon, shutdown and
+//! logoff turn the lights off; sleep does the same and wake puts back what was showing.
+#![windows_subsystem = "windows"]
+
+mod devices;
+
+use devices::Job;
+use devices::network::Through;
+use glint_api::{
+    API_VERSION, COMMAND_PIPE, CONTROL_PIPE, Command, EVENT_PIPE, Effect, Event, Kind, Layer,
+    Lighting, Scene, Schedule, Shown,
+};
+use glint_config::{Preferences, Scenes};
+use glint_platform::{Tray, TrayAction, TrayItem, disconnect_client, pipe_server, wait_for_client};
+use std::collections::VecDeque;
+use std::fs::File;
+use std::io::Write;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
+use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::{Duration, Instant};
+
+// Reasons for the lights to be dark: the PC sleeps, or the display is off and the user chose to
+// follow it. `DARK` is what the workers were last told.
+static ASLEEP: AtomicBool = AtomicBool::new(false);
+static DISPLAY_OFF: AtomicBool = AtomicBool::new(false);
+static OFF_WITH_DISPLAY: AtomicBool = AtomicBool::new(false);
+static DARK: AtomicBool = AtomicBool::new(false);
+/// Settings, Diagnostics is open: `Event::Rates` goes out every second.
+static DIAGNOSTICS: AtomicBool = AtomicBool::new(false);
+/// Whether this daemon opens devices itself (OpenRGB was not running at its start).
+static DIRECT: AtomicBool = AtomicBool::new(true);
+
+/// Sends Pause or Resume when the reasons to be dark changed (with `done`, dropped once done).
+fn follow_power(queues: &Mutex<Option<Queues>>, done: Option<&Sender<()>>) {
+    let dark =
+        ASLEEP.load(Relaxed) || (DISPLAY_OFF.load(Relaxed) && OFF_WITH_DISPLAY.load(Relaxed));
+    if DARK.swap(dark, Relaxed) != dark {
+        let why = if ASLEEP.load(Relaxed) {
+            "the PC sleeps"
+        } else if dark {
+            "the display is off"
+        } else {
+            "awake, display on"
+        };
+        glint_platform::note(
+            LOG,
+            &format!(
+                "{} ({why})",
+                if dark {
+                    "lights paused"
+                } else {
+                    "lights resumed"
+                }
+            ),
+        );
+        if let Some(q) = &*queues.lock().unwrap() {
+            q.send(
+                if dark {
+                    Command::Pause
+                } else {
+                    Command::Resume
+                },
+                done,
+            );
+        }
+    }
+}
+
+/// The lighting log in the settings folder: each pause, resume and change of schedule period.
+const LOG: &str = "lighting.txt";
+
+/// Changes the preferences file, keeping what the change does not touch.
+fn change_prefs(path: &Path, outbox: &Mutex<Outbox<&File>>, change: impl FnOnce(&mut Preferences)) {
+    let mut p = glint_config::load::<Preferences>(path).unwrap_or_default();
+    change(&mut p);
+    if let Err(e) = glint_config::save(path, &p) {
+        outbox.lock().unwrap().send(Event::Problem(format!(
+            "Could not save the preferences: {e}"
+        )));
+    }
+}
+
+/// The workers' queues; dropped on Quit, which tells each worker to finish.
+struct Queues {
+    /// The worker that keeps the effect or scene set by hand.
+    lighting: Sender<Job>,
+    /// The network workers, in the order of `NETWORKS`.
+    networks: Vec<Sender<Job>>,
+}
+
+/// What each network worker serves.
+const NETWORKS: [Through; 4] = [
+    Through::Wled,
+    Through::OpenRgb,
+    Through::Lamps,
+    Through::Usb,
+];
+
+impl Queues {
+    /// Sends a command to every network worker, and a change to the effect or scene, the
+    /// schedule's lighting or the scene list to the lighting worker too; a command naming an output
+    /// goes only to the network workers. Each worker drops its copy of `done` once the command is
+    /// carried out.
+    fn send(&self, command: Command, done: Option<&Sender<()>>) {
+        let to = |queue: &Sender<Job>, command| drop(queue.send((command, done.cloned())));
+        let networks = |command: Command| self.networks.iter().for_each(|q| to(q, command.clone()));
+        if !devices::for_network(&command) {
+            to(&self.lighting, command.clone());
+        }
+        networks(command);
+    }
+}
+
+fn main() {
+    glint_platform::safe_dll_search();
+    glint_platform::keep_crashes("rgbd");
+    glint_platform::dpi_aware(); // before the tray makes a window
+    if let Err(e) = run() {
+        glint_platform::record_crash("rgbd", &format!("stopped: {e}"));
+    }
+}
+
+fn run() -> std::io::Result<()> {
+    if glint_platform::running(&glint_platform::BLOCKING_APPS)?.is_some() {
+        return Ok(()); // the UI checks the same list before starting the daemon and names the app
+    }
+    // beside OpenRGB no device is opened here: everything is lit through its SDK server
+    let owner = glint_platform::running(&[glint_platform::OPENRGB])?;
+    let direct = owner.is_none();
+    DIRECT.store(direct, Relaxed);
+    // event pipe first: a client that finds the command pipe also finds this one
+    let events: &'static File = Box::leak(Box::new(pipe_server(EVENT_PIPE, false)?));
+    let commands = pipe_server(COMMAND_PIPE, true)?; // fails when another daemon is serving
+    let control = pipe_server(CONTROL_PIPE, true); // without it the daemon runs on, without glintctl
+    let tray = Tray::new("Glint RGB", "Open Glint RGB", "Quit")?;
+
+    let outbox = Arc::new(Mutex::new(Outbox::new(events)));
+    let (lighting, lighting_rx) = mpsc::channel();
+    let (networks, network_rxs): (Vec<_>, Vec<_>) =
+        NETWORKS.iter().map(|_| mpsc::channel()).unzip();
+    let queues = Arc::new(Mutex::new(Some(Queues { lighting, networks })));
+    let o1 = outbox.clone();
+    // the effect or scene set by hand, run again at the next start
+    let dir = glint_platform::config_dir()?;
+    // the user's own effects, one folder each; the folder is made so it is easy to find
+    let effects = dir.join("effects");
+    let _ = std::fs::create_dir_all(&effects);
+    for problem in glint_api::load_user_effects(&effects).unwrap_or_default() {
+        outbox.lock().unwrap().send(Event::Problem(problem));
+    }
+    let running = dir.join("lighting.toml");
+    if !running.exists() {
+        let _ = std::fs::rename(dir.join("board-lighting.toml"), &running); // its other keys are ignored
+    }
+    let net_state = running.clone();
+    let prefs_path = dir.join("preferences.toml");
+    let prefs = glint_config::load::<Preferences>(&prefs_path).unwrap_or_else(|e| {
+        outbox.lock().unwrap().send(Event::Problem(format!(
+            "Could not read the preferences: {e}"
+        )));
+        Preferences::default()
+    });
+    outbox
+        .lock()
+        .unwrap()
+        .send(Event::Brightness(prefs.brightness));
+    outbox
+        .lock()
+        .unwrap()
+        .send(Event::OffWithDisplay(prefs.off_with_display));
+    outbox
+        .lock()
+        .unwrap()
+        .send(Event::RamLighting(prefs.ram_lighting));
+    outbox
+        .lock()
+        .unwrap()
+        .send(Event::EneMemory(prefs.ene_memory));
+    outbox
+        .lock()
+        .unwrap()
+        .send(Event::FrameRate(devices::set_frame_rate(prefs.frame_rate)));
+    OFF_WITH_DISPLAY.store(prefs.off_with_display, Relaxed);
+    devices::smbus::ON.store(prefs.ram_lighting, Relaxed);
+    devices::smbus::ENE_ON.store(prefs.ene_memory, Relaxed);
+    let _ = HOTKEYS.set(Box::new(tray.hotkeys()));
+    set_hotkeys(&prefs.hotkeys);
+    glint_inputs::audio::choose(&prefs.audio_output);
+    glint_inputs::audio::set_sensitivity(prefs.sensitivity);
+    glint_inputs::screen::choose(&prefs.display);
+    outbox
+        .lock()
+        .unwrap()
+        .send(Event::Hotkeys(prefs.hotkeys.clone()));
+    let mut workers = vec![thread::spawn(move || {
+        devices::lighting::run(lighting_rx, |event| o1.lock().unwrap().send(event), running)
+    })];
+    for (rx, serves) in network_rxs.into_iter().zip(NETWORKS) {
+        let (o, state) = (outbox.clone(), net_state.clone());
+        workers.push(thread::spawn(move || {
+            devices::network::run(
+                rx,
+                |event| o.lock().unwrap().send(event),
+                &state,
+                prefs.brightness,
+                serves,
+            )
+        }));
+    }
+    let mut workers = Some(workers);
+    if let Some(q) = &*queues.lock().unwrap() {
+        q.send(Command::Owner(owner.clone()), None);
+    }
+    outbox.lock().unwrap().send(Event::Owner(owner.clone()));
+    let (o, q) = (outbox.clone(), queues.clone());
+    thread::spawn(move || watch_apps(&o, &q, owner));
+    let o = outbox.clone();
+    glint_inputs::on_problem(move |p| o.lock().unwrap().send(Event::Problem(p)));
+    glint_inputs::game::set_token(&prefs.game_token);
+    let (to_schedule, schedule_rx) = mpsc::channel();
+    let (o, q, s) = (outbox.clone(), queues.clone(), to_schedule.clone());
+    thread::spawn(move || run_schedule(schedule_rx, &dir, &o, &q));
+    let (o, q) = (outbox.clone(), queues.clone());
+    let p = prefs_path.clone();
+    let quit = tray.quitter();
+    thread::spawn(move || serve(&commands, events, &o, &q, &s, &p, &quit));
+    if let Ok(control) = control {
+        let (o, q, s, p) = (
+            outbox.clone(),
+            queues.clone(),
+            to_schedule.clone(),
+            prefs_path.clone(),
+        );
+        thread::spawn(move || serve_control(&control, &o, &q, &s, &p));
+    }
+    let o = outbox.clone();
+    thread::spawn(move || watch_memory(&o));
+    let o = outbox.clone();
+    thread::spawn(move || watch_inputs(&o, &effects));
+
+    let ui = std::env::current_exe()?.with_file_name("glint-ui.exe");
+    let o = outbox.clone();
+    tray.run(move || tray_menu(&o.lock().unwrap()), move |action| {
+        match action {
+            TrayAction::Item(id) => {
+                let scenes = outbox.lock().unwrap().scenes.clone().unwrap_or_default();
+                for command in tray_commands(id, &scenes) {
+                    handle(command, &outbox, &queues, &to_schedule, &prefs_path);
+                }
+                return true;
+            }
+            TrayAction::Hotkey(id) => {
+                let commands = hotkey_commands(id, &outbox.lock().unwrap());
+                for command in commands {
+                    handle(command, &outbox, &queues, &to_schedule, &prefs_path);
+                }
+                return true;
+            }
+            TrayAction::HotkeyTaken(id) => {
+                let keys = outbox.lock().unwrap().hotkeys.clone().unwrap_or_default();
+                let key = keys.get(id as usize).cloned().unwrap_or_default();
+                outbox.lock().unwrap().send(Event::Problem(format!("{key} is already used by another app, so it does nothing in Glint RGB. Pick other keys in Settings, Shortcuts.")));
+                return true;
+            }
+            TrayAction::Open => {
+                if !outbox.lock().unwrap().connected {
+                    // through Explorer, so the window runs with the user's own rights even when this
+                    // program has administrator rights
+                    let _ = std::process::Command::new("explorer.exe").arg(&ui).spawn(); // shortcut: a failed start shows nothing; report it when the tray gets notifications
+                }
+                return true;
+            }
+            TrayAction::Sleep | TrayAction::Wake => {
+                let sleep = action == TrayAction::Sleep;
+                ASLEEP.store(sleep, Relaxed);
+                let (done, all_done) = mpsc::channel();
+                follow_power(&queues, Some(&done));
+                drop(done);
+                if sleep {
+                    // the PC sleeps when this returns: wait until every device is dark (at most 3 s)
+                    let _ = all_done.recv_timeout(Duration::from_secs(3));
+                } else {
+                    devices::smbus::woke();
+                    let _ = to_schedule.send(ScheduleMsg::Check); // a period may have begun during sleep
+                }
+                return true;
+            }
+            TrayAction::Display(on) => {
+                DISPLAY_OFF.store(!on, Relaxed);
+                follow_power(&queues, None);
+                return true;
+            }
+            TrayAction::Quit | TrayAction::EndSession => {}
+        }
+        // done here, not after the loop: on shutdown or logoff the process ends when this returns
+        outbox.lock().unwrap().send(Event::Quit); // the UI closes too
+        queues.lock().unwrap().take(); // each worker finishes its queue, then lights off
+        for w in workers.take().into_iter().flatten() {
+            let _ = w.join();
+        }
+        false
+    });
+    Ok(())
+}
+
+/// Serves one UI at a time for as long as the daemon runs: each command goes to its device's
+/// worker, and the workers' events go back through the outbox.
+/// Serves one UI at a time; `quit` does what Quit in the tray does.
+fn serve(
+    commands: &File,
+    events: &File,
+    outbox: &Mutex<Outbox<&File>>,
+    queues: &Mutex<Option<Queues>>,
+    schedule: &Sender<ScheduleMsg>,
+    prefs: &Path,
+    quit: &dyn Fn(),
+) {
+    loop {
+        if wait_for_client(commands)
+            .and_then(|()| wait_for_client(events))
+            .is_err()
+        {
+            return;
+        }
+        outbox.lock().unwrap().connect();
+        report_start_at_login(outbox);
+        outbox.lock().unwrap().send(games_set_up());
+        outbox.lock().unwrap().send(input_choices(prefs)); // outputs and displays as they are now
+        for command in glint_api::read::<Command>(commands) {
+            let Ok(command) = command else { break };
+            if command == Command::Quit {
+                quit();
+                continue;
+            }
+            handle(command, outbox, queues, schedule, prefs);
+        }
+        outbox.lock().unwrap().connected = false;
+        handle(Command::EndTest, outbox, queues, schedule, prefs); // test lights end with the window
+        DIAGNOSTICS.store(false, Relaxed); // counting ends with the window too
+        let _ = disconnect_client(commands);
+        let _ = disconnect_client(events);
+    }
+}
+
+/// Serves `glintctl`, one client at a time: each line it sends becomes the commands
+/// `control_commands` gives, handled as the tray's are (at most 4 KiB a client).
+fn serve_control(
+    pipe: &File,
+    outbox: &Mutex<Outbox<&File>>,
+    queues: &Mutex<Option<Queues>>,
+    schedule: &Sender<ScheduleMsg>,
+    prefs: &Path,
+) {
+    use std::io::{BufRead, Read};
+    while glint_platform::wait_for_client(pipe).is_ok() {
+        for line in std::io::BufReader::new(pipe.take(4096)).lines() {
+            let Ok(line) = line else { break };
+            let commands = control_commands(&line, &outbox.lock().unwrap());
+            for command in commands {
+                handle(command, outbox, queues, schedule, prefs);
+            }
+        }
+        let _ = glint_platform::disconnect_client(pipe);
+    }
+}
+
+/// The commands for one line of `glintctl` words, from the state the UI would see; names match
+/// whatever their case; a line it does not know gives none.
+fn control_commands<W>(line: &str, o: &Outbox<W>) -> Vec<Command> {
+    let (word, name) = line
+        .trim()
+        .split_once(' ')
+        .map_or((line.trim(), ""), |(w, n)| (w, n.trim()));
+    let one = |c: Option<Command>| c.into_iter().collect();
+    match word {
+        "scene" if name.is_empty() => vec![Command::Scene(None)],
+        "scene" => one(o
+            .scenes
+            .iter()
+            .flatten()
+            .find(|s| s.name.eq_ignore_ascii_case(name))
+            .map(|s| Command::Scene(Some(s.clone())))),
+        "effect" if name.is_empty() => vec![Command::Effect(None)],
+        "effect" => one(Kind::ALL
+            .iter()
+            .find(|k| k.name().eq_ignore_ascii_case(name))
+            .map(|k| Command::Effect(Some(k.defaults())))),
+        "brightness" => one(name
+            .parse::<u8>()
+            .ok()
+            .map(|v| Command::Brightness(v.min(100)))),
+        "toggle" => hotkey_commands(0, o),
+        "next" => hotkey_commands(1, o),
+        "brighter" => hotkey_commands(2, o),
+        "dimmer" => hotkey_commands(3, o),
+        "schedule" => hotkey_commands(4, o),
+        _ => Vec::new(),
+    }
+}
+
+/// 32 random hex digits, from the randomly keyed hasher the standard library seeds per process.
+fn new_token() -> String {
+    use std::hash::{BuildHasher, RandomState};
+    let half = || RandomState::new().hash_one(std::time::SystemTime::now());
+    format!("{:016x}{:016x}", half(), half())
+}
+
+/// Carries out one command, from the UI or the tray's quick menu.
+fn handle(
+    command: Command,
+    outbox: &Mutex<Outbox<&File>>,
+    queues: &Mutex<Option<Queues>>,
+    schedule: &Sender<ScheduleMsg>,
+    prefs: &Path,
+) {
+    match command {
+        Command::SetHotkeys(keys) => {
+            set_hotkeys(&keys);
+            change_prefs(prefs, outbox, |p| p.hotkeys = keys.clone());
+            outbox.lock().unwrap().send(Event::Hotkeys(keys));
+        }
+        Command::SetUpGame(game) => {
+            let mut token = glint_config::load::<Preferences>(prefs)
+                .unwrap_or_default()
+                .game_token;
+            if token.is_empty() {
+                token = new_token();
+                change_prefs(prefs, outbox, |p| p.game_token = token.clone());
+            }
+            glint_inputs::game::set_token(&token);
+            let event = match glint_inputs::game::install(glint_platform::steam_folder().as_deref(), &token, game) {
+                Ok(_) if game == glint_api::Kind::Dota2 => Event::Status("Dota 2 set up: add -gamestateintegration to its launch options in Steam, then start or restart the game".into()),
+                Ok(_) => Event::Status(format!("{} set up: start the game, or restart it if it runs", game.name())),
+                Err(e) => Event::Problem(format!("Could not set up {}: {e}.", game.name())),
+            };
+            outbox.lock().unwrap().send(event);
+            outbox.lock().unwrap().send(games_set_up());
+        }
+        Command::RemoveGame(game) => {
+            let event =
+                match glint_inputs::game::remove(glint_platform::steam_folder().as_deref(), game) {
+                    Ok(()) => Event::Status(format!(
+                        "{} no longer sends its state to Glint RGB",
+                        game.name()
+                    )),
+                    Err(e) => Event::Problem(format!(
+                        "Could not remove the set-up of {}: {e}.",
+                        game.name()
+                    )),
+                };
+            outbox.lock().unwrap().send(event);
+            outbox.lock().unwrap().send(games_set_up());
+        }
+        Command::Detect if !DIRECT.load(Relaxed) => {
+            outbox.lock().unwrap().send(Event::Detected(Vec::new()))
+        } // OpenRGB lists them
+        Command::Detect => {
+            let event = match glint_transport::hid_list() {
+                Ok(list) => Event::Detected(devices::detect::found(&list)),
+                Err(e) => Event::Problem(format!("Could not list the USB devices: {e}")),
+            };
+            outbox.lock().unwrap().send(event);
+        }
+        Command::SetSchedule(s) => drop(schedule.send(ScheduleMsg::Set(s))),
+        Command::SetScenes(s) => {
+            // the workers first, so they drop a deleted scene before the schedule looks again
+            if let Some(q) = &*queues.lock().unwrap() {
+                q.send(Command::SetScenes(s.clone()), None);
+            }
+            drop(schedule.send(ScheduleMsg::Scenes(s)));
+        }
+        Command::BackToSchedule => drop(schedule.send(ScheduleMsg::Back)),
+        Command::PreviewPeriod(i) => drop(schedule.send(ScheduleMsg::Preview(i))),
+        Command::EndPreview => drop(schedule.send(ScheduleMsg::EndPreview)),
+        Command::Brightness(v) => {
+            let v = v.min(100);
+            if let Some(q) = &*queues.lock().unwrap() {
+                q.send(Command::Brightness(v), None);
+            }
+            // shortcut: saved on every slider step; a debounce if the file writes ever show up in a profile
+            change_prefs(prefs, outbox, |p| p.brightness = v);
+            outbox.lock().unwrap().send(Event::Brightness(v));
+        }
+        Command::RamLighting(on) => {
+            devices::smbus::ON.store(on, Relaxed);
+            change_prefs(prefs, outbox, |p| p.ram_lighting = on);
+            outbox.lock().unwrap().send(Event::RamLighting(on));
+        }
+        Command::EneMemory(on) => {
+            devices::smbus::ENE_ON.store(on, Relaxed);
+            change_prefs(prefs, outbox, |p| p.ene_memory = on);
+            outbox.lock().unwrap().send(Event::EneMemory(on));
+        }
+        Command::OffWithDisplay(on) => {
+            OFF_WITH_DISPLAY.store(on, Relaxed);
+            change_prefs(prefs, outbox, |p| p.off_with_display = on);
+            outbox.lock().unwrap().send(Event::OffWithDisplay(on));
+            follow_power(queues, None);
+        }
+        Command::Diagnostics(on) => DIAGNOSTICS.store(on, Relaxed),
+        Command::FrameRate(fps) => {
+            let fps = devices::set_frame_rate(fps);
+            change_prefs(prefs, outbox, |p| p.frame_rate = fps);
+            outbox.lock().unwrap().send(Event::FrameRate(fps));
+        }
+        Command::AudioOutput(id) => {
+            glint_inputs::audio::choose(&id);
+            change_prefs(prefs, outbox, |p| p.audio_output = id);
+            outbox.lock().unwrap().send(input_choices(prefs));
+        }
+        Command::Demo { game, event } => glint_api::demo(game, event),
+        Command::Sensitivity(v) => {
+            let v = v.clamp(50, 200);
+            glint_inputs::audio::set_sensitivity(v);
+            change_prefs(prefs, outbox, |p| p.sensitivity = v);
+            outbox.lock().unwrap().send(input_choices(prefs));
+        }
+        Command::Display(name) => {
+            glint_inputs::screen::choose(&name);
+            change_prefs(prefs, outbox, |p| p.display = name);
+            outbox.lock().unwrap().send(input_choices(prefs));
+        }
+        Command::Scheduled(_) | Command::Owner(_) => {} // only the daemon sends these
+        command => {
+            let by_hand = devices::by_hand(&command);
+            if let Some(q) = &*queues.lock().unwrap() {
+                q.send(command, None);
+            }
+            if by_hand {
+                let _ = schedule.send(ScheduleMsg::Hold);
+            }
+        }
+    }
+}
+
+// ── Tray quick menu ──────────────────────────────────────────────────
+// Item ids: a scene by its index, then these.
+const STOP_SCENE: u32 = 1000;
+const BRIGHTNESS: u32 = 2000; // plus the percentage
+const LIGHTS_OFF: u32 = 3000;
+const BACK: u32 = 3001;
+const EFFECT: u32 = 4000; // plus the index in `Kind::ALL`
+const STOP_EFFECT: u32 = 3002;
+
+/// The quick menu as things stand: scenes (the running one ticked), brightness, lights off, and
+/// "Back to schedule" while a change by hand holds the schedule.
+/// Sets the tray's hotkeys (`HOTKEYS`) from their text; a place left empty or not a hotkey is off.
+static HOTKEYS: std::sync::OnceLock<Box<dyn Fn(Vec<Option<(u32, u32)>>) + Send + Sync>> =
+    std::sync::OnceLock::new();
+/// The brightness before "Lights off and on" turned it to 0.
+static LIT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(100);
+
+fn set_hotkeys(keys: &[String]) {
+    if let Some(set) = HOTKEYS.get() {
+        set(keys.iter().map(|k| glint_platform::hotkey(k)).collect());
+    }
+}
+
+/// The commands for hotkey `id` (`glint_api::HOTKEY_ACTIONS`), from the state the UI would see.
+fn hotkey_commands<W>(id: u32, o: &Outbox<W>) -> Vec<Command> {
+    let now = o.brightness.unwrap_or(100);
+    match id {
+        0 if now > 0 => {
+            LIT.store(now, Relaxed);
+            vec![Command::Brightness(0)]
+        }
+        0 => vec![Command::Brightness(LIT.load(Relaxed).max(10))],
+        1 => {
+            let scenes = o.scenes.clone().unwrap_or_default();
+            let running = o.scene.clone().flatten();
+            let at = running
+                .and_then(|n| scenes.iter().position(|s| s.name == n))
+                .map_or(0, |i| i + 1);
+            scenes
+                .get(at % scenes.len().max(1))
+                .map(|s| vec![Command::Scene(Some(s.clone()))])
+                .unwrap_or_default()
+        }
+        2 => vec![Command::Brightness(now.saturating_add(10).min(100))],
+        3 => vec![Command::Brightness(now.saturating_sub(10))],
+        4 => vec![Command::BackToSchedule],
+        _ => Vec::new(),
+    }
+}
+
+fn tray_menu<W>(o: &Outbox<W>) -> Vec<TrayItem> {
+    let action = |label: &str, id, checked| TrayItem::Action {
+        label: label.into(),
+        id,
+        checked,
+    };
+    let running = o.scene.clone().flatten();
+    let mut scenes: Vec<_> = o
+        .scenes
+        .iter()
+        .flatten()
+        .enumerate()
+        .map(|(i, s)| action(&s.name, i as u32, running.as_ref() == Some(&s.name)))
+        .collect();
+    if running.is_some() {
+        scenes.extend([
+            TrayItem::Separator,
+            action("Stop the scene", STOP_SCENE, false),
+        ]);
+    }
+    let shown = o.effect.flatten().map(|e| e.kind);
+    // grouped as the Effects page chips, a separator between groups
+    let mut effects = Vec::new();
+    for group in 0..4 {
+        if group > 0 {
+            effects.push(TrayItem::Separator);
+        }
+        effects.extend(
+            Kind::ALL
+                .iter()
+                .enumerate()
+                .filter(|(_, k)| k.group() == group)
+                .map(|(i, k)| action(k.name(), EFFECT + i as u32, shown == Some(*k))),
+        );
+    }
+    if shown.is_some() {
+        effects.extend([
+            TrayItem::Separator,
+            action("Stop the effect", STOP_EFFECT, false),
+        ]);
+    }
+    let now = o.brightness.unwrap_or(100);
+    let mut items = vec![
+        TrayItem::Menu(
+            "Scenes".into(),
+            if scenes.is_empty() {
+                vec![action("No scenes yet", u32::MAX, false)]
+            } else {
+                scenes
+            },
+        ),
+        TrayItem::Menu("Effects".into(), effects),
+        TrayItem::Menu(
+            "Brightness".into(),
+            [100, 75, 50, 25]
+                .map(|v| action(&format!("{v}%"), BRIGHTNESS + v, now == v as u8))
+                .into(),
+        ),
+        action("Lights off", LIGHTS_OFF, false),
+    ];
+    if o.schedule_state.is_some_and(|(_, held, _)| held.is_some()) {
+        items.push(action("Back to schedule", BACK, false));
+    }
+    items
+}
+
+/// The commands for a quick-menu item.
+fn tray_commands(id: u32, scenes: &[Scene]) -> Vec<Command> {
+    match id {
+        STOP_SCENE => vec![Command::Scene(None)],
+        LIGHTS_OFF => vec![Command::AllOff],
+        BACK => vec![Command::BackToSchedule],
+        STOP_EFFECT => vec![Command::Effect(None)],
+        v if (EFFECT..EFFECT + Kind::ALL.len() as u32).contains(&v) => vec![Command::Effect(Some(
+            Kind::ALL[(v - EFFECT) as usize].defaults(),
+        ))],
+        v if (BRIGHTNESS..=BRIGHTNESS + 100).contains(&v) => {
+            vec![Command::Brightness((v - BRIGHTNESS) as u8)]
+        }
+        i => scenes
+            .get(i as usize)
+            .map(|s| vec![Command::Scene(Some(s.clone()))])
+            .unwrap_or_default(),
+    }
+}
+
+/// Messages for the schedule runner.
+enum ScheduleMsg {
+    Set(Schedule),
+    /// The user's scenes changed.
+    Scenes(Vec<Scene>),
+    /// A change by hand.
+    Hold,
+    Back,
+    /// "Preview now" on the period with this index.
+    Preview(usize),
+    EndPreview,
+    /// Look at the clock now (after a wake).
+    Check,
+}
+
+/// Where the schedule stands: the period on, the rule that holds and since when, since when a
+/// change by hand holds them, the lighting last sent to the board, and the period "Preview now"
+/// shows until when.
+#[derive(Default)]
+struct ScheduleRun {
+    period: Option<usize>,
+    rule: Option<(usize, Instant)>,
+    held_at: Option<u16>,
+    sent: Option<(Lighting, u8)>,
+    preview: Option<(usize, Instant)>,
+}
+
+impl ScheduleRun {
+    /// Works out the rule that holds now (the first one on whose condition `a` meets) and since
+    /// when; another rule, or none, ends a hold unless holds last until going back.
+    fn follow_rules(&mut self, s: &Schedule, a: &glint_platform::Activity, now: Instant) {
+        let on = s
+            .rule
+            .iter()
+            .position(|r| r.on && r.when.holds(&a.app, a.idle, a.locked));
+        if on != self.rule.map(|(i, _)| i) {
+            self.rule = on.map(|i| (i, now));
+            if !s.hold_until_back {
+                self.held_at = None;
+            }
+        }
+    }
+
+    /// Follows an edit of the schedule (`old` to `new`) without changing the lighting by itself:
+    /// the rule that holds is found again by its condition and keeps its start (no new fade), and
+    /// the period on now is found in the new list (indexes may have moved), so no hold ends.
+    fn edited(&mut self, old: &Schedule, new: &Schedule, day: u8, minute: u16) {
+        self.rule = self.rule.and_then(|(i, at)| {
+            old.rule
+                .get(i)
+                .and_then(|r| new.rule.iter().position(|n| n.on && n.when == r.when))
+                .map(|j| (j, at))
+        });
+        self.period = if new.on {
+            new.active(day, minute)
+        } else {
+            None
+        };
+    }
+
+    /// Works out the period from the clock, so a start missed while asleep is never lost, and its
+    /// brightness, faded in from the period's start; returns the lighting for the board when it
+    /// must change. A preview shows over everything, then a hold by hand, then the rule that holds.
+    fn step(
+        &mut self,
+        s: &Schedule,
+        day: u8,
+        minute: u16,
+        second: u8,
+        now: Instant,
+    ) -> Option<Option<(Lighting, u8)>> {
+        let on = if s.on { s.active(day, minute) } else { None };
+        if on != self.period {
+            self.period = on;
+            if !s.hold_until_back {
+                self.held_at = None; // the hold lasts until the period ends
+            }
+        }
+        if !s.on && self.rule.is_none() {
+            self.held_at = None;
+        }
+        self.preview = self
+            .preview
+            .filter(|&(i, until)| now < until && i < s.period.len());
+        let want = if let Some((i, _)) = self.preview {
+            Some((s.period[i].lighting.clone(), s.period[i].brightness))
+        } else if self.held_at.is_some() {
+            None
+        } else if let Some((i, at)) = self.rule.filter(|&(i, _)| i < s.rule.len()) {
+            Some((
+                s.rule[i].lighting.clone(),
+                s.rule[i].brightness_after(now.duration_since(at).as_secs() as u32),
+            ))
+        } else {
+            self.period.map(|i| {
+                let p = &s.period[i];
+                let seconds = u32::from(p.since(day, minute).unwrap_or(0)) * 60 + u32::from(second);
+                (
+                    p.lighting.clone(),
+                    if p.lighting == Lighting::Off {
+                        p.brightness
+                    } else {
+                        p.brightness_after(seconds)
+                    },
+                )
+            })
+        };
+        (want != self.sent).then(|| {
+            self.sent.clone_from(&want);
+            want
+        })
+    }
+
+    /// How long until the schedule must look again: a second while a fade rises or a rule is on,
+    /// until the end of a preview, else 20 s.
+    fn wait(&self, s: &Schedule, now: Instant) -> Duration {
+        let target = self
+            .rule
+            .and_then(|(i, _)| s.rule.get(i))
+            .map(|r| r.brightness)
+            .or_else(|| {
+                self.period
+                    .and_then(|i| s.period.get(i))
+                    .map(|p| p.brightness)
+            });
+        let fading = self.preview.is_none()
+            && self.held_at.is_none()
+            && target
+                .zip(self.sent.as_ref())
+                .is_some_and(|(b, (_, v))| *v < b);
+        let wait = Duration::from_secs(if fading || s.rule.iter().any(|r| r.on) {
+            1
+        } else {
+            20
+        });
+        self.preview.map_or(wait, |(_, until)| {
+            wait.min(until.saturating_duration_since(now))
+        })
+    }
+
+    /// A change by hand while the schedule's lighting shows: the board has already dropped it. It
+    /// ends a preview, and holds the period or rule on.
+    fn hold(&mut self, minute: u16) {
+        self.preview = None;
+        if self.sent.take().is_some() && (self.period.is_some() || self.rule.is_some()) {
+            self.held_at = Some(minute);
+        }
+    }
+}
+
+/// The lighting a period names, made ready for the board: a scene by its layers (a scene that no
+/// longer exists shows the user's own lighting).
+fn shown(lighting: &Lighting, scenes: &Scenes) -> Shown {
+    match lighting {
+        Lighting::Off => Shown::Off,
+        Lighting::Own => Shown::Own,
+        Lighting::Effect(e) => Shown::Layers(vec![Layer::whole(*e)], String::new()),
+        Lighting::Scene(name) => scenes
+            .scene
+            .iter()
+            .find(|s| &s.name == name)
+            .map_or(Shown::Own, |s| {
+                Shown::Layers(s.layer.clone(), s.layout.clone())
+            }),
+    }
+}
+
+/// Runs the week schedule (`schedule.toml` in `dir`) with the user's scenes (`scenes.toml`): looks
+/// at the clock every 20 s (each second during a fade, and on wake) and sends the board the lighting
+/// of the period that is on.
+fn run_schedule(
+    rx: Receiver<ScheduleMsg>,
+    dir: &Path,
+    outbox: &Mutex<Outbox<&File>>,
+    queues: &Mutex<Option<Queues>>,
+) {
+    let send = |event| outbox.lock().unwrap().send(event);
+    let (path, scenes_path) = (dir.join("schedule.toml"), dir.join("scenes.toml"));
+    let mut s = glint_config::load::<Schedule>(&path).unwrap_or_else(|e| {
+        send(Event::Problem(format!("Could not read the schedule: {e}")));
+        Schedule::default()
+    });
+    let mut scenes = glint_config::load::<Scenes>(&scenes_path).unwrap_or_else(|e| {
+        send(Event::Problem(format!("Could not read the scenes: {e}")));
+        Scenes::default()
+    });
+    send(Event::Scenes(scenes.scene.clone()));
+    send(Event::Schedule(s.clone()));
+    let (mut run, mut state) = (ScheduleRun::default(), None);
+    loop {
+        let ((day, minute, second), now) = (glint_platform::local_time(), Instant::now());
+        let activity = if s.rule.iter().any(|r| r.on) {
+            glint_platform::activity()
+        } else {
+            glint_platform::Activity::default()
+        };
+        run.follow_rules(&s, &activity, now);
+        if let Some(lighting) = run.step(&s, day, minute, second, now) {
+            if let Some(q) = &*queues.lock().unwrap() {
+                q.send(
+                    Command::Scheduled(lighting.map(|(l, v)| (shown(&l, &scenes), v))),
+                    None,
+                );
+            }
+        }
+        let rule = run.rule.map(|(i, _)| i);
+        if state != Some((run.period, rule, run.held_at)) {
+            state = Some((run.period, rule, run.held_at));
+            let what = match run.period.and_then(|i| s.period.get(i)) {
+                _ if let Some((i, r)) = rule.and_then(|i| Some((i, s.rule.get(i)?))) => {
+                    let how = if run.held_at.is_some() {
+                        "is held by a change by hand"
+                    } else {
+                        "shows"
+                    };
+                    format!(
+                        "schedule: rule {} ({:?}) {how} {:?} at {}%",
+                        i + 1,
+                        r.when,
+                        r.lighting,
+                        r.brightness
+                    )
+                }
+                Some(p) if run.held_at.is_none() => format!(
+                    "schedule: period \"{}\" shows {:?} at {}%",
+                    p.name, p.lighting, p.brightness
+                ),
+                Some(p) => format!("schedule: period \"{}\" held by a change by hand", p.name),
+                None => "schedule: no period, own lighting".into(),
+            };
+            glint_platform::note(LOG, &what);
+            send(Event::ScheduleState {
+                period: run.period,
+                held_at: run.held_at,
+                rule,
+            });
+        }
+        // messages sent together (a renamed scene and the periods naming it) apply as one change,
+        // so the lighting never steps through the state between them
+        let mut next = rx.recv_timeout(run.wait(&s, now));
+        while let Ok(msg) = next {
+            match msg {
+                ScheduleMsg::Set(new) => {
+                    let (day, minute, _) = glint_platform::local_time();
+                    run.edited(&s, &new, day, minute);
+                    s = new;
+                    if let Err(e) = glint_config::save(&path, &s) {
+                        send(Event::Problem(format!("Could not save the schedule: {e}")));
+                    }
+                    send(Event::Schedule(s.clone()));
+                }
+                ScheduleMsg::Scenes(new) => {
+                    scenes.scene = new;
+                    if run.held_at.is_none() {
+                        run.sent = None; // the period's scene may have changed: send it again
+                    }
+                    if let Err(e) = glint_config::save(&scenes_path, &scenes) {
+                        send(Event::Problem(format!("Could not save the scenes: {e}")));
+                    }
+                    send(Event::Scenes(scenes.scene.clone()));
+                }
+                ScheduleMsg::Hold => run.hold(glint_platform::local_time().1),
+                ScheduleMsg::Back => run.held_at = None,
+                ScheduleMsg::EndPreview => run.preview = None,
+                ScheduleMsg::Preview(i) => {
+                    glint_platform::note(LOG, &format!("schedule: preview of period {}", i + 1));
+                    run.preview = Some((i, Instant::now() + glint_api::PREVIEW));
+                }
+                ScheduleMsg::Check => {}
+            }
+            next = rx.recv_timeout(Duration::from_millis(30));
+        }
+        if matches!(next, Err(RecvTimeoutError::Disconnected)) {
+            return;
+        }
+    }
+}
+
+/// Looks every `WATCH` for the other lighting apps and tells the workers and the UI when the one
+/// owning the devices changes: an app on the block list makes Glint RGB let go of them until it
+/// quits; OpenRGB makes it light them through OpenRGB instead.
+fn watch_apps(
+    outbox: &Mutex<Outbox<&File>>,
+    queues: &Mutex<Option<Queues>>,
+    mut owner: Option<String>,
+) {
+    const WATCH: Duration = Duration::from_secs(5);
+    loop {
+        thread::sleep(WATCH);
+        let now = glint_platform::running(&glint_platform::BLOCKING_APPS)
+            .and_then(|app| Ok(app.or(glint_platform::running(&[glint_platform::OPENRGB])?)));
+        let Ok(now) = now.map_err(|e| {
+            outbox.lock().unwrap().send(Event::Problem(format!(
+                "Could not look for other lighting apps: {e}"
+            )))
+        }) else {
+            continue;
+        };
+        if now == owner {
+            continue;
+        }
+        owner = now;
+        DIRECT.store(owner.is_none(), Relaxed);
+        match &*queues.lock().unwrap() {
+            Some(q) => q.send(Command::Owner(owner.clone()), None),
+            None => return, // quitting
+        }
+        let mut o = outbox.lock().unwrap();
+        o.send(Event::Owner(owner.clone()));
+        if let Some(app) = owner.as_deref().filter(|&a| a != "openrgb") {
+            o.send(Event::Problem(format!("{} is running, so Glint RGB has let go of your lights; it takes them back when {0} quits.", glint_platform::app_name(app))));
+        }
+    }
+}
+
+/// Tells the UI which games' data arrives (checked once a second, sent on change), each device's
+/// frame counts every second while Settings, Diagnostics is open (`Event::Rates`) and, about ten
+/// times a second while effects follow inputs, what the inputs give them (`Event::Inputs`).
+/// Every two seconds it also reads the user's effects folder again when it changed, and sends
+/// what failed in loading or in drawing as problems.
+fn watch_inputs(outbox: &Mutex<Outbox<&File>>, effects: &Path) {
+    let (mut told, mut was_running) = (Vec::new(), 0);
+    for tick in 0u64.. {
+        if tick % 10 == 0 {
+            let now = glint_inputs::receiving();
+            if now != told {
+                outbox.lock().unwrap().send(Event::Receiving(now.clone()));
+                told = now;
+            }
+            let rates = devices::take_meters(); // taken every second, so a newly opened page starts clean
+            if DIAGNOSTICS.load(Relaxed) {
+                let mut o = outbox.lock().unwrap();
+                if o.connected {
+                    o.send(Event::Rates(rates));
+                }
+            }
+        }
+        if tick % 20 == 5 {
+            let problems = glint_api::load_user_effects(effects).unwrap_or_default();
+            for p in problems
+                .into_iter()
+                .chain(glint_api::user_effect_problems())
+            {
+                outbox.lock().unwrap().send(Event::Problem(p));
+            }
+        }
+        let running = glint_inputs::asked_since();
+        let was = std::mem::replace(&mut was_running, running);
+        if running != 0 || was != 0 {
+            let mut o = outbox.lock().unwrap();
+            if o.connected {
+                o.send(Event::Inputs {
+                    inputs: glint_api::inputs(),
+                    running,
+                });
+            }
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+}
+
+/// The games whose config file `SetUpGame` wrote.
+fn games_set_up() -> Event {
+    let games = [
+        glint_api::Kind::CounterStrike,
+        glint_api::Kind::Dota2,
+        glint_api::Kind::RocketLeague,
+    ];
+    let steam = glint_platform::steam_folder();
+    Event::GamesSetUp(
+        games
+            .into_iter()
+            .filter(|&g| glint_inputs::game::installed(steam.as_deref(), g))
+            .collect(),
+    )
+}
+
+/// The audio outputs and displays to choose from, with the choices saved in the preferences.
+fn input_choices(prefs: &Path) -> Event {
+    let p = glint_config::load::<Preferences>(prefs).unwrap_or_default();
+    let (outputs, displays) = (
+        glint_inputs::audio::outputs(),
+        glint_inputs::screen::displays(),
+    );
+    Event::InputChoices {
+        outputs,
+        displays,
+        output: p.audio_output,
+        display: p.display,
+        sensitivity: p.sensitivity,
+    }
+}
+
+/// Memory watchdog (docs/architecture.md): tells the UI the daemon's committed memory, CPU use
+/// and frame rate every 10 s; the history and its slope (`rising` past the soak rule of 1 MB/h)
+/// keep one sample a minute over the last hour.
+fn watch_memory(outbox: &Mutex<Outbox<&File>>) {
+    const HOUR: usize = 60;
+    let (start, mut samples) = (Instant::now(), VecDeque::with_capacity(HOUR + 1));
+    let cores = thread::available_parallelism().map_or(1, |n| n.get()) as f64;
+    let mut last_cpu = (Instant::now(), glint_diag::cpu_time().unwrap_or_default());
+    for tick in 0u64.. {
+        // CPU use since the last sample, as Task Manager shows it (share of every core)
+        let now = (Instant::now(), glint_diag::cpu_time().unwrap_or_default());
+        let wall = now.0.duration_since(last_cpu.0).as_secs_f64();
+        let cpu = if wall < 1.0 {
+            0.0
+        } else {
+            (now.1.saturating_sub(last_cpu.1)).as_secs_f64() / wall / cores * 100.0
+        };
+        let frames = devices::take_frames();
+        let fps = if wall < 1.0 {
+            0.0
+        } else {
+            f64::from(frames) / wall
+        };
+        last_cpu = now;
+        if let Some(bytes) = glint_diag::private_bytes() {
+            let mb = bytes as f64 / (1024.0 * 1024.0); // as Task Manager counts
+            if tick % 6 == 0 {
+                samples.push_back((start.elapsed().as_secs_f64() / 3600.0, mb));
+                if samples.len() > HOUR {
+                    samples.pop_front();
+                }
+            }
+            let growth = (samples.len() == HOUR)
+                .then(|| glint_diag::slope_per_hour(samples.make_contiguous()))
+                .flatten()
+                .map(|s| s as f32);
+            let history = samples.iter().map(|&(_, mb)| mb as f32).collect();
+            let handles = glint_diag::handles().unwrap_or(0);
+            outbox.lock().unwrap().send(Event::Memory {
+                mb: mb as f32,
+                history,
+                growth,
+                cpu: cpu as f32,
+                fps: fps as f32,
+                handles,
+            });
+        }
+        thread::sleep(Duration::from_secs(10));
+    }
+}
+
+/// Tells the UI whether the logon task exists.
+fn report_start_at_login(outbox: &Mutex<Outbox<&File>>) {
+    let on = glint_platform::starts_at_login(glint_api::LOGON_TASK);
+    // the task starts the copy that ran last, so an older copy never comes back at the next login
+    static FOLLOWED: std::sync::Once = std::sync::Once::new();
+    // elevated, Windows does not ask again
+    if matches!(on, Ok(true)) && glint_platform::is_elevated() {
+        FOLLOWED.call_once(|| {
+            drop(std::env::current_exe().and_then(|exe| {
+                glint_platform::set_start_at_login(glint_api::LOGON_TASK, &exe, true)
+            }))
+        });
+    }
+    let event = match on {
+        Ok(on) => Event::StartAtLogin(on),
+        Err(e) => Event::Problem(format!("Could not check Start at login: {e}")),
+    };
+    outbox.lock().unwrap().send(event);
+}
+
+/// Events for the UI, sent while one is connected. A UI that connects gets the hello and, once
+/// the workers have looked for their devices, what they found and the Identify blinks running.
+struct Outbox<W> {
+    pipe: W,
+    connected: bool,
+    /// Whether the lighting worker has said it is ready.
+    ready: bool,
+    identifying: Vec<[u16; 3]>,
+    effect: Option<Option<Effect>>,
+    scene: Option<Option<String>>,
+    scenes: Option<Vec<Scene>>,
+    memory: Option<Event>,
+    brightness: Option<u8>,
+    off_with_display: Option<bool>,
+    ram_lighting: Option<bool>,
+    ene_memory: Option<bool>,
+    /// `Event::SpdProtection` once RAM lighting opened the bus.
+    spd: Option<Option<bool>>,
+    frame_rate: Option<u8>,
+    hotkeys: Option<Vec<String>>,
+    schedule: Option<Schedule>,
+    schedule_state: Option<(Option<usize>, Option<u16>, Option<usize>)>,
+    openrgb: Option<Vec<(String, String, u16, Vec<[f32; 2]>)>>,
+    lamps: Option<Event>,
+    usb: Option<Event>,
+    receiving: Vec<glint_api::Kind>,
+    owner: Option<Option<String>>,
+}
+
+impl<W: Write> Outbox<W> {
+    fn new(pipe: W) -> Self {
+        Self {
+            pipe,
+            connected: false,
+            ready: false,
+            identifying: Vec::new(),
+            effect: None,
+            scene: None,
+            scenes: None,
+            memory: None,
+            brightness: None,
+            off_with_display: None,
+            ram_lighting: None,
+            ene_memory: None,
+            spd: None,
+            frame_rate: None,
+            hotkeys: None,
+            schedule: None,
+            schedule_state: None,
+            openrgb: None,
+            lamps: None,
+            usb: None,
+            receiving: Vec::new(),
+            owner: None,
+        }
+    }
+
+    fn send(&mut self, event: Event) {
+        match event {
+            Event::Status(ref s) if s == "Ready" => self.ready = true,
+            Event::Effect(e) => self.effect = Some(e),
+            Event::Scene(ref s) => self.scene = Some(s.clone()),
+            Event::Scenes(ref s) => self.scenes = Some(s.clone()),
+            Event::Memory { .. } => self.memory = Some(event.clone()),
+            Event::Brightness(v) => self.brightness = Some(v),
+            Event::OffWithDisplay(on) => self.off_with_display = Some(on),
+            Event::RamLighting(on) => self.ram_lighting = Some(on),
+            Event::EneMemory(on) => self.ene_memory = Some(on),
+            Event::SpdProtection(on) => self.spd = Some(on),
+            Event::FrameRate(fps) => self.frame_rate = Some(fps),
+            Event::Hotkeys(ref k) => self.hotkeys = Some(k.clone()),
+            Event::Schedule(ref s) => self.schedule = Some(s.clone()),
+            Event::ScheduleState {
+                period,
+                held_at,
+                rule,
+            } => self.schedule_state = Some((period, held_at, rule)),
+            Event::OpenRgb(ref z) => self.openrgb = Some(z.clone()),
+            Event::Lamps { .. } => self.lamps = Some(event.clone()),
+            Event::Usb { .. } => self.usb = Some(event.clone()),
+            Event::Receiving(ref r) => self.receiving = r.clone(),
+            Event::Owner(ref o) => self.owner = Some(o.clone()),
+            Event::Identifying { target, on } => {
+                self.identifying.retain(|&t| t != target);
+                if on {
+                    self.identifying.push(target);
+                }
+            }
+            _ => {}
+        }
+        if self.connected && glint_api::write(&mut self.pipe, &event).is_err() {
+            self.connected = false;
+        }
+    }
+
+    fn connect(&mut self) {
+        self.connected = true;
+        self.send(Event::Hello {
+            api: API_VERSION,
+            build: glint_api::build_id(),
+        });
+        if self.ready {
+            self.send(Event::Status("Ready".into()));
+        }
+        if let Some(e) = self.effect {
+            self.send(Event::Effect(e));
+        }
+        if let Some(s) = self.scenes.clone() {
+            self.send(Event::Scenes(s));
+        }
+        if let Some(s) = self.scene.clone() {
+            self.send(Event::Scene(s));
+        }
+        if let Some(s) = self.schedule.clone() {
+            self.send(Event::Schedule(s));
+        }
+        if let Some((period, held_at, rule)) = self.schedule_state {
+            self.send(Event::ScheduleState {
+                period,
+                held_at,
+                rule,
+            });
+        }
+        if let Some(o) = self.owner.clone() {
+            self.send(Event::Owner(o));
+        }
+        if let Some(z) = self.openrgb.clone() {
+            self.send(Event::OpenRgb(z));
+        }
+        if !self.receiving.is_empty() {
+            self.send(Event::Receiving(self.receiving.clone()));
+        }
+        if let Some(e) = self.lamps.clone() {
+            self.send(e);
+        }
+        if let Some(e) = self.usb.clone() {
+            self.send(e);
+        }
+        if let Some(v) = self.brightness {
+            self.send(Event::Brightness(v));
+        }
+        if let Some(on) = self.off_with_display {
+            self.send(Event::OffWithDisplay(on));
+        }
+        if let Some(on) = self.ram_lighting {
+            self.send(Event::RamLighting(on));
+        }
+        if let Some(on) = self.ene_memory {
+            self.send(Event::EneMemory(on));
+        }
+        if let Some(on) = self.spd {
+            self.send(Event::SpdProtection(on));
+        }
+        if let Some(fps) = self.frame_rate {
+            self.send(Event::FrameRate(fps));
+        }
+        if let Some(k) = self.hotkeys.clone() {
+            self.send(Event::Hotkeys(k));
+        }
+        if let Some(memory) = self.memory.clone() {
+            self.send(memory);
+        }
+        for target in self.identifying.clone() {
+            self.send(Event::Identifying { target, on: true });
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn lights_go_dark_with_the_display_only_when_chosen_and_once_with_sleep() {
+        let (lighting, rx) = mpsc::channel();
+        let queues = Mutex::new(Some(Queues {
+            lighting,
+            networks: Vec::new(),
+        }));
+        let sent = || rx.try_iter().map(|(c, _)| c).collect::<Vec<_>>();
+        DISPLAY_OFF.store(true, Relaxed);
+        follow_power(&queues, None);
+        assert_eq!(sent(), []); // the option is off
+        OFF_WITH_DISPLAY.store(true, Relaxed);
+        follow_power(&queues, None);
+        assert_eq!(sent(), [Command::Pause]);
+        ASLEEP.store(true, Relaxed);
+        follow_power(&queues, None);
+        assert_eq!(sent(), []); // already dark
+        ASLEEP.store(false, Relaxed);
+        follow_power(&queues, None);
+        assert_eq!(sent(), []); // woke with the display still off
+        DISPLAY_OFF.store(false, Relaxed);
+        follow_power(&queues, None);
+        assert_eq!(sent(), [Command::Resume]);
+    }
+
+    #[test]
+    fn a_change_by_hand_holds_the_period_until_it_ends_or_until_back() {
+        use glint_api::Period;
+        let p = |start, end, lighting| Period {
+            name: String::new(),
+            days: [true; 7],
+            start,
+            end,
+            brightness: 50,
+            fade: 0,
+            fade_minutes: 0,
+            lighting,
+        };
+        let mut s = Schedule {
+            on: true,
+            hold_until_back: false,
+            rule: Vec::new(),
+            period: vec![p(600, 700, Lighting::Off), p(700, 800, Lighting::Own)],
+        };
+        let (mut run, t) = (ScheduleRun::default(), Instant::now());
+        assert_eq!(
+            run.step(&s, 0, 599, 0, t),
+            None,
+            "a gap shows what was set by hand: nothing to send"
+        );
+        assert_eq!(
+            run.step(&s, 0, 650, 0, t),
+            Some(Some((Lighting::Off, 50))),
+            "a missed start is caught up"
+        );
+        assert_eq!(run.step(&s, 0, 651, 0, t), None, "sent once");
+        run.hold(652);
+        assert_eq!(
+            (run.step(&s, 0, 653, 0, t), run.held_at),
+            (None, Some(652)),
+            "held: the board keeps the change by hand"
+        );
+        assert_eq!(
+            run.step(&s, 0, 700, 0, t),
+            Some(Some((Lighting::Own, 50))),
+            "the next period starts on time"
+        );
+        // hold until back: periods change under the hold
+        s.hold_until_back = true;
+        run.hold(710);
+        assert_eq!(run.step(&s, 0, 801, 0, t), None);
+        assert_eq!(run.held_at, Some(710));
+        run.held_at = None; // Back to schedule
+        assert_eq!(
+            run.step(&s, 0, 802, 0, t),
+            None,
+            "no period at 802: nothing to show"
+        );
+        assert_eq!(run.step(&s, 1, 620, 0, t), Some(Some((Lighting::Off, 50))));
+        s.on = false;
+        assert_eq!(
+            run.step(&s, 1, 621, 0, t),
+            Some(None),
+            "schedule off: back to what was set by hand"
+        );
+    }
+
+    #[test]
+    fn a_period_fades_in_from_its_start_and_a_preview_shows_for_a_while() {
+        use glint_api::Period;
+        let evening = Period {
+            name: String::new(),
+            days: [true; 7],
+            start: 600,
+            end: 700,
+            brightness: 80,
+            fade: 120,
+            fade_minutes: 0,
+            lighting: Lighting::Own,
+        };
+        let s = Schedule {
+            on: true,
+            hold_until_back: false,
+            rule: Vec::new(),
+            period: vec![evening],
+        };
+        let (mut run, t) = (ScheduleRun::default(), Instant::now());
+        assert_eq!(
+            run.step(&s, 0, 600, 0, t),
+            Some(Some((Lighting::Own, 0))),
+            "dark at the start"
+        );
+        assert_eq!(
+            run.wait(&s, t),
+            Duration::from_secs(1),
+            "rising: looks every second"
+        );
+        assert_eq!(
+            run.step(&s, 0, 601, 0, t),
+            Some(Some((Lighting::Own, 40))),
+            "half way after a minute"
+        );
+        assert_eq!(run.step(&s, 0, 650, 0, t), Some(Some((Lighting::Own, 80))));
+        assert_eq!(
+            run.wait(&s, t),
+            Duration::from_secs(20),
+            "risen: back to every 20 s"
+        );
+        // a preview of the same period outside its hours, then back to nothing scheduled
+        assert_eq!(
+            run.step(&s, 0, 800, 0, t),
+            Some(None),
+            "the period has ended"
+        );
+        run.preview = Some((0, t + glint_api::PREVIEW));
+        assert_eq!(
+            run.step(&s, 0, 800, 0, t),
+            Some(Some((Lighting::Own, 80))),
+            "shown at full brightness"
+        );
+        assert_eq!(run.wait(&s, t), glint_api::PREVIEW);
+        assert_eq!(
+            run.step(&s, 0, 800, 0, t + glint_api::PREVIEW),
+            Some(None),
+            "ended: back to what showed before"
+        );
+        run.preview = Some((0, t + glint_api::PREVIEW));
+        run.step(&s, 0, 800, 0, t);
+        run.hold(800);
+        assert_eq!(
+            (run.preview, run.held_at),
+            (None, None),
+            "a change by hand ends it; no period to hold"
+        );
+    }
+
+    #[test]
+    fn a_rule_wins_over_the_period_while_it_holds() {
+        use glint_api::{Period, Rule, When};
+        use glint_platform::Activity;
+        let night = Period {
+            name: String::new(),
+            days: [true; 7],
+            start: 0,
+            end: 1440,
+            brightness: 50,
+            fade: 0,
+            fade_minutes: 0,
+            lighting: Lighting::Own,
+        };
+        let rule = |when, lighting, fade| Rule {
+            on: true,
+            when,
+            lighting,
+            brightness: 80,
+            fade,
+        };
+        let s = Schedule {
+            on: true,
+            hold_until_back: false,
+            rule: vec![
+                rule(When::App("Game.exe".into()), Lighting::Off, 0),
+                rule(When::Idle(10), Lighting::Own, 10),
+            ],
+            period: vec![night],
+        };
+        let (mut run, t) = (ScheduleRun::default(), Instant::now());
+        let at = |app: &str, idle| Activity {
+            app: app.into(),
+            idle,
+            locked: false,
+        };
+        let step = |run: &mut ScheduleRun, a: Activity, after: u64| {
+            let now = t + Duration::from_secs(after);
+            run.follow_rules(&s, &a, now);
+            run.step(&s, 0, 600, 0, now)
+        };
+        assert_eq!(
+            step(&mut run, at("Code.exe", 0), 0),
+            Some(Some((Lighting::Own, 50))),
+            "no rule: the period"
+        );
+        assert_eq!(
+            run.wait(&s, t),
+            Duration::from_secs(1),
+            "rules on: looks every second"
+        );
+        assert_eq!(
+            step(&mut run, at("game.exe", 0), 1),
+            Some(Some((Lighting::Off, 80))),
+            "the game in front"
+        );
+        run.hold(600);
+        assert_eq!(
+            (step(&mut run, at("game.exe", 0), 2), run.held_at),
+            (None, Some(600)),
+            "a change by hand holds the rule"
+        );
+        assert_eq!(
+            step(&mut run, at("Code.exe", 0), 3),
+            Some(Some((Lighting::Own, 50))),
+            "the rule ended: hold over, the period back"
+        );
+        // the second rule fades in over 10 s from when it began to hold; the first rule wins over it
+        assert_eq!(
+            step(&mut run, at("Code.exe", 600), 10),
+            Some(Some((Lighting::Own, 0)))
+        );
+        assert_eq!(
+            step(&mut run, at("Code.exe", 605), 15),
+            Some(Some((Lighting::Own, 40)))
+        );
+        assert_eq!(
+            step(&mut run, at("Game.exe", 610), 20),
+            Some(Some((Lighting::Off, 80))),
+            "the top rule wins"
+        );
+        let locked = Activity {
+            locked: true,
+            ..at("Game.exe", 0)
+        };
+        assert_eq!(
+            step(&mut run, locked, 21),
+            Some(Some((Lighting::Own, 50))),
+            "no app is in front while locked"
+        );
+    }
+
+    #[test]
+    fn an_edit_of_the_schedule_ends_no_hold_and_starts_no_new_fade() {
+        use glint_api::{Period, Rule, When};
+        use glint_platform::Activity;
+        let calm = Lighting::Scene("Calm".into());
+        let day = Period {
+            name: "Day".into(),
+            days: [true; 7],
+            start: 0,
+            end: 1440,
+            brightness: 50,
+            fade: 0,
+            fade_minutes: 0,
+            lighting: calm.clone(),
+        };
+        let idle = Rule {
+            on: true,
+            when: When::Idle(10),
+            lighting: calm,
+            brightness: 80,
+            fade: 10,
+        };
+        let s = Schedule {
+            on: true,
+            hold_until_back: false,
+            period: vec![day],
+            rule: vec![idle],
+        };
+        // the scene both name is renamed, as the window sends it
+        let mut renamed = s.clone();
+        renamed.period[0].lighting = Lighting::Scene("Quiet".into());
+        renamed.rule[0].lighting = Lighting::Scene("Quiet".into());
+        let t = Instant::now();
+
+        let mut held = ScheduleRun::default();
+        held.step(&s, 0, 600, 0, t);
+        held.hold(600);
+        held.edited(&s, &renamed, 0, 600);
+        assert_eq!(
+            (held.step(&renamed, 0, 600, 0, t), held.held_at),
+            (None, Some(600)),
+            "the hold stays"
+        );
+
+        let mut fading = ScheduleRun::default();
+        let away = Activity {
+            idle: 600,
+            ..Activity::default()
+        };
+        fading.follow_rules(&s, &away, t);
+        fading.step(&s, 0, 600, 0, t + Duration::from_secs(5));
+        fading.edited(&s, &renamed, 0, 600);
+        fading.follow_rules(&renamed, &away, t + Duration::from_secs(5));
+        assert_eq!(
+            fading.step(&renamed, 0, 600, 0, t + Duration::from_secs(5)),
+            Some(Some((Lighting::Scene("Quiet".into()), 40))),
+            "the fade goes on from where it was"
+        );
+    }
+
+    #[test]
+    fn a_period_shows_its_scene_by_name() {
+        let layer = Layer::whole(glint_api::Kind::Fire.defaults());
+        let scenes = Scenes {
+            scene: vec![Scene {
+                name: "Evening".into(),
+                layer: vec![layer],
+                ..Default::default()
+            }],
+        };
+        assert_eq!(
+            shown(&Lighting::Scene("Evening".into()), &scenes),
+            Shown::Layers(vec![layer], String::new())
+        );
+        assert_eq!(
+            shown(&Lighting::Scene("Gone".into()), &scenes),
+            Shown::Own,
+            "a deleted scene shows the own lighting"
+        );
+    }
+
+    #[test]
+    fn a_ui_that_connects_later_gets_the_hello_and_the_current_state() {
+        let mut o = Outbox::new(Vec::new());
+        o.send(Event::Status("Ready".into()));
+        o.send(Event::Identifying {
+            target: [1, 0, 8],
+            on: true,
+        });
+        o.send(Event::Identifying {
+            target: [2, 0, 9],
+            on: true,
+        });
+        o.send(Event::Identifying {
+            target: [1, 0, 8],
+            on: false,
+        });
+        assert!(o.pipe.is_empty());
+        o.connect();
+        o.send(Event::Brightness(40));
+        let got = glint_api::read::<Event>(&o.pipe[..])
+            .collect::<std::io::Result<Vec<_>>>()
+            .unwrap();
+        assert_eq!(
+            got,
+            [
+                Event::Hello {
+                    api: API_VERSION,
+                    build: glint_api::build_id()
+                },
+                Event::Status("Ready".into()),
+                Event::Identifying {
+                    target: [2, 0, 9],
+                    on: true
+                },
+                Event::Brightness(40),
+            ]
+        );
+    }
+
+    #[test]
+    fn the_tray_menu_follows_the_state_and_its_items_become_commands() {
+        let label = |i: &TrayItem| match i {
+            TrayItem::Action { label, .. } | TrayItem::Menu(label, _) => label.clone(),
+            TrayItem::Separator => String::new(),
+        };
+        let evening = Scene {
+            name: "Evening".into(),
+            layer: vec![],
+            ..Default::default()
+        };
+        let mut o = Outbox::new(Vec::new());
+        o.send(Event::Scenes(vec![evening.clone()]));
+        o.send(Event::Brightness(50));
+        let menu = tray_menu(&o);
+        assert_eq!(
+            menu.iter().map(label).collect::<Vec<_>>(),
+            ["Scenes", "Effects", "Brightness", "Lights off"],
+            "no Back to schedule while nothing holds it"
+        );
+        let TrayItem::Menu(_, ref levels) = menu[2] else {
+            panic!()
+        };
+        assert!(
+            matches!(levels[2], TrayItem::Action { checked: true, id, .. } if id == BRIGHTNESS + 50)
+        );
+
+        o.send(Event::Scene(Some("Evening".into())));
+        o.send(Event::ScheduleState {
+            period: Some(0),
+            held_at: Some(600),
+            rule: None,
+        });
+        let menu = tray_menu(&o);
+        let TrayItem::Menu(_, ref scenes) = menu[0] else {
+            panic!()
+        };
+        assert!(
+            matches!(
+                scenes[0],
+                TrayItem::Action {
+                    checked: true,
+                    id: 0,
+                    ..
+                }
+            ) && scenes.len() == 3,
+            "running scene ticked, then Stop"
+        );
+        assert_eq!(label(&menu[4]), "Back to schedule");
+
+        assert_eq!(
+            tray_commands(0, &[evening.clone()]),
+            [Command::Scene(Some(evening))]
+        );
+        assert_eq!(
+            tray_commands(BRIGHTNESS + 25, &[]),
+            [Command::Brightness(25)]
+        );
+        let screen = Kind::ALL.iter().position(|&k| k == Kind::Screen).unwrap() as u32;
+        assert_eq!(
+            tray_commands(EFFECT + screen, &[]),
+            [Command::Effect(Some(Kind::Screen.defaults()))]
+        );
+        assert_eq!(tray_commands(STOP_EFFECT, &[]), [Command::Effect(None)]);
+        assert_eq!(tray_commands(LIGHTS_OFF, &[]), [Command::AllOff]);
+        assert!(
+            tray_commands(7, &[]).is_empty(),
+            "a scene gone since the menu opened does nothing"
+        );
+    }
+
+    #[test]
+    fn hotkeys_toggle_the_lights_step_the_brightness_and_cycle_the_scenes() {
+        let scene = |n: &str| Scene {
+            name: n.into(),
+            layer: vec![],
+            ..Default::default()
+        };
+        let mut o = Outbox::new(Vec::new());
+        o.send(Event::Brightness(60));
+        assert_eq!(hotkey_commands(0, &o), [Command::Brightness(0)]);
+        o.send(Event::Brightness(0));
+        assert_eq!(
+            hotkey_commands(0, &o),
+            [Command::Brightness(60)],
+            "back to where it was"
+        );
+        assert_eq!(hotkey_commands(2, &o), [Command::Brightness(10)]);
+        o.send(Event::Brightness(95));
+        assert_eq!(
+            (hotkey_commands(2, &o), hotkey_commands(3, &o)),
+            (
+                vec![Command::Brightness(100)],
+                vec![Command::Brightness(85)]
+            )
+        );
+        assert!(
+            hotkey_commands(1, &o).is_empty(),
+            "no scenes, nothing to run"
+        );
+        o.send(Event::Scenes(vec![scene("A"), scene("B")]));
+        assert_eq!(
+            hotkey_commands(1, &o),
+            [Command::Scene(Some(scene("A")))],
+            "none running: the first"
+        );
+        o.send(Event::Scene(Some("B".into())));
+        assert_eq!(
+            hotkey_commands(1, &o),
+            [Command::Scene(Some(scene("A")))],
+            "after the last comes the first"
+        );
+        assert_eq!(hotkey_commands(4, &o), [Command::BackToSchedule]);
+        assert!(hotkey_commands(9, &o).is_empty());
+    }
+
+    #[test]
+    fn glintctl_lines_name_scenes_and_effects_and_reuse_the_hotkeys() {
+        let scene = |n: &str| Scene {
+            name: n.into(),
+            layer: vec![],
+            ..Default::default()
+        };
+        let mut o = Outbox::new(Vec::new());
+        o.send(Event::Scenes(vec![scene("Evening glow")]));
+        o.send(Event::Brightness(60));
+        assert_eq!(
+            control_commands("scene  evening GLOW ", &o),
+            [Command::Scene(Some(scene("Evening glow")))]
+        );
+        assert_eq!(control_commands("scene", &o), [Command::Scene(None)]);
+        assert!(
+            control_commands("scene Morning", &o).is_empty(),
+            "no such scene"
+        );
+        assert_eq!(
+            control_commands("effect rainbow wave", &o),
+            [Command::Effect(Some(Kind::RainbowWave.defaults()))]
+        );
+        assert_eq!(control_commands("effect", &o), [Command::Effect(None)]);
+        assert_eq!(
+            control_commands("brightness 140", &o),
+            [Command::Brightness(100)]
+        );
+        assert!(control_commands("brightness half", &o).is_empty());
+        assert_eq!(control_commands("dimmer", &o), [Command::Brightness(50)]);
+        assert_eq!(control_commands("schedule", &o), [Command::BackToSchedule]);
+        assert!(control_commands("format c:", &o).is_empty());
+    }
+}

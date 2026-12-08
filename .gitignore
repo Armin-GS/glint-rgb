@@ -1,0 +1,51 @@
+# Build output
+target/
+
+# Release package (tools/package.ps1)
+dist/
+
+# Raw USB / SMBus captures (may hold serial numbers); sanitized payloads go to fixtures/
+captures/
+*.pcap
+*.pcapng
+
+# Measurement logs and soak outputs (data/reports/*.csv stays tracked)
+commit-log_*.csv
+logs/
+soak-out/
+
+# Secrets and local config
+.env
+*.pfx
+*.key
+
+# Editors and OS
+.vs/
+.vscode/
+*.swp
+Thumbs.db
+desktop.ini
+
+# Project-local toolchain (Rust, assembler)
+.toolchain/
+
+# Raw upstream device data downloads (the vendored result lives in data/devices/)
+data/.cache/
+
+# Local working notes and tools (never published)
+CLAUDE.md
+STATE.md
+work/
+docs/archive/
+docs/decisions.md
+docs/design.md
+docs/devices.md
+docs/features.md
+docs/open-questions.md
+docs/provenance.md
+docs/reports/
+docs/roadmap.md
+docs/research/
+docs/templates/
+data/SOURCES.md
+tools/devdb-import/

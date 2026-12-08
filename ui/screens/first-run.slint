@@ -1,0 +1,234 @@
+// First run: risk notice, other lighting apps, the device scan (only when asked) and what the
+// lights show first. Covers the whole window until it is finished.
+import { Button, CheckBox } from "std-widgets.slint";
+import { Theme } from "../theme/steel.slint";
+import { Card, Playing } from "../components/basics.slint";
+
+// A round mark: a tick when `ok`, an empty ring when not.
+component Mark inherits Rectangle {
+    in property <bool> ok;
+    width: 20px;
+    height: 20px;
+    border-radius: 10px;
+    background: root.ok ? Theme.verified : transparent;
+    border-width: root.ok ? 0px : 2px;
+    border-color: Theme.line;
+    accessible-role: text;
+    accessible-label: root.ok ? "Yes" : "No";
+    if root.ok: Path {
+        width: 12px;
+        height: 10px;
+        commands: "M 1 5 L 4.5 8.5 L 11 1.5";
+        stroke: Theme.window;
+        stroke-width: 2px;
+        viewbox-width: 12;
+        viewbox-height: 10;
+    }
+}
+
+// One line of a list with a mark on the left.
+component Check inherits HorizontalLayout {
+    in property <bool> ok;
+    in property <bool> busy;
+    in property <string> text;
+    spacing: 12px;
+    height: 28px;
+    Rectangle {
+        width: 20px;
+        if !root.busy: Mark { ok: root.ok; }
+        if root.busy: Playing { on: true; }
+    }
+    Text { text: root.text; color: Theme.text-high; font-size: 14px; vertical-alignment: center; }
+}
+
+// A choice of what the lights show first.
+component Start inherits Rectangle {
+    in property <string> text;
+    in property <brush> look;
+    in property <bool> active;
+    callback clicked;
+    width: 120px;
+    height: 104px;
+    border-radius: Theme.card-radius;
+    background: root.active ? Theme.hover : touch.has-hover ? Theme.raised : transparent;
+    border-width: 1px;
+    border-color: root.active ? Theme.accent-text : Theme.line;
+    accessible-role: button;
+    accessible-label: root.text;
+    touch := TouchArea { clicked => { root.clicked(); } }
+    VerticalLayout {
+        padding: 12px;
+        spacing: 10px;
+        Rectangle { height: 44px; border-radius: Theme.radius; background: root.look; border-width: 1px; border-color: Theme.line; }
+        Text { text: root.text; color: Theme.text-high; font-size: 13px; horizontal-alignment: center; }
+    }
+}
+
+export component FirstRun inherits Rectangle {
+    // USB lighting devices found
+    in property <int> usb-count;
+    // the lighting app that is running and would fight over the lights, if any
+    in property <string> conflict;
+    // the daemon was started and has reported what it found
+    in property <bool> scanned;
+    // why the background program could not start, if it could not
+    in property <string> problem;
+    in-out property <int> step: 0;
+    property <bool> understood;
+    property <bool> scanning;
+    // 0 rainbow wave, 1 colour cycle, 2 one colour, 3 lights off
+    property <int> choice: 0;
+    callback quit;
+    callback check-again;
+    callback scan;
+    callback finish(int);
+    changed scanned => { root.scanning = false; }
+
+    background: Theme.window;
+    // a click anywhere else in the window does nothing while this is shown
+    TouchArea { }
+
+    VerticalLayout {
+        alignment: center;
+        HorizontalLayout {
+            alignment: center;
+            Card {
+                width: 600px;
+                VerticalLayout {
+                    padding: 32px;
+                    spacing: 22px;
+                    // where the user is, as four bars
+                    HorizontalLayout {
+                        spacing: 6px;
+                        for name[i] in ["Before you start", "Other lighting apps", "Find devices", "First lighting"]: VerticalLayout {
+                            width: (600px - 64px - 18px) / 4;
+                            spacing: 6px;
+                            Rectangle { height: 4px; border-radius: 2px; background: i <= root.step ? Theme.accent-text : Theme.raised; }
+                            Text { text: name; color: i == root.step ? Theme.text-high : Theme.text-low; font-size: 11px; }
+                        }
+                    }
+
+                    if root.step == 0: VerticalLayout {
+                        spacing: 14px;
+                        Text { text: "Before you start"; color: Theme.text-high; font-size: 22px; font-weight: 600; }
+                        Text {
+                            text: "Glint RGB talks directly to the lighting controllers in your PC. It only sends lighting commands that are known to be safe, keeps effects out of device memory, and never touches fans, pumps, voltages or firmware.";
+                            color: Theme.text-mid;
+                            font-size: 14px;
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: "Controlling lighting outside the maker's own app still carries a small risk. Glint RGB is free software, offered as is, without any warranty.";
+                            color: Theme.text-mid;
+                            font-size: 14px;
+                            wrap: word-wrap;
+                        }
+                        CheckBox { text: "I understand"; checked <=> root.understood; }
+                    }
+
+                    if root.step == 1: VerticalLayout {
+                        spacing: 14px;
+                        Text { text: "Other lighting apps"; color: Theme.text-high; font-size: 22px; font-weight: 600; }
+                        Text {
+                            text: "Two lighting apps sending to the same device make it flicker or freeze. Glint RGB only starts when no other lighting app is running.";
+                            color: Theme.text-mid;
+                            font-size: 14px;
+                            wrap: word-wrap;
+                        }
+                        Check { ok: root.conflict == ""; text: root.conflict == "" ? "No other lighting app is running" : root.conflict + " is running"; }
+                        if root.conflict != "": Text {
+                            text: "Quit " + root.conflict + " (also from its tray icon), then check again.";
+                            color: Theme.attention;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    if root.step == 2: VerticalLayout {
+                        spacing: 14px;
+                        Text { text: "Find devices"; color: Theme.text-high; font-size: 22px; font-weight: 600; }
+                        Text {
+                            text: "Glint RGB looks for the lighting controllers it supports and reads what they are. The scan changes nothing on them.";
+                            color: Theme.text-mid;
+                            font-size: 14px;
+                            wrap: word-wrap;
+                        }
+                        if root.scanning || root.scanned: VerticalLayout {
+                            spacing: 6px;
+                            Check { busy: !root.scanned; ok: root.usb-count > 0; text: root.usb-count == 1 ? "1 lighting output on USB" : root.usb-count + " lighting outputs on USB"; }
+                        }
+                        if root.problem != "": Text { text: root.problem; color: Theme.attention; font-size: 13px; wrap: word-wrap; }
+                        if root.scanned && root.usb-count == 0: Text {
+                            text: "No supported device answered. You can still look around; devices are found again each time Glint RGB starts.";
+                            color: Theme.text-mid;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    if root.step == 3: VerticalLayout {
+                        spacing: 14px;
+                        Text { text: "First lighting"; color: Theme.text-high; font-size: 22px; font-weight: 600; }
+                        Text {
+                            text: "Pick what the lights show now. You can change it any time on the Effects page.";
+                            color: Theme.text-mid;
+                            font-size: 14px;
+                            wrap: word-wrap;
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            alignment: start;
+                            Start {
+                                text: "Rainbow wave";
+                                look: @linear-gradient(90deg, #ff3b3b 0%, #ffd23b 20%, #3bff6a 40%, #3bd8ff 60%, #6a3bff 80%, #ff3bd2 100%);
+                                active: root.choice == 0;
+                                clicked => { root.choice = 0; }
+                            }
+                            Start {
+                                text: "Colour cycle";
+                                look: @linear-gradient(90deg, #3bd8ff 0%, #6a3bff 100%);
+                                active: root.choice == 1;
+                                clicked => { root.choice = 1; }
+                            }
+                            Start { text: "Soft white"; look: #ffe8c8; active: root.choice == 2; clicked => { root.choice = 2; } }
+                            Start { text: "Lights off"; look: #000000; active: root.choice == 3; clicked => { root.choice = 3; } }
+                        }
+                        if root.usb-count > 0: Text {
+                            text: "Next, turn your devices on on the Devices page and say what is plugged into each ARGB header, so effects reach every LED.";
+                            color: Theme.text-mid;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 10px;
+                        if root.step == 0: Button { text: "Quit"; clicked => { root.quit(); } }
+                        if root.step > 0: Button { text: "Back"; enabled: !root.scanning; clicked => { root.step -= 1; } }
+                        Rectangle { }
+                        if root.step == 1: Button { text: "Check again"; clicked => { root.check-again(); } }
+                        if root.step == 2 && !root.scanned: Button {
+                            text: "Scan";
+                            primary: true;
+                            enabled: !root.scanning;
+                            clicked => {
+                                root.scanning = true;
+                                root.scan();
+                            }
+                        }
+                        if root.step < 3 && (root.step != 2 || root.scanned): Button {
+                            text: "Continue";
+                            primary: true;
+                            enabled: (root.step != 0 || root.understood) && (root.step != 1 || root.conflict == "");
+                            clicked => {
+                                root.step += 1;
+                                if root.step == 1 { root.check-again(); }
+                            }
+                        }
+                        if root.step == 3: Button { text: "Finish"; primary: true; clicked => { root.finish(root.choice); } }
+                    }
+                }
+            }
+        }
+    }
+}

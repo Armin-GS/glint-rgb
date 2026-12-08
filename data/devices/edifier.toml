@@ -1,0 +1,11 @@
+[[device]]
+name = "Edifier Halo Pixelbar"
+kind = "speaker"
+bus = "usb"
+family = "Edifier Halo Pixelbar"
+vid = "2D99"
+pid = "A106"
+tier = "read-only"
+save = "automatic"
+direct = "n/a"
+effects = "yes"
