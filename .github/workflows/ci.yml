@@ -32,7 +32,7 @@ jobs:
 
       - name: llvm-mingw (cache)
         id: llvm
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/${{ env.LLVM_MINGW }}
           key: ${{ env.LLVM_MINGW }}
