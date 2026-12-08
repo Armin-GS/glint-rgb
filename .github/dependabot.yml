@@ -1,3 +1,6 @@
+# Dependency updates as pull requests, each checked by CI (build, tests, page renders, Clippy and
+# the dependency policy) before it is merged. Minor and patch updates come as one pull request per
+# ecosystem; an update that changes an API comes on its own.
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -11,3 +14,6 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
