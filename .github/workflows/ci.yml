@@ -28,11 +28,11 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: llvm-mingw (cache)
         id: llvm
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ${{ runner.temp }}/${{ env.LLVM_MINGW }}
           key: ${{ env.LLVM_MINGW }}
@@ -76,7 +76,7 @@ jobs:
         run: cargo run -p glint-ui --example screens
 
       - name: Upload page renders
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: screens
           path: target/screens/*.png
@@ -97,7 +97,7 @@ jobs:
     # a new advisory should be seen, not block unrelated work
     continue-on-error: ${{ matrix.checks == 'advisories' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check ${{ matrix.checks }}
