@@ -1,0 +1,12 @@
+[package]
+name = "glintctl"
+description = "Command line for scripts and stream decks: switch scenes, effects and brightness in a running Glint RGB"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glint-api = { path = "../../crates/interface/glint-api" }
+glint-config = { path = "../../crates/control/glint-config" }
+glint-platform = { path = "../../crates/foundation/glint-platform" }

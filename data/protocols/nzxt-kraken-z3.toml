@@ -1,0 +1,24 @@
+# NZXT Kraken Z3 (lighting only): one addressable header of up to 40 LEDs, set up by the user.
+# Output reports of 64 bytes, report ID 22. Each frame: 22 10 01 00 with LEDs 1 to 20 and 22 11
+# 01 00 with LEDs 21 to 40, green, red, blue, then the submit 22 A0 01 00 01 00 00 28 00 00 80 00
+# 32 00 00 01. Volatile. Pump speed (72 01), fan speed (72 02) and the status read (74 01) are
+# never sent; the cooler keeps running its pump and fans by itself.
+report = "output"
+length = 64
+per_packet = 40
+values = []
+channels = 1
+source = 4
+risk = "This cooler also runs a pump and fans. Glint RGB sends only its lighting commands and never changes pump or fan speed."
+start = []
+before = []
+frame = "22 10 01 00 {grb 0 20}"
+then = ["22 11 01 00 {grb 20 40}", "22 A0 01 00 01 00 00 28 00 00 80 00 32 00 00 01"]
+
+[[device]]
+name = "NZXT Kraken Z3"
+kind = "cooler"
+vid = "1E71"
+pid = "3008"
+leds = 40
+values = []

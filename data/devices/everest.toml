@@ -1,0 +1,11 @@
+[[device]]
+name = "Everest GT-100 RGB"
+kind = "accessory"
+bus = "usb"
+family = "Genesis Xenon 200"
+vid = "258A"
+pid = "0029"
+tier = "read-only"
+save = "yes"
+direct = "n/a"
+effects = "yes"

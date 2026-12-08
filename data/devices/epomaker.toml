@@ -1,0 +1,23 @@
+[[device]]
+name = "Epomaker TH80 Pro (USB Cable)"
+kind = "keyboard"
+bus = "usb"
+family = "Epomaker TH80 Pro"
+vid = "3151"
+pid = "4010"
+tier = "read-only"
+save = "automatic"
+direct = "n/a"
+effects = "yes"
+
+[[device]]
+name = "Epomaker TH80 Pro (USB Dongle)"
+kind = "keyboard"
+bus = "usb"
+family = "Epomaker TH80 Pro"
+vid = "3151"
+pid = "4011"
+tier = "read-only"
+save = "automatic"
+direct = "n/a"
+effects = "yes"

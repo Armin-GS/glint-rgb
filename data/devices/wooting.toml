@@ -1,0 +1,35 @@
+[[device]]
+name = "Wooting 60 HE"
+kind = "keyboard"
+bus = "usb"
+family = "Wooting 60 HE"
+vid = "31E3"
+pid = "1310"
+tier = "read-only"
+
+[[device]]
+name = "Wooting 60 HE"
+kind = "keyboard"
+bus = "usb"
+family = "Wooting 60 HE"
+vid = "31E3"
+pid = "1312"
+tier = "read-only"
+
+[[device]]
+name = "Wooting One Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Wooting One Keyboard"
+vid = "03EB"
+pid = "FF01"
+tier = "read-only"
+
+[[device]]
+name = "Wooting Two HE"
+kind = "keyboard"
+bus = "usb"
+family = "Wooting Two HE"
+vid = "31E3"
+pid = "1230"
+tier = "read-only"

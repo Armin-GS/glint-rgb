@@ -1,0 +1,38 @@
+[[device]]
+name = "SinoWealth Generic Mouse (0027)"
+kind = "mouse"
+bus = "usb"
+family = "SinoWealth mouse"
+vid = "258A"
+pid = "0027"
+tier = "read-only"
+
+[[device]]
+name = "SinoWealth Generic Mouse (1007)"
+kind = "mouse"
+bus = "usb"
+family = "SinoWealth mouse"
+vid = "258A"
+pid = "1007"
+tier = "read-only"
+
+[[device]]
+name = "Sinowealth Generic Mouse (0051)"
+kind = "mouse"
+bus = "usb"
+family = "Sinowealth mouse"
+vid = "258A"
+pid = "0051"
+tier = "read-only"
+
+[[device]]
+name = "Sinowealth Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Sinowealth Keyboard"
+vid = "258A"
+pid = "010C"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"

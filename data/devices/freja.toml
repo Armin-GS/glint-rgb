@@ -1,0 +1,8 @@
+[[device]]
+name = "Freja 65 Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Freja 65 Keyboard"
+vid = "5453"
+pid = "0067"
+tier = "read-only"

@@ -1,0 +1,3613 @@
+# Gigabyte RGB Fusion 2 USB boards: the lighting zones of each board, matched on the board name
+# the firmware gives and the controller's device number. `led` is the zone index; an `argb` zone
+# is an addressable header, any other zone shows one colour. A board not listed takes the first
+# entries: IT8297 and IT5702, the same with device number 1, IT8950, IT5711, and the IT5711 with
+# device number 1.
+
+[[layout]]
+id = 0
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "LED 1" },
+  { led = 1, argb = false, name = "LED 2" },
+  { led = 2, argb = false, name = "LED 3" },
+  { led = 3, argb = false, name = "LED 4" },
+  { led = 4, argb = false, name = "LED 5" },
+  { led = 7, argb = false, name = "LED 8" },
+]
+
+[[layout]]
+id = 1
+zones = [
+  { led = 0, argb = false, name = "LED 1" },
+  { led = 1, argb = false, name = "LED 2" },
+  { led = 2, argb = false, name = "LED 3" },
+  { led = 3, argb = false, name = "LED 4" },
+  { led = 4, argb = false, name = "LED 5" },
+  { led = 5, argb = false, name = "LED 6" },
+  { led = 6, argb = false, name = "LED 7" },
+  { led = 7, argb = false, name = "LED 8" },
+]
+
+[[layout]]
+id = 2
+zones = [
+  { led = 2, argb = true, name = "ARGB_V2_1" },
+  { led = 3, argb = true, name = "ARGB_V2_2" },
+]
+
+[[layout]]
+id = 3
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 8, argb = true, name = "ARGB_V2_4" },
+  { led = 0, argb = false, name = "LED 1" },
+  { led = 1, argb = false, name = "LED 2" },
+  { led = 2, argb = false, name = "LED 3" },
+  { led = 3, argb = false, name = "LED 4" },
+  { led = 4, argb = false, name = "LED 5" },
+  { led = 8, argb = false, name = "LED 9" },
+  { led = 9, argb = false, name = "LED 10" },
+  { led = 10, argb = false, name = "LED 11" },
+]
+
+[[layout]]
+id = 4
+zones = [
+  { led = 0, argb = false, name = "LED 1" },
+  { led = 1, argb = false, name = "LED 2" },
+  { led = 2, argb = false, name = "LED 3" },
+  { led = 3, argb = false, name = "LED 4" },
+  { led = 4, argb = false, name = "LED 5" },
+  { led = 8, argb = false, name = "LED 9" },
+  { led = 9, argb = false, name = "LED 10" },
+  { led = 10, argb = false, name = "LED 11" },
+]
+
+[[layout]]
+id = 5
+zones = [
+  { led = 0, argb = true, name = "D_LED" },
+]
+
+[[layout]]
+id = 6
+zones = [
+  { led = 5, argb = true, name = "D_LED1/D_LED2" },
+  { led = 1, argb = false, name = "LED_CPU" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 7
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 8
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 9
+zones = [
+  { led = 2, argb = false, name = "Aorus Logo" },
+  { led = 3, argb = false, name = "Chipset Accent" },
+  { led = 7, argb = false, name = "Board Accent (Right Side)" },
+]
+
+[[layout]]
+id = 10
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2 + Aux" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 11
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover" },
+  { led = 1, argb = false, name = "LED_CPU" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+  { led = 4, argb = false, name = "LED_C1/LED_C2" },
+]
+
+[[layout]]
+id = 12
+zones = [
+  { led = 5, argb = true, name = "D_LED1/D_LED2" },
+  { led = 6, argb = true, name = "I/O Cover" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+  { led = 4, argb = false, name = "LED_C1/LED_C2" },
+]
+
+[[layout]]
+id = 13
+zones = [
+  { led = 5, argb = true, name = "D_LED1/D_LED2" },
+  { led = 6, argb = true, name = "I/O Cover" },
+  { led = 2, argb = false, name = "PCI-E Accent" },
+  { led = 3, argb = false, name = "Chipset Accent" },
+  { led = 4, argb = false, name = "LED_C1/LED_C2" },
+]
+
+[[layout]]
+id = 14
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 2, argb = false, name = "LED_CPU" },
+  { led = 4, argb = false, name = "LED_C1/LED_C2" },
+]
+
+[[layout]]
+id = 15
+zones = [
+  { led = 5, argb = true, name = "D_LED" },
+  { led = 0, argb = false, name = "Board Accent (Right Side, Top)" },
+  { led = 1, argb = false, name = "Board Accent (Right Side, Top Middle)" },
+  { led = 2, argb = false, name = "Board Accent (Right Side, Bottom Middle)" },
+  { led = 3, argb = false, name = "Board Accent (Right Side, Bottom)" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 16
+zones = [
+  { led = 5, argb = true, name = "D_LED1/D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover" },
+  { led = 1, argb = false, name = "RAM Accent" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+  { led = 4, argb = false, name = "LED_C1/LED_C2" },
+]
+
+[[layout]]
+id = 17
+zones = [
+  { led = 5, argb = true, name = "D_LED1/D_LED2" },
+  { led = 6, argb = true, name = "I/O Cover" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+  { led = 4, argb = false, name = "LED_C1/LED_C2" },
+]
+
+[[layout]]
+id = 18
+zones = [
+  { led = 5, argb = true, name = "D_LED1/D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover" },
+  { led = 1, argb = false, name = "XMP Logo" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 3, argb = false, name = "AMP UP Logo" },
+  { led = 4, argb = false, name = "LED_C1/LED_C2" },
+]
+
+[[layout]]
+id = 19
+zones = [
+  { led = 5, argb = true, name = "D_LED1/D_LED2" },
+  { led = 1, argb = false, name = "XMP Logo" },
+  { led = 2, argb = false, name = "XTREME Logo" },
+  { led = 3, argb = false, name = "ESS Logo" },
+  { led = 4, argb = false, name = "LED_C1/LED_C2" },
+  { led = 6, argb = false, name = "Chipset Accent" },
+  { led = 7, argb = false, name = "Board Accent (Right Side)" },
+]
+
+[[layout]]
+id = 20
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 2, argb = false, name = "Board Accent (Right Side)" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 21
+zones = [
+  { led = 2, argb = true, name = "ARGB_V2_1" },
+  { led = 3, argb = true, name = "ARGB_V2_2" },
+]
+
+[[layout]]
+id = 22
+zones = [
+  { led = 2, argb = true, name = "ARGB_V2_1" },
+]
+
+[[layout]]
+id = 23
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 24
+zones = [
+  { led = 5, argb = true, name = "D_LED" },
+  { led = 1, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 25
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "Aorus Logo" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 26
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 27
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 2, argb = false, name = "LED_CPU" },
+  { led = 1, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 28
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 29
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 30
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 31
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 1, argb = false, name = "LED_C1" },
+]
+
+[[layout]]
+id = 32
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "LED_CPU" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 33
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "LED_CPU" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 34
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "LED_CPU" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 35
+zones = [
+  { led = 5, argb = true, name = "D_LED" },
+  { led = 0, argb = false, name = "Board Accent (Right Side, Top)" },
+  { led = 1, argb = false, name = "Board Accent (Right Side, Top Middle)" },
+  { led = 2, argb = false, name = "Board Accent (Right Side, Bottom Middle)" },
+  { led = 3, argb = false, name = "Board Accent (Right Side, Bottom)" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 36
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "LED_CPU" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 37
+zones = [
+  { led = 5, argb = true, name = "D_LED" },
+  { led = 1, argb = false, name = "LED_C" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+]
+
+[[layout]]
+id = 38
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "LED_CPU" },
+  { led = 3, argb = false, name = "Chipset Accent" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 39
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1/ARGB_V2_3" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 3, argb = false, name = "Chipset Accent" },
+  { led = 1, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 40
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover (Top)" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "LED_CPU" },
+  { led = 3, argb = false, name = "I/O Cover (Bottom)" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 41
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1/ARGB_V2_3" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 42
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_3" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 43
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover (Top)" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 3, argb = false, name = "I/O Cover (Bottom)" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 44
+zones = [
+  { led = 5, argb = true, name = "D_LED" },
+  { led = 2, argb = false, name = "LED_CPU" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 45
+zones = [
+  { led = 5, argb = true, name = "D_LED" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 46
+zones = [
+  { led = 5, argb = true, name = "D_LED" },
+  { led = 1, argb = false, name = "LED_C" },
+  { led = 3, argb = false, name = "Chipset Accent" },
+]
+
+[[layout]]
+id = 47
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C" },
+  { led = 3, argb = false, name = "Chipset Accent" },
+]
+
+[[layout]]
+id = 48
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "Board Accent (Right Side, Top)" },
+  { led = 3, argb = false, name = "Board Accent (Right Side, Top Middle)" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 49
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "Board Accent (Right Side, Top)" },
+  { led = 3, argb = false, name = "Board Accent (Right Side, Top Middle)" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 50
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1/ARGB_V2_3" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 0, argb = false, name = "I/O Cover (Bottom)" },
+  { led = 1, argb = false, name = "I/O Cover (Bottom Middle)" },
+  { led = 2, argb = false, name = "I/O Cover (Top Middle)" },
+  { led = 3, argb = false, name = "I/O Cover (Top)" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 51
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 52
+zones = [
+  { led = 5, argb = true, name = "D_LED" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+]
+
+[[layout]]
+id = 53
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+]
+
+[[layout]]
+id = 54
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+]
+
+[[layout]]
+id = 55
+zones = [
+  { led = 5, argb = true, name = "D_LED" },
+  { led = 2, argb = false, name = "Board Accent (Right Side)" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 56
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+]
+
+[[layout]]
+id = 57
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "LED_CPU" },
+  { led = 3, argb = false, name = "Board Accent (Right Side)" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 58
+zones = [
+  { led = 0, argb = false, name = "I/O Cover" },
+]
+
+[[layout]]
+id = 59
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_3" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 0, argb = false, name = "I/O Cover" },
+  { led = 3, argb = false, name = "I/O Cover (Bottom)" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 60
+zones = [
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 7, argb = false, name = "LED_CPU" },
+]
+
+[[layout]]
+id = 61
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 62
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 3, argb = false, name = "PCI-E Accent" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 63
+zones = [
+  { led = 5, argb = true, name = "D_LED1" },
+  { led = 6, argb = true, name = "D_LED2" },
+  { led = 0, argb = false, name = "I/O Cover (Top)" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 3, argb = false, name = "I/O Cover (Bottom)" },
+  { led = 4, argb = false, name = "LED_C2" },
+]
+
+[[layout]]
+id = 64
+zones = [
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 3, argb = false, name = "RAM Cover" },
+  { led = 7, argb = false, name = "LED_CPU" },
+]
+
+[[layout]]
+id = 65
+zones = [
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 7, argb = false, name = "LED_CPU" },
+]
+
+[[layout]]
+id = 66
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1/ARGB_V2_3" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 1, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 67
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_3" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 1, argb = false, name = "LED_C1" },
+  { led = 3, argb = false, name = "LED_C3" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 68
+zones = [
+  { led = 2, argb = false, name = "Chipset Accent" },
+]
+
+[[layout]]
+id = 69
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 70
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 71
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 4, argb = false, name = "LED_C" },
+  { led = 9, argb = false, name = "I/O Cover" },
+  { led = 10, argb = false, name = "Chipset Accent" },
+]
+
+[[layout]]
+id = 72
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 73
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 74
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 0, argb = false, name = "PCI-E Accent" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 75
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 4, argb = false, name = "LED_C" },
+  { led = 9, argb = false, name = "I/O Cover" },
+]
+
+[[layout]]
+id = 76
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 4, argb = false, name = "LED_C" },
+  { led = 10, argb = false, name = "RAM Accent" },
+]
+
+[[layout]]
+id = 77
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+]
+
+[[layout]]
+id = 78
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 0, argb = false, name = "PCI-E Accent" },
+  { led = 4, argb = false, name = "LED_C" },
+]
+
+[[layout]]
+id = 79
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 0, argb = false, name = "PCI-E Accent" },
+]
+
+[[layout]]
+id = 80
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 4, argb = false, name = "LED_C" },
+  { led = 10, argb = false, name = "Chipset Accent" },
+]
+
+[[layout]]
+id = 81
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 4, argb = false, name = "LED_C" },
+  { led = 10, argb = false, name = "# Team Up, Fight On Logo" },
+]
+
+[[layout]]
+id = 82
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 8, argb = true, name = "ARGB_V2_4" },
+  { led = 4, argb = false, name = "LED_C" },
+  { led = 9, argb = false, name = "I/O Cover" },
+  { led = 10, argb = false, name = "Chipset Accent" },
+]
+
+[[layout]]
+id = 83
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 4, argb = false, name = "LED_C" },
+  { led = 8, argb = true, name = "WIFI Antenna" },
+  { led = 9, argb = false, name = "I/O Cover" },
+  { led = 10, argb = false, name = "Chipset Accent" },
+]
+
+[[layout]]
+id = 84
+zones = [
+  { led = 5, argb = true, name = "Chipset Accent" },
+  { led = 6, argb = true, name = "RAM Cover" },
+  { led = 7, argb = true, name = "SSD Cover" },
+]
+
+[[layout]]
+id = 85
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 8, argb = true, name = "ARGB_V2_4" },
+  { led = 4, argb = false, name = "LED_C" },
+  { led = 10, argb = false, name = "WIFI Antenna" },
+]
+
+[[layout]]
+id = 86
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 8, argb = true, name = "ARGB_V2_4" },
+  { led = 4, argb = false, name = "LED_C" },
+  { led = 9, argb = false, name = "I/O Cover" },
+  { led = 10, argb = false, name = "WIFI Antenna" },
+]
+
+[[layout]]
+id = 87
+zones = [
+  { led = 5, argb = true, name = "Chipset Accent" },
+  { led = 6, argb = true, name = "SSD Cover" },
+  { led = 7, argb = true, name = "RAM Cover" },
+]
+
+[[layout]]
+id = 88
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 7, argb = true, name = "ARGB_V2_3" },
+  { led = 0, argb = false, name = "Game On LED" },
+  { led = 2, argb = false, name = "Chipset Accent" },
+  { led = 4, argb = false, name = "LED_C" },
+  { led = 9, argb = false, name = "I/O Cover" },
+]
+
+[[layout]]
+id = 89
+zones = [
+  { led = 5, argb = true, name = "ARGB_V2_1" },
+  { led = 6, argb = true, name = "ARGB_V2_2" },
+  { led = 9, argb = false, name = "I/O Cover" },
+]
+
+[[board]]
+name = "GENERIC IT8297/IT5702 LAYOUT"
+device = 1
+layout = 0
+
+[[board]]
+name = "GENERIC IT8297/IT5702 MCU1 LAYOUT"
+device = 1
+layout = 1
+
+[[board]]
+name = "GENERIC IT82950 LAYOUT"
+device = 0
+layout = 2
+
+[[board]]
+name = "GENERIC IT5711 LAYOUT"
+device = 0
+layout = 3
+
+[[board]]
+name = "GENERIC IT5711 MCU1 LAYOUT"
+device = 1
+layout = 4
+
+[[board]]
+name = "GC-USB"
+device = 0
+layout = 5
+
+[[board]]
+name = "B450 GAMING X"
+device = 0
+layout = 6
+
+[[board]]
+name = "B450M DS3H WIFI"
+device = 0
+layout = 6
+
+[[board]]
+name = "TRX40 DESIGNARE"
+device = 0
+layout = 7
+
+[[board]]
+name = "TRX40 AORUS MASTER"
+device = 0
+layout = 7
+
+[[board]]
+name = "TRX40 AORUS PRO WIFI"
+device = 0
+layout = 8
+
+[[board]]
+name = "TRX40 AORUS XTREME"
+device = 1
+layout = 9
+
+[[board]]
+name = "TRX40 AORUS XTREME"
+device = 0
+layout = 10
+
+[[board]]
+name = "X570 AORUS ELITE"
+device = 0
+layout = 11
+
+[[board]]
+name = "X570 AORUS ELITE WIFI"
+device = 0
+layout = 11
+
+[[board]]
+name = "X570 AORUS MASTER"
+device = 0
+layout = 12
+
+[[board]]
+name = "X570 AORUS PRO"
+device = 0
+layout = 11
+
+[[board]]
+name = "X570 AORUS PRO WIFI"
+device = 0
+layout = 11
+
+[[board]]
+name = "X570 AORUS ULTRA"
+device = 0
+layout = 11
+
+[[board]]
+name = "X570 AORUS XTREME"
+device = 0
+layout = 13
+
+[[board]]
+name = "X570 GAMING X"
+device = 0
+layout = 14
+
+[[board]]
+name = "X570 I AORUS PRO WIFI"
+device = 0
+layout = 15
+
+[[board]]
+name = "Z390 AORUS ELITE"
+device = 0
+layout = 16
+
+[[board]]
+name = "Z390 AORUS MASTER"
+device = 0
+layout = 17
+
+[[board]]
+name = "Z390 AORUS MASTER G2 EDITION"
+device = 0
+layout = 17
+
+[[board]]
+name = "Z390 AORUS PRO"
+device = 0
+layout = 16
+
+[[board]]
+name = "Z390 AORUS PRO WIFI"
+device = 0
+layout = 16
+
+[[board]]
+name = "Z390 AORUS ULTRA"
+device = 0
+layout = 18
+
+[[board]]
+name = "Z390 AORUS XTREME"
+device = 0
+layout = 19
+
+[[board]]
+name = "Z390 AORUS XTREME WATERFORCE 5G"
+device = 0
+layout = 19
+
+[[board]]
+name = "Z390 AORUS XTREME WATERFORCE"
+device = 0
+layout = 19
+
+[[board]]
+name = "Z390 I AORUS PRO WIFI"
+device = 0
+layout = 20
+
+[[board]]
+name = "H810M GAMING WIFI6"
+device = 0
+layout = 21
+
+[[board]]
+name = "H810M H"
+device = 0
+layout = 21
+
+[[board]]
+name = "H810M H GEN5"
+device = 0
+layout = 21
+
+[[board]]
+name = "H810M S2H"
+device = 0
+layout = 21
+
+[[board]]
+name = "H810M S2H GEN5"
+device = 0
+layout = 21
+
+[[board]]
+name = "B860M D"
+device = 0
+layout = 21
+
+[[board]]
+name = "B860M D3HP"
+device = 0
+layout = 21
+
+[[board]]
+name = "B860M E"
+device = 0
+layout = 21
+
+[[board]]
+name = "B860M E GEN5"
+device = 0
+layout = 21
+
+[[board]]
+name = "B860M H"
+device = 0
+layout = 21
+
+[[board]]
+name = "B860M K"
+device = 0
+layout = 21
+
+[[board]]
+name = "B860M K GEN5"
+device = 0
+layout = 21
+
+[[board]]
+name = "H810M D2HX SI GEN5"
+device = 0
+layout = 22
+
+[[board]]
+name = "Z890M GAMING X"
+device = 0
+layout = 21
+
+[[board]]
+name = "A520 AORUS ELITE"
+device = 0
+layout = 23
+
+[[board]]
+name = "A520I AC"
+device = 0
+layout = 24
+
+[[board]]
+name = "A520M AORUS ELITE"
+device = 0
+layout = 25
+
+[[board]]
+name = "A520M DS3H"
+device = 0
+layout = 24
+
+[[board]]
+name = "A520M DS3H AC"
+device = 0
+layout = 24
+
+[[board]]
+name = "A520M H"
+device = 0
+layout = 24
+
+[[board]]
+name = "A520M S2H"
+device = 0
+layout = 24
+
+[[board]]
+name = "A620I AX"
+device = 0
+layout = 24
+
+[[board]]
+name = "A620M C"
+device = 0
+layout = 24
+
+[[board]]
+name = "A620M DS3H"
+device = 0
+layout = 24
+
+[[board]]
+name = "A620M DS3H"
+device = 0
+layout = 26
+
+[[board]]
+name = "A620M GAMING X"
+device = 0
+layout = 24
+
+[[board]]
+name = "A620M GAMING X"
+device = 0
+layout = 26
+
+[[board]]
+name = "A620M GAMING X AX"
+device = 0
+layout = 24
+
+[[board]]
+name = "A620M GAMING X AX"
+device = 0
+layout = 26
+
+[[board]]
+name = "A620M H"
+device = 0
+layout = 24
+
+[[board]]
+name = "A620M H"
+device = 0
+layout = 26
+
+[[board]]
+name = "A620M S2H"
+device = 0
+layout = 24
+
+[[board]]
+name = "A620M S2H"
+device = 0
+layout = 26
+
+[[board]]
+name = "B450M DS3H V3"
+device = 0
+layout = 27
+
+[[board]]
+name = "B450M DS3H WIFI"
+device = 0
+layout = 27
+
+[[board]]
+name = "B460 AORUS PRO AC"
+device = 0
+layout = 28
+
+[[board]]
+name = "B460M AORUS ELITE"
+device = 0
+layout = 29
+
+[[board]]
+name = "B460M AORUS PRO"
+device = 0
+layout = 29
+
+[[board]]
+name = "B460M DS3H AC"
+device = 0
+layout = 30
+
+[[board]]
+name = "B460M DS3H V2"
+device = 0
+layout = 31
+
+[[board]]
+name = "B550 AORUS ELITE"
+device = 0
+layout = 32
+
+[[board]]
+name = "B550 AORUS ELITE AX"
+device = 0
+layout = 32
+
+[[board]]
+name = "B550 AORUS ELITE AX V2"
+device = 0
+layout = 32
+
+[[board]]
+name = "B550 AORUS ELITE AX V3"
+device = 0
+layout = 32
+
+[[board]]
+name = "B550 AORUS ELITE V2"
+device = 0
+layout = 32
+
+[[board]]
+name = "B550 AORUS MASTER"
+device = 0
+layout = 33
+
+[[board]]
+name = "B550 AORUS PRO"
+device = 0
+layout = 32
+
+[[board]]
+name = "B550 AORUS PRO AC"
+device = 0
+layout = 32
+
+[[board]]
+name = "B550 AORUS PRO AX"
+device = 0
+layout = 32
+
+[[board]]
+name = "B550 AORUS PRO V2"
+device = 0
+layout = 32
+
+[[board]]
+name = "B550 EAGLE"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550 EAGLE WIFI6"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550 GAMING X"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550 GAMING X V2"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550 VISION D"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550 VISION D-P"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550 UD AC"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550 UD AC-Y1"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550I AORUS PRO AX"
+device = 0
+layout = 35
+
+[[board]]
+name = "B550M AORUS ELITE"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550M AORUS ELITE AX"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550M AORUS PRO"
+device = 0
+layout = 36
+
+[[board]]
+name = "B550M AORUS PRO AX"
+device = 0
+layout = 36
+
+[[board]]
+name = "B550M AORUS PRO-P"
+device = 0
+layout = 36
+
+[[board]]
+name = "B550M DS3H"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550M DS3H AC"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550M DS3H AC R2"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550M DS3H R2"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550M GAMING"
+device = 0
+layout = 24
+
+[[board]]
+name = "B550M GAMING X WIFI6"
+device = 0
+layout = 34
+
+[[board]]
+name = "B550M H"
+device = 0
+layout = 24
+
+[[board]]
+name = "B550M S2H"
+device = 0
+layout = 24
+
+[[board]]
+name = "B560 AORUS PRO AX"
+device = 0
+layout = 36
+
+[[board]]
+name = "B560 DS3H AC"
+device = 0
+layout = 31
+
+[[board]]
+name = "B560 HD3"
+device = 0
+layout = 37
+
+[[board]]
+name = "B560I AORUS PRO AX"
+device = 0
+layout = 35
+
+[[board]]
+name = "B560M AORUS ELITE"
+device = 0
+layout = 29
+
+[[board]]
+name = "B560M AORUS PRO"
+device = 0
+layout = 29
+
+[[board]]
+name = "B560M AORUS PRO AX"
+device = 0
+layout = 29
+
+[[board]]
+name = "B560M D2V"
+device = 0
+layout = 37
+
+[[board]]
+name = "B560M D3H"
+device = 0
+layout = 37
+
+[[board]]
+name = "B560M DS3H"
+device = 0
+layout = 37
+
+[[board]]
+name = "B560M DS3H AC"
+device = 0
+layout = 37
+
+[[board]]
+name = "B560M DS3H PLUS"
+device = 0
+layout = 37
+
+[[board]]
+name = "B560M GAMING HD"
+device = 0
+layout = 37
+
+[[board]]
+name = "B560M H"
+device = 0
+layout = 37
+
+[[board]]
+name = "B560M POWER"
+device = 0
+layout = 37
+
+[[board]]
+name = "B650 AERO G"
+device = 0
+layout = 34
+
+[[board]]
+name = "B650 AORUS ELITE"
+device = 0
+layout = 38
+
+[[board]]
+name = "B650 AORUS ELITE AX"
+device = 0
+layout = 38
+
+[[board]]
+name = "B650 AORUS ELITE AX ICE"
+device = 0
+layout = 39
+
+[[board]]
+name = "B650 AORUS ELITE AX V2"
+device = 0
+layout = 39
+
+[[board]]
+name = "B650 AORUS ELITE V2"
+device = 0
+layout = 39
+
+[[board]]
+name = "B650E AORUS ELITE X AX ICE"
+device = 0
+layout = 39
+
+[[board]]
+name = "B650 AORUS PRO AX"
+device = 0
+layout = 40
+
+[[board]]
+name = "B650 EAGLE"
+device = 0
+layout = 41
+
+[[board]]
+name = "B650 EAGLE AX"
+device = 0
+layout = 41
+
+[[board]]
+name = "B650 GAMING X"
+device = 0
+layout = 34
+
+[[board]]
+name = "B650 GAMING X AX"
+device = 0
+layout = 34
+
+[[board]]
+name = "B650 GAMING X AX V2"
+device = 0
+layout = 34
+
+[[board]]
+name = "B650 UD AC"
+device = 0
+layout = 42
+
+[[board]]
+name = "B650 UD AX"
+device = 0
+layout = 42
+
+[[board]]
+name = "B650E AORUS MASTER"
+device = 0
+layout = 40
+
+[[board]]
+name = "B650E AORUS PRO X USB4"
+device = 0
+layout = 43
+
+[[board]]
+name = "B650E AORUS TACHYON"
+device = 0
+layout = 44
+
+[[board]]
+name = "B650I AORUS ULTRA"
+device = 0
+layout = 45
+
+[[board]]
+name = "B650I AX"
+device = 0
+layout = 24
+
+[[board]]
+name = "B650M AORUS ELITE"
+device = 0
+layout = 38
+
+[[board]]
+name = "B650M AORUS ELITE AX"
+device = 0
+layout = 38
+
+[[board]]
+name = "B650M AORUS ELITE AX ICE"
+device = 0
+layout = 38
+
+[[board]]
+name = "B650M AORUS PRO AX"
+device = 0
+layout = 38
+
+[[board]]
+name = "B650M C"
+device = 0
+layout = 24
+
+[[board]]
+name = "B650M C V2"
+device = 0
+layout = 24
+
+[[board]]
+name = "B650M C V3"
+device = 0
+layout = 24
+
+[[board]]
+name = "B650M D2H"
+device = 0
+layout = 24
+
+[[board]]
+name = "B660M D2H DDR4"
+device = 0
+layout = 37
+
+[[board]]
+name = "B650M D2HP"
+device = 0
+layout = 24
+
+[[board]]
+name = "B660M D3H DDR4"
+device = 0
+layout = 37
+
+[[board]]
+name = "B650M D3HP"
+device = 0
+layout = 26
+
+[[board]]
+name = "B650M D3HP AX"
+device = 0
+layout = 26
+
+[[board]]
+name = "B650M DS3H"
+device = 0
+layout = 24
+
+[[board]]
+name = "B650M DS3H"
+device = 0
+layout = 26
+
+[[board]]
+name = "B660M DS3H AX DDR4"
+device = 0
+layout = 37
+
+[[board]]
+name = "B660M DS3H DDR4"
+device = 0
+layout = 37
+
+[[board]]
+name = "B660M GAMING AC"
+device = 0
+layout = 37
+
+[[board]]
+name = "B660M GAMING AC DDR4"
+device = 0
+layout = 37
+
+[[board]]
+name = "B660M GAMING DDR4"
+device = 0
+layout = 37
+
+[[board]]
+name = "B650M GAMING PLUS WIFI"
+device = 0
+layout = 26
+
+[[board]]
+name = "B650M GAMING WIFI"
+device = 0
+layout = 26
+
+[[board]]
+name = "B650M GAMING WIFI6E"
+device = 0
+layout = 26
+
+[[board]]
+name = "B650M GAMING X AX"
+device = 0
+layout = 46
+
+[[board]]
+name = "B650M GAMING X AX"
+device = 0
+layout = 47
+
+[[board]]
+name = "B650M H"
+device = 0
+layout = 24
+
+[[board]]
+name = "B650M K"
+device = 0
+layout = 24
+
+[[board]]
+name = "B650M K"
+device = 0
+layout = 26
+
+[[board]]
+name = "B660M POWER DDR4"
+device = 0
+layout = 37
+
+[[board]]
+name = "B650M S2H"
+device = 0
+layout = 24
+
+[[board]]
+name = "B660 AORUS ELITE AX DDR4"
+device = 0
+layout = 48
+
+[[board]]
+name = "B660 AORUS ELITE DDR4"
+device = 0
+layout = 48
+
+[[board]]
+name = "B660 AORUS MASTER"
+device = 0
+layout = 49
+
+[[board]]
+name = "B660 AORUS MASTER DDR4"
+device = 0
+layout = 49
+
+[[board]]
+name = "B660 DS3H AC"
+device = 0
+layout = 30
+
+[[board]]
+name = "B660 DS3H AC DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B660 DS3H AX DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B660 DS3H DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B660 GAMING X"
+device = 0
+layout = 30
+
+[[board]]
+name = "B660 GAMING X AX DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B660 GAMING X DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B660I AORUS PRO DDR4"
+device = 0
+layout = 35
+
+[[board]]
+name = "B660M AORUS ELITE AX DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B660M AORUS ELITE DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B660M AORUS PRO"
+device = 0
+layout = 23
+
+[[board]]
+name = "B660M AORUS PRO AX"
+device = 0
+layout = 23
+
+[[board]]
+name = "B660M AORUS PRO AX DDR4"
+device = 0
+layout = 23
+
+[[board]]
+name = "B660M AORUS PRO DDR4"
+device = 0
+layout = 23
+
+[[board]]
+name = "B660M GAMING X"
+device = 0
+layout = 30
+
+[[board]]
+name = "B660M GAMING X AX"
+device = 0
+layout = 30
+
+[[board]]
+name = "B660M GAMING X AX DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B660M GAMING X DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690I AORUS ULTRA"
+device = 0
+layout = 35
+
+[[board]]
+name = "Z690I AORUS ULTRA DDR4"
+device = 0
+layout = 35
+
+[[board]]
+name = "Z690I AORUS ULTRA LITE"
+device = 0
+layout = 35
+
+[[board]]
+name = "Z690I AORUS ULTRA LITE DDR4"
+device = 0
+layout = 35
+
+[[board]]
+name = "Z690I AORUS ULTRA PLUS"
+device = 0
+layout = 35
+
+[[board]]
+name = "Z690I AORUS ULTRA PLUS DDR4"
+device = 0
+layout = 35
+
+[[board]]
+name = "B760 AORUS ELITE"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 AORUS ELITE AX"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 AORUS ELITE AX DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 AORUS ELITE DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 AORUS MASTER DDR4"
+device = 0
+layout = 49
+
+[[board]]
+name = "B760 DS3H"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 DS3H AC"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 DS3H AC DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 DS3H AX"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 DS3H AX DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 DS3H AX V2"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 DS3H DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 GAMING X"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 GAMING X AX"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 GAMING X AX DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760 GAMING X DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760I AORUS PRO"
+device = 0
+layout = 35
+
+[[board]]
+name = "B760I AORUS PRO DDR4"
+device = 0
+layout = 35
+
+[[board]]
+name = "B760M AORUS ELITE"
+device = 0
+layout = 23
+
+[[board]]
+name = "B760M AORUS ELITE AX"
+device = 0
+layout = 23
+
+[[board]]
+name = "B760M AORUS ELITE AX DDR4"
+device = 0
+layout = 23
+
+[[board]]
+name = "B760M AORUS ELITE DDR4"
+device = 0
+layout = 23
+
+[[board]]
+name = "B760M AORUS ELITE X AX"
+device = 0
+layout = 50
+
+[[board]]
+name = "B760M AORUS PRO"
+device = 0
+layout = 51
+
+[[board]]
+name = "B760M AORUS PRO AX"
+device = 0
+layout = 51
+
+[[board]]
+name = "B760M AORUS PRO AX DDR4"
+device = 0
+layout = 51
+
+[[board]]
+name = "B760M AORUS PRO DDR4"
+device = 0
+layout = 51
+
+[[board]]
+name = "B760M C"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760M C V2"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760M D2H"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M D2H DDR4"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M D3H"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M D3H DDR4"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M D3HP"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M D3HP DDR4"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M D3HP WIFI6"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M DS3H"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M DS3H AX"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M DS3H AX DDR4"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M DS3H DDR4"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M G AX"
+device = 0
+layout = 53
+
+[[board]]
+name = "B760M GAMING"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M GAMING AC"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M GAMING AC DDR4"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M GAMING DDR4"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M GAMING PLUS WIFI DDR4"
+device = 0
+layout = 52
+
+[[board]]
+name = "B760M GAMING WIFI"
+device = 0
+layout = 53
+
+[[board]]
+name = "B760M GAMING WIFI PLUS"
+device = 0
+layout = 53
+
+[[board]]
+name = "B760M GAMING X"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760M GAMING X AX"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760M GAMING X AX DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760M GAMING X DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "B760M H V2"
+device = 0
+layout = 54
+
+[[board]]
+name = "B760M POWER"
+device = 0
+layout = 24
+
+[[board]]
+name = "B760M POWER DDR4"
+device = 0
+layout = 24
+
+[[board]]
+name = "Z790I AORUS ULTRA"
+device = 0
+layout = 35
+
+[[board]]
+name = "H470 AORUS PRO AX"
+device = 0
+layout = 28
+
+[[board]]
+name = "H470 HD3"
+device = 0
+layout = 26
+
+[[board]]
+name = "H470I AORUS PRO AX"
+device = 0
+layout = 55
+
+[[board]]
+name = "H470M DS3H"
+device = 0
+layout = 31
+
+[[board]]
+name = "H610M D3H DDR4"
+device = 0
+layout = 56
+
+[[board]]
+name = "H610M D3H WIFI DDR4"
+device = 0
+layout = 56
+
+[[board]]
+name = "H610M D3W"
+device = 0
+layout = 56
+
+[[board]]
+name = "H610M D3W WIFI6"
+device = 0
+layout = 56
+
+[[board]]
+name = "H610M GAMING WIFI DDR4"
+device = 0
+layout = 56
+
+[[board]]
+name = "TRX50 AERO D"
+device = 0
+layout = 41
+
+[[board]]
+name = "W480 VISION D"
+device = 0
+layout = 30
+
+[[board]]
+name = "X570S AERO G"
+device = 0
+layout = 34
+
+[[board]]
+name = "X570S AORUS ELITE"
+device = 0
+layout = 57
+
+[[board]]
+name = "X570S AORUS ELITE AX"
+device = 0
+layout = 57
+
+[[board]]
+name = "X570S AORUS MASTER"
+device = 0
+layout = 33
+
+[[board]]
+name = "X570S AORUS PRO AX"
+device = 0
+layout = 32
+
+[[board]]
+name = "X570S GAMING X"
+device = 0
+layout = 57
+
+[[board]]
+name = "X570SI AORUS PRO AX"
+device = 0
+layout = 35
+
+[[board]]
+name = "X670 AORUS ELITE AX"
+device = 0
+layout = 34
+
+[[board]]
+name = "X670E AORUS XTREME"
+device = 1
+layout = 58
+
+[[board]]
+name = "X670 GAMING X AX"
+device = 0
+layout = 34
+
+[[board]]
+name = "X670 GAMING X AX V2"
+device = 0
+layout = 41
+
+[[board]]
+name = "X670E AORUS MASTER"
+device = 0
+layout = 40
+
+[[board]]
+name = "X670E AORUS PRO X"
+device = 0
+layout = 59
+
+[[board]]
+name = "X670E AORUS XTREME"
+device = 0
+layout = 34
+
+[[board]]
+name = "Z490 AORUS ELITE"
+device = 0
+layout = 28
+
+[[board]]
+name = "Z490 AORUS ELITE AC"
+device = 0
+layout = 28
+
+[[board]]
+name = "Z490 AORUS MASTER"
+device = 0
+layout = 51
+
+[[board]]
+name = "Z490 AORUS MASTER WATERFORCE"
+device = 0
+layout = 51
+
+[[board]]
+name = "Z490 AORUS PRO AX"
+device = 0
+layout = 28
+
+[[board]]
+name = "Z490 AORUS ULTRA"
+device = 0
+layout = 51
+
+[[board]]
+name = "Z490 AORUS ULTRA G2"
+device = 0
+layout = 51
+
+[[board]]
+name = "Z490 AORUS XTREME"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z490 AORUS XTREME"
+device = 1
+layout = 60
+
+[[board]]
+name = "Z490 AORUS XTREME WATERFORCE"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z490 AORUS XTREME WATERFORCE"
+device = 1
+layout = 60
+
+[[board]]
+name = "Z490 GAMING X"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z490 GAMING X AX"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z490 UD"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z490 UD AC"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z490 VISION D"
+device = 0
+layout = 51
+
+[[board]]
+name = "Z490 VISION G"
+device = 0
+layout = 61
+
+[[board]]
+name = "Z490I AORUS ULTRA"
+device = 0
+layout = 55
+
+[[board]]
+name = "Z490M"
+device = 0
+layout = 31
+
+[[board]]
+name = "Z490M GAMING X"
+device = 0
+layout = 29
+
+[[board]]
+name = "Z590 AORUS ELITE"
+device = 0
+layout = 36
+
+[[board]]
+name = "Z590 AORUS ELITE AX"
+device = 0
+layout = 36
+
+[[board]]
+name = "Z590 AORUS MASTER"
+device = 0
+layout = 51
+
+[[board]]
+name = "Z590 AORUS PRO AX"
+device = 0
+layout = 28
+
+[[board]]
+name = "Z590 AORUS TACHYON"
+device = 0
+layout = 23
+
+[[board]]
+name = "Z590 AORUS ULTRA"
+device = 0
+layout = 61
+
+[[board]]
+name = "Z590 AORUS XTREME"
+device = 0
+layout = 51
+
+[[board]]
+name = "Z590 AORUS XTREME WATERFORCE"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z590 AORUS XTREME WATERFORCE"
+device = 1
+layout = 60
+
+[[board]]
+name = "Z590 D"
+device = 0
+layout = 31
+
+[[board]]
+name = "Z590 GAMING X"
+device = 0
+layout = 48
+
+[[board]]
+name = "Z590 UD"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z590 UD AC"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z590 VISION D"
+device = 0
+layout = 61
+
+[[board]]
+name = "Z590 VISION G"
+device = 0
+layout = 61
+
+[[board]]
+name = "Z590I AORUS ULTRA"
+device = 0
+layout = 35
+
+[[board]]
+name = "Z590I VISION D"
+device = 0
+layout = 24
+
+[[board]]
+name = "Z590M"
+device = 0
+layout = 62
+
+[[board]]
+name = "Z590M GAMING X"
+device = 0
+layout = 62
+
+[[board]]
+name = "Z690 AERO D"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 AERO G"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 AERO G DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 AORUS ELITE"
+device = 0
+layout = 49
+
+[[board]]
+name = "Z690 AORUS ELITE AX"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 AORUS ELITE AX"
+device = 0
+layout = 49
+
+[[board]]
+name = "Z690 AORUS ELITE AX DDR4"
+device = 0
+layout = 49
+
+[[board]]
+name = "Z690 AORUS ELITE AX DDR4 V2"
+device = 0
+layout = 49
+
+[[board]]
+name = "Z690 AORUS ELITE DDR4"
+device = 0
+layout = 49
+
+[[board]]
+name = "Z690 AORUS MASTER"
+device = 0
+layout = 63
+
+[[board]]
+name = "Z690 AORUS PRO"
+device = 0
+layout = 61
+
+[[board]]
+name = "Z690 AORUS PRO DDR4"
+device = 0
+layout = 61
+
+[[board]]
+name = "Z690 AORUS TACHYON"
+device = 0
+layout = 23
+
+[[board]]
+name = "Z690 AORUS ULTRA"
+device = 0
+layout = 61
+
+[[board]]
+name = "Z690 AORUS XTREME"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 AORUS XTREME"
+device = 1
+layout = 64
+
+[[board]]
+name = "Z690 AORUS XTREME WATERFORCE"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 AORUS XTREME WATERFORCE"
+device = 1
+layout = 65
+
+[[board]]
+name = "Z690 GAMING X"
+device = 0
+layout = 48
+
+[[board]]
+name = "Z690 GAMING X DDR4"
+device = 0
+layout = 48
+
+[[board]]
+name = "Z690 GAMING X DDR4 V2"
+device = 0
+layout = 48
+
+[[board]]
+name = "Z690 UD"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 UD AC"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 UD AX"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 UD AX DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 UD AX DDR4 V2"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 UD AX V2"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 UD DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690 UD DDR4 V2"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690M AORUS ELITE AX DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690M AORUS ELITE DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z690M DS3H DDR4"
+device = 0
+layout = 37
+
+[[board]]
+name = "Z790 AERO G"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z790 AORUS ELITE"
+device = 0
+layout = 23
+
+[[board]]
+name = "Z790 AORUS ELITE AX"
+device = 0
+layout = 23
+
+[[board]]
+name = "Z790 AORUS ELITE AX DDR4"
+device = 0
+layout = 23
+
+[[board]]
+name = "Z790 AORUS ELITE AX ICE"
+device = 0
+layout = 23
+
+[[board]]
+name = "Z790 AORUS ELITE AX-W"
+device = 0
+layout = 23
+
+[[board]]
+name = "Z790 AORUS ELITE DDR4"
+device = 0
+layout = 23
+
+[[board]]
+name = "Z790 AORUS ELITE X"
+device = 0
+layout = 66
+
+[[board]]
+name = "Z790 AORUS ELITE X AX"
+device = 0
+layout = 66
+
+[[board]]
+name = "Z790 AORUS ELITE X WIFI7"
+device = 0
+layout = 66
+
+[[board]]
+name = "Z790 AORUS MASTER"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z790 AORUS MASTER"
+device = 1
+layout = 58
+
+[[board]]
+name = "Z790 AORUS MASTER X"
+device = 0
+layout = 41
+
+[[board]]
+name = "Z790 AORUS MASTER X"
+device = 1
+layout = 58
+
+[[board]]
+name = "Z790 AORUS PRO X"
+device = 0
+layout = 59
+
+[[board]]
+name = "Z790 AORUS PRO X WIFI7"
+device = 0
+layout = 59
+
+[[board]]
+name = "Z790 AORUS TACHYON"
+device = 0
+layout = 23
+
+[[board]]
+name = "Z790 AORUS TACHYON X"
+device = 0
+layout = 66
+
+[[board]]
+name = "Z790 AORUS XTREME X"
+device = 0
+layout = 67
+
+[[board]]
+name = "Z790 AORUS XTREME X ICE"
+device = 0
+layout = 67
+
+[[board]]
+name = "Z790 AORUS XTREME"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z790 AORUS XTREME"
+device = 1
+layout = 68
+
+[[board]]
+name = "Z790 AORUS XTREME X"
+device = 1
+layout = 68
+
+[[board]]
+name = "Z790 D"
+device = 0
+layout = 54
+
+[[board]]
+name = "Z790 D AC"
+device = 0
+layout = 54
+
+[[board]]
+name = "Z790 D AX"
+device = 0
+layout = 54
+
+[[board]]
+name = "Z790 D DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z790 D WIFI"
+device = 0
+layout = 54
+
+[[board]]
+name = "Z790 EAGLE"
+device = 0
+layout = 54
+
+[[board]]
+name = "Z790 EAGLE AX"
+device = 0
+layout = 54
+
+[[board]]
+name = "Z790 GAMING PLUS AX"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z790 GAMING X"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z790 GAMING X AX"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z790 S DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z790 S WIFI DDR4"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z790 UD"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z790 UD AC"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z790 UD AX"
+device = 0
+layout = 30
+
+[[board]]
+name = "Z790M AORUS ELITE"
+device = 0
+layout = 23
+
+[[board]]
+name = "Z790M AORUS ELITE AX"
+device = 0
+layout = 23
+
+[[board]]
+name = "Z790M AORUS ELITE AX ICE"
+device = 0
+layout = 23
+
+[[board]]
+name = "A620I AX"
+device = 0
+layout = 69
+
+[[board]]
+name = "A620M DS3H"
+device = 0
+layout = 70
+
+[[board]]
+name = "A620M GAMING X"
+device = 0
+layout = 70
+
+[[board]]
+name = "A620M H"
+device = 0
+layout = 70
+
+[[board]]
+name = "A620M S2H"
+device = 0
+layout = 70
+
+[[board]]
+name = "B650E AORUS STEALTH ICE"
+device = 0
+layout = 71
+
+[[board]]
+name = "B650E EAGLE WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "B650EM C"
+device = 0
+layout = 72
+
+[[board]]
+name = "B650EM DS3H WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "B650EM FORCE WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "B760 DS3H GEN5"
+device = 0
+layout = 72
+
+[[board]]
+name = "B760 DS3H WIFI6E GEN5"
+device = 0
+layout = 72
+
+[[board]]
+name = "B760 GAMING X DDR4 GEN5"
+device = 0
+layout = 72
+
+[[board]]
+name = "B760 GAMING X GEN5"
+device = 0
+layout = 72
+
+[[board]]
+name = "B760 GAMING X WIFI6E GEN5"
+device = 0
+layout = 72
+
+[[board]]
+name = "B760M AORUS ELITE DDR4 GEN5"
+device = 0
+layout = 73
+
+[[board]]
+name = "B760M AORUS ELITE GEN5"
+device = 0
+layout = 73
+
+[[board]]
+name = "B760M AORUS ELITE WIFI6E DDR4 GEN5"
+device = 0
+layout = 73
+
+[[board]]
+name = "B760M AORUS ELITE WIFI6E GEN5"
+device = 0
+layout = 73
+
+[[board]]
+name = "B760M C V3"
+device = 0
+layout = 72
+
+[[board]]
+name = "B760M DS3H DDR4 GEN5"
+device = 0
+layout = 74
+
+[[board]]
+name = "B760M DS3H GEN5"
+device = 0
+layout = 74
+
+[[board]]
+name = "B760M DS3H WIFI6E DDR4 GEN5"
+device = 0
+layout = 74
+
+[[board]]
+name = "B760M DS3H WIFI6E GEN5"
+device = 0
+layout = 74
+
+[[board]]
+name = "B760M GAMING AC DDR4 GEN5"
+device = 0
+layout = 74
+
+[[board]]
+name = "B760M GAMING WIFI6 PLUS GEN5"
+device = 0
+layout = 74
+
+[[board]]
+name = "B760M GAMING WIFI6E GEN5"
+device = 0
+layout = 74
+
+[[board]]
+name = "B760M GAMING X DDR4 GEN5"
+device = 0
+layout = 72
+
+[[board]]
+name = "B760M GAMING X GEN5"
+device = 0
+layout = 72
+
+[[board]]
+name = "B760M GAMING X WIFI6E DDR4 GEN5"
+device = 0
+layout = 72
+
+[[board]]
+name = "B760M GAMING X WIFI6E DDR4 GEN5"
+device = 0
+layout = 73
+
+[[board]]
+name = "B760M GAMING X WIFI6E GEN5"
+device = 0
+layout = 72
+
+[[board]]
+name = "B840 EAGLE WIFI6E"
+device = 0
+layout = 70
+
+[[board]]
+name = "B840 GAMING X WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "B840M AORUS ELITE WIFI6E"
+device = 0
+layout = 73
+
+[[board]]
+name = "B840M D2H"
+device = 0
+layout = 70
+
+[[board]]
+name = "B840M D3HP"
+device = 0
+layout = 72
+
+[[board]]
+name = "B840M D3HP WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "B840M DS3H"
+device = 0
+layout = 70
+
+[[board]]
+name = "B840M DS3H WIFI6"
+device = 0
+layout = 70
+
+[[board]]
+name = "B840M EAGLE WIFI6"
+device = 0
+layout = 70
+
+[[board]]
+name = "B840M FORCE WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "B840M GAMING PLUS WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "B840M GAMING X WIFI6E"
+device = 0
+layout = 70
+
+[[board]]
+name = "B840M H"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850 AI TOP"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850 AORUS ELITE-P ICE"
+device = 0
+layout = 71
+
+[[board]]
+name = "B850 AORUS ELITE WIFI7"
+device = 0
+layout = 73
+
+[[board]]
+name = "B850 AORUS ELITE WIFI7 ICE"
+device = 0
+layout = 73
+
+[[board]]
+name = "B850 AORUS ELITE X3D"
+device = 0
+layout = 71
+
+[[board]]
+name = "B850 AORUS STEALTH"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850 AORUS STEALTH ICE"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850 EAGLE ICE"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850 EAGLE WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850 EAGLE WIFI7 ICE"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850 GAMING WIFI6"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850 GAMING X WIFI6E"
+device = 0
+layout = 73
+
+[[board]]
+name = "B850I AORUS PRO"
+device = 0
+layout = 70
+
+[[board]]
+name = "B850M AORUS ELITE"
+device = 0
+layout = 73
+
+[[board]]
+name = "B850M AORUS ELITE WIFI6E"
+device = 0
+layout = 73
+
+[[board]]
+name = "B850M AORUS ELITE WIFI6E ICE"
+device = 0
+layout = 73
+
+[[board]]
+name = "B850M AORUS ELITE WIFI7 ICE-P"
+device = 0
+layout = 73
+
+[[board]]
+name = "B850M AORUS PRO WIFI7"
+device = 0
+layout = 75
+
+[[board]]
+name = "B850M AORUS STEALTH"
+device = 0
+layout = 76
+
+[[board]]
+name = "B850M AORUS STEALTH ICE"
+device = 0
+layout = 76
+
+[[board]]
+name = "B850M C"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850M D3HP"
+device = 0
+layout = 70
+
+[[board]]
+name = "B850M DS3H"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850M DS3H ICE"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850M EAGLE WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850M EAGLE WIFI6E ICE"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850M EAGLE WIFI7"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850M FORCE"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850M FORCE V2"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850M FORCE WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850M FORCE WIFI6E V2"
+device = 0
+layout = 72
+
+[[board]]
+name = "B850M GAMING X WIFI6E"
+device = 0
+layout = 73
+
+[[board]]
+name = "B860 AORUS ELITE WIFI7 ICE"
+device = 0
+layout = 75
+
+[[board]]
+name = "B860 DS3H"
+device = 0
+layout = 72
+
+[[board]]
+name = "B860 DS3H WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "B860 EAGLE WIFI6E"
+device = 0
+layout = 75
+
+[[board]]
+name = "B860 GAMING X WIFI6E"
+device = 0
+layout = 75
+
+[[board]]
+name = "B860I AORUS PRO ICE"
+device = 0
+layout = 77
+
+[[board]]
+name = "B860M AORUS ELITE"
+device = 0
+layout = 75
+
+[[board]]
+name = "B860M AORUS ELITE WIFI6E"
+device = 0
+layout = 75
+
+[[board]]
+name = "B860M AORUS ELITE WIFI6E ICE"
+device = 0
+layout = 75
+
+[[board]]
+name = "B860M AORUS PRO WIFI7"
+device = 0
+layout = 75
+
+[[board]]
+name = "B860M C"
+device = 0
+layout = 78
+
+[[board]]
+name = "B860M D2H"
+device = 0
+layout = 79
+
+[[board]]
+name = "B860M DS3H"
+device = 0
+layout = 78
+
+[[board]]
+name = "B860M DS3H WIFI6E"
+device = 0
+layout = 78
+
+[[board]]
+name = "B860M EAGLE PLUS WIFI6E"
+device = 0
+layout = 78
+
+[[board]]
+name = "B860M EAGLE V2"
+device = 0
+layout = 79
+
+[[board]]
+name = "B860M EAGLE WIFI6"
+device = 0
+layout = 79
+
+[[board]]
+name = "B860M EAGLE WIFI6 V2"
+device = 0
+layout = 79
+
+[[board]]
+name = "B860M GAMING WIFI6"
+device = 0
+layout = 79
+
+[[board]]
+name = "B860M GAMING X"
+device = 0
+layout = 72
+
+[[board]]
+name = "B860M GAMING X WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "B860M POWER"
+device = 0
+layout = 79
+
+[[board]]
+name = "TRX50 AI TOP"
+device = 0
+layout = 72
+
+[[board]]
+name = "W790 AI TOP"
+device = 0
+layout = 72
+
+[[board]]
+name = "W880 AI TOP"
+device = 0
+layout = 72
+
+[[board]]
+name = "X870 AORUS ELITE WIFI7"
+device = 0
+layout = 73
+
+[[board]]
+name = "X870 AORUS ELITE WIFI7 ICE"
+device = 0
+layout = 73
+
+[[board]]
+name = "X870 AORUS ELITE X3D"
+device = 0
+layout = 80
+
+[[board]]
+name = "X870 AORUS ELITE X3D ICE"
+device = 0
+layout = 80
+
+[[board]]
+name = "X870 AORUS STEALTH"
+device = 0
+layout = 81
+
+[[board]]
+name = "X870 AORUS STEALTH ICE"
+device = 0
+layout = 81
+
+[[board]]
+name = "X870 AORUS TACHYON ICE"
+device = 0
+layout = 72
+
+[[board]]
+name = "X870 EAGLE WIFI7"
+device = 0
+layout = 73
+
+[[board]]
+name = "X870 GAMING WIFI6"
+device = 0
+layout = 72
+
+[[board]]
+name = "X870 GAMING X WIFI7"
+device = 0
+layout = 73
+
+[[board]]
+name = "X870E AERO X3D DARK WOOD"
+device = 0
+layout = 71
+
+[[board]]
+name = "X870E AERO X3D WOOD"
+device = 0
+layout = 71
+
+[[board]]
+name = "X870E AORUS ELITE WIFI7"
+device = 0
+layout = 80
+
+[[board]]
+name = "X870E AORUS ELITE WIFI7 ICE"
+device = 0
+layout = 80
+
+[[board]]
+name = "X870E AORUS ELITE X3D"
+device = 0
+layout = 71
+
+[[board]]
+name = "X870E AORUS ELITE X3D ICE"
+device = 0
+layout = 71
+
+[[board]]
+name = "X870E AORUS MASTER"
+device = 0
+layout = 82
+
+[[board]]
+name = "X870E AORUS MASTER X3D"
+device = 0
+layout = 82
+
+[[board]]
+name = "X870E AORUS MASTER X3D ICE"
+device = 0
+layout = 82
+
+[[board]]
+name = "X870E AORUS PRO"
+device = 0
+layout = 71
+
+[[board]]
+name = "X870E AORUS PRO ICE"
+device = 0
+layout = 71
+
+[[board]]
+name = "X870E AORUS PRO X3D"
+device = 0
+layout = 71
+
+[[board]]
+name = "X870E AORUS PRO X3D ICE"
+device = 0
+layout = 71
+
+[[board]]
+name = "X870E AORUS XTREME AI TOP"
+device = 0
+layout = 83
+
+[[board]]
+name = "X870E AORUS XTREME X3D AI TOP"
+device = 1
+layout = 84
+
+[[board]]
+name = "X870E AORUS XTREME X3D AI TOP"
+device = 0
+layout = 85
+
+[[board]]
+name = "X870E EAGLE WIFI7"
+device = 0
+layout = 80
+
+[[board]]
+name = "X870E EAGLE X3D WIFI7"
+device = 0
+layout = 80
+
+[[board]]
+name = "X870I AORUS PRO ICE"
+device = 0
+layout = 70
+
+[[board]]
+name = "X870M AORUS ELITE WIFI7"
+device = 0
+layout = 73
+
+[[board]]
+name = "X870M AORUS ELITE WIFI7 ICE"
+device = 0
+layout = 73
+
+[[board]]
+name = "Z890 AERO D"
+device = 0
+layout = 72
+
+[[board]]
+name = "Z890 AERO G"
+device = 0
+layout = 72
+
+[[board]]
+name = "Z890 AI TOP"
+device = 0
+layout = 72
+
+[[board]]
+name = "Z890 AORUS ELITE DUO X"
+device = 0
+layout = 75
+
+[[board]]
+name = "Z890 AORUS ELITE WIFI7"
+device = 0
+layout = 75
+
+[[board]]
+name = "Z890 AORUS ELITE WIFI7 ICE"
+device = 0
+layout = 75
+
+[[board]]
+name = "Z890 AORUS ELITE WIFI7 PLUS"
+device = 0
+layout = 75
+
+[[board]]
+name = "Z890 AORUS ELITE X ICE"
+device = 0
+layout = 75
+
+[[board]]
+name = "Z890 AORUS MASTER AI TOP"
+device = 0
+layout = 82
+
+[[board]]
+name = "Z890 AORUS PRO ICE"
+device = 0
+layout = 75
+
+[[board]]
+name = "Z890 AORUS TACHYON DUO X ICE"
+device = 0
+layout = 72
+
+[[board]]
+name = "Z890 AORUS TACHYON ICE"
+device = 0
+layout = 72
+
+[[board]]
+name = "Z890 AORUS XTREME AI TOP"
+device = 0
+layout = 86
+
+[[board]]
+name = "Z890 AORUS XTREME AI TOP"
+device = 1
+layout = 87
+
+[[board]]
+name = "Z890 D PLUS"
+device = 0
+layout = 72
+
+[[board]]
+name = "Z890 EAGLE"
+device = 0
+layout = 88
+
+[[board]]
+name = "Z890 EAGLE PLUS"
+device = 0
+layout = 75
+
+[[board]]
+name = "Z890 EAGLE WIFI7"
+device = 0
+layout = 88
+
+[[board]]
+name = "Z890 EAGLE WIFI7 PLUS"
+device = 0
+layout = 75
+
+[[board]]
+name = "Z890 GAMING X WIFI7"
+device = 0
+layout = 88
+
+[[board]]
+name = "Z890 UD"
+device = 0
+layout = 72
+
+[[board]]
+name = "Z890 UD WIFI6E"
+device = 0
+layout = 72
+
+[[board]]
+name = "Z890I AORUS ULTRA"
+device = 0
+layout = 89
+
+[[board]]
+name = "Z890M AORUS ELITE WIFI7"
+device = 0
+layout = 75
+
+[[board]]
+name = "Z890M AORUS ELITE WIFI7 ICE"
+device = 0
+layout = 75
+
+[[board]]
+name = "Z890M FORCE DUO X WIFI7"
+device = 0
+layout = 72
+

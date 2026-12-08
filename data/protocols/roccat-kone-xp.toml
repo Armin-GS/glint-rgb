@@ -1,0 +1,23 @@
+# ROCCAT Kone XP. Feature reports. Start: 0E 06 01 01 00 FF (6 bytes). Each frame: one colour report
+# and a 1 ms rest. Volatile: DPI, polling rate, profiles and the save command are never sent.
+report = "feature"
+length = 122
+per_packet = 20
+rest_ms = 1
+values = []
+start = ["0E 06 01 01 00 FF"]
+start_report = "feature"
+start_length = 6
+before = []
+frame = "0D 7A {rgb 0 1} FF FF FF {rgb 1 2} FF FF FF {rgb 2 3} FF FF FF {rgb 3 4} FF FF FF {rgb 4 5} FF FF FF {rgb 5 6} FF FF FF {rgb 6 7} FF FF FF {rgb 7 8} FF FF FF {rgb 8 9} FF FF FF {rgb 9 10} FF FF FF {rgb 10 11} FF FF FF {rgb 11 12} FF FF FF {rgb 12 13} FF FF FF {rgb 13 14} FF FF FF {rgb 14 15} FF FF FF {rgb 15 16} FF FF FF {rgb 16 17} FF FF FF {rgb 17 18} FF FF FF {rgb 18 19} FF FF FF {rgb 19 20} FF FF FF"
+then = []
+
+[[device]]
+name = "ROCCAT Kone XP"
+kind = "mouse"
+vid = "1E7D"
+pid = "2C8B"
+interface = 3
+leds = 20
+values = []
+at = [[0, 0], [0, 4], [1, 0], [1, 4], [2, 0], [2, 4], [3, 0], [3, 4], [4, 2], [6, 2], [7, 0], [7, 4], [8, 0], [8, 4], [9, 0], [9, 4], [10, 0], [10, 4], [5, 0], [5, 2]]

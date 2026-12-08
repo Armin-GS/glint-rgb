@@ -1,0 +1,86 @@
+name: RAM lighting report
+description: You turned on RAM lighting; tell us how your memory and board behaved
+title: "RAM report: "
+labels: [device report, ram]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Memory is lit over the motherboard's SMBus, the riskiest path Glint RGB uses, so every
+        board and memory combination that works or fails is worth a report. If the PC failed to
+        start, or memory settings changed, after RAM lighting was on, say so under Result and in
+        the details.
+  - type: input
+    id: memory
+    attributes:
+      label: Memory
+      description: Brand, model and part number (on the stick's label, or in a tool such as CPU-Z).
+      placeholder: Kingston Fury Beast RGB DDR5 KF560C36BBEA-16
+    validations:
+      required: true
+  - type: input
+    id: sticks
+    attributes:
+      label: Number of sticks
+      placeholder: "2"
+    validations:
+      required: true
+  - type: input
+    id: board
+    attributes:
+      label: Motherboard and BIOS version
+      placeholder: Gigabyte B650 AORUS ELITE AX, BIOS F31
+    validations:
+      required: true
+  - type: dropdown
+    id: protection
+    attributes:
+      label: SPD write protection
+      description: Settings › General shows it on Intel boards once RAM lighting is on.
+      options:
+        - On (green tick)
+        - Off (red cross)
+        - Not shown (AMD board)
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - All sticks light correctly
+        - Some sticks or LEDs are wrong (described below)
+        - The sticks were not found
+        - The PC had a problem afterwards (described below)
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: What you tried
+      options:
+        - label: A restart with RAM lighting on
+        - label: Sleep and wake with RAM lighting on
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: >-
+        What you saw, and other programs that were running (hardware monitors such as HWiNFO
+        or AIDA64, other lighting apps).
+  - type: textarea
+    id: report
+    attributes:
+      label: Device report
+      description: >-
+        Optional. On the Devices page, under Other devices, press "Export device report" and
+        paste it here. It holds no serial numbers; read it before pasting.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Glint RGB version
+      placeholder: 0.1.0-beta.1
+    validations:
+      required: true

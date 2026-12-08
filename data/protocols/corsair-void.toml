@@ -1,0 +1,144 @@
+# Corsair Void Pro and Void Elite headsets (wired, USB and wireless receivers). Output reports of 20
+# bytes. Start: C8 01. Each frame: CB 06 and each colour channel after its LED channel byte.
+# Volatile: the save command is never sent.
+report = "output"
+length = 20
+per_packet = 2
+rest_ms = 30
+values = []
+start = ["C8 01"]
+before = []
+frame = "CB 06 1C {r 0 1} 16 {g 0 1} 17 {b 0 1} 1D {r 1 2} 18 {g 1 2} 19 {b 1 2}"
+then = []
+
+[[device]]
+name = "Corsair Void Elite Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A52"
+interface = 3
+usage_page = "FFC5"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 2], [2, 2]]
+
+[[device]]
+name = "Corsair Void Elite Wireless Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A51"
+interface = 3
+usage_page = "FFC5"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 2], [2, 2]]
+
+[[device]]
+name = "Corsair Void Elite Wireless Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A55"
+interface = 3
+usage_page = "FFC5"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 2], [2, 2]]
+
+[[device]]
+name = "Corsair Void Elite Wireless Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A75"
+interface = 3
+usage_page = "FFC5"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 2], [2, 2]]
+
+[[device]]
+name = "Corsair Void Elite Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A56"
+interface = 3
+usage_page = "FFC5"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 2], [2, 2]]
+
+[[device]]
+name = "Corsair Void Pro Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A17"
+interface = 3
+usage_page = "FFC5"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 2], [2, 2]]
+
+[[device]]
+name = "Corsair Void Pro Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A19"
+interface = 3
+usage_page = "FFC5"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 2], [2, 2]]
+
+[[device]]
+name = "Corsair Void Pro Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A1A"
+interface = 3
+usage_page = "FFC5"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 2], [2, 2]]
+
+[[device]]
+name = "Corsair Void Pro Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A1D"
+interface = 3
+usage_page = "FFC5"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 2], [2, 2]]
+
+[[device]]
+name = "Corsair Void Pro Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "1B23"
+interface = 3
+usage_page = "FFC5"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 2], [2, 2]]
+
+[[device]]
+name = "Corsair Void Pro Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A14"
+interface = 3
+usage_page = "FFC5"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 2], [2, 2]]

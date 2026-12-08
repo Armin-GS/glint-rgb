@@ -1,0 +1,51 @@
+# ASUS Aura mice switched to direct colours once, then sent every LED in one report. Output
+# reports of 65 bytes, report ID 0. Start: command 51 28 for all zones (03), mode 02,
+# brightness 64, 02. Each frame: command 51 29, FF (every LED), 00 00, then the colours.
+# Volatile: the mouse keeps its stored lighting until a save, which is never sent.
+report = "output"
+length = 65
+per_packet = 4
+values = []
+start = ["00 51 28 03 00 02 64 02"]
+frame = "00 51 29 FF 00 00 {rgb}"
+then = []
+
+[[device]]
+name = "Asus ROG Spatha X USB"
+kind = "mouse"
+vid = "0B05"
+pid = "1977"
+interface = 0
+usage_page = "FF01"
+leds = 4
+values = []
+
+[[device]]
+name = "Asus ROG Spatha X 2.4GHz"
+kind = "mouse"
+vid = "0B05"
+pid = "1979"
+interface = 0
+usage_page = "FF01"
+leds = 4
+values = []
+
+[[device]]
+name = "ASUS ROG Gladius III Wireless AimPoint USB"
+kind = "mouse"
+vid = "0B05"
+pid = "1A70"
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Gladius III Wireless AimPoint 2.4GHz"
+kind = "mouse"
+vid = "0B05"
+pid = "1A72"
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = []

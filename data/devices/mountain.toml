@@ -1,0 +1,38 @@
+[[device]]
+name = "Mountain Everest"
+kind = "keyboard"
+bus = "usb"
+family = "Mountain Keyboard"
+vid = "3282"
+pid = "0001"
+tier = "read-only"
+save = "yes"
+direct = "yes"
+effects = "yes"
+
+[[device]]
+name = "Mountain Everest 60 Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Mountain Everest 60 Keyboard"
+vid = "3282"
+pid = "0005"
+tier = "read-only"
+
+[[device]]
+name = "Mountain Macropad"
+kind = "keyboard"
+bus = "usb"
+family = "Mountain Macropad"
+vid = "3282"
+pid = "0008"
+tier = "read-only"
+
+[[device]]
+name = "Mountain Makalu 67"
+kind = "mouse"
+bus = "usb"
+family = "Mountain Makalu 67"
+vid = "3282"
+pid = "0003"
+tier = "read-only"

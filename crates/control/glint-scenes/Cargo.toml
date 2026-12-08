@@ -1,0 +1,15 @@
+[package]
+name = "glint-scenes"
+description = "Scenes: stacks of effect layers blended at each LED"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glint-canvas = { path = "../../render/glint-canvas" }
+glint-effects = { path = "../../render/glint-effects" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+glint-diag = { path = "../../foundation/glint-diag" }

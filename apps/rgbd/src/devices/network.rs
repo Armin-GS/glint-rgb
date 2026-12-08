@@ -1,0 +1,808 @@
+//! The network worker, on its own thread: one runs for WLED devices, one for OpenRGB's zones while
+//! OpenRGB owns the devices, and one for Windows Dynamic Lighting arrays while Glint RGB does
+//! (`Through`). WLED packets go out on one UDP socket that never waits for a device, and names
+//! are looked up on threads of their own, so one device never holds up another.
+//! Each device follows the running effect or scene where its LEDs sit on the canvas, or shows
+//! the colours set on it by hand. While the PC sleeps and after Quit nothing is sent, and WLED goes back to its
+//! own lighting when its timeout runs out (`docs/hardware/wled.md`).
+
+use super::Follow;
+use super::{BLINK, BLINK_STEPS, FRAMES, IDENTIFY, TEST, frame_gap};
+use super::{lamps, openrgb, usb};
+use glint_api::{Command, Event};
+use glint_canvas::{Canvas, Samples};
+use glint_config::{LAMPS, NetworkColours, NetworkLighting, OPENRGB, Running, USB};
+use glint_devices::providers::wled;
+use glint_scenes::{Layer, Target};
+use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
+use std::ops::Range;
+use std::path::Path;
+use std::sync::mpsc::Receiver;
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
+
+/// How long after a change the colours set by hand are written to their file.
+const SAVE_AFTER: Duration = Duration::from_secs(2);
+/// How long the worker waits with nothing to send.
+const IDLE: Duration = Duration::from_secs(3600);
+
+/// One network device and its buffers, sized when its layout arrives.
+struct Light {
+    number: u8,
+    address: String,
+    /// Where a WLED device's packets go, once its address is looked up (a name can take seconds,
+    /// so the lookup runs on a thread of its own); `None` inside when it was not found.
+    to: Arc<OnceLock<Option<SocketAddr>>>,
+    /// Whether the UI was told the address was not found.
+    told: bool,
+    samples: Samples,
+    /// Colours set by hand, shown while nothing runs or `fixed` is set.
+    chosen: Vec<[u8; 3]>,
+    /// Shows `chosen` over the running effect or scene until the next one is chosen.
+    fixed: bool,
+    gains: Vec<[u8; 3]>,
+    channels: Vec<[u8; 3]>,
+    gamma: Vec<u8>,
+    /// LEDs blinking for Identify, steps left and when the next step is due.
+    blink: Option<(Range<usize>, u8, Instant)>,
+    /// LEDs the LED finder lights (the rest dark) and when that ends.
+    test: Option<(Range<usize>, Instant)>,
+    /// LEDs per address (fans on a splitter), for the current limit of a header.
+    copies: Vec<u8>,
+    /// An ARGB header or channel of a board or hub: held to a header's current budget.
+    header: bool,
+    /// The last effect frame drawn and when, for the flash limit.
+    drawn: Vec<[u8; 3]>,
+    drawn_at: Instant,
+    scratch: Vec<[u8; 3]>,
+    out: Vec<[u8; 3]>,
+    failing: bool,
+    /// Its frames, counted for Settings, Diagnostics (by address).
+    meter: &'static super::Meter,
+    /// The layers it follows (on every output or on it alone) at their brightness; none: its
+    /// own colours.
+    follows: Option<(Vec<Layer>, u8)>,
+    /// Its LED places in each saved layout sent (`Command::Layout`), by name (empty: the one in
+    /// use), and the layout `samples` was made from.
+    layouts: Vec<(String, Vec<[f32; 2]>, Vec<f32>)>,
+    shown_layout: Option<String>,
+}
+
+impl Light {
+    fn new(number: u8, address: &str) -> Self {
+        let to = Arc::new(OnceLock::new());
+        if through(address) == Through::Wled {
+            let (to, address) = (to.clone(), address.to_string());
+            std::thread::spawn(move || to.set(resolve(&address)));
+        } else {
+            let _ = to.set(None);
+        }
+        Self {
+            number,
+            address: address.into(),
+            to,
+            told: false,
+            samples: Samples::new([]),
+            chosen: Vec::new(),
+            fixed: false,
+            gains: Vec::new(),
+            channels: Vec::new(),
+            gamma: Vec::new(),
+            blink: None,
+            test: None,
+            copies: Vec::new(),
+            header: is_header(address),
+            drawn: Vec::new(),
+            drawn_at: Instant::now(),
+            scratch: Vec::new(),
+            out: Vec::new(),
+            failing: false,
+            meter: super::meter(address),
+            follows: None,
+            layouts: Vec::new(),
+            shown_layout: None,
+        }
+    }
+
+    /// Samples the LEDs where layout `name` puts them (the one in use where it was not sent),
+    /// unless they already are.
+    fn use_layout(&mut self, name: &str) {
+        let i = (self.layouts.iter().position(|l| l.0 == name))
+            .or_else(|| self.layouts.iter().position(|l| l.0.is_empty()));
+        let Some(i) = i.filter(|&i| self.shown_layout.as_ref() != Some(&self.layouts[i].0)) else {
+            return;
+        };
+        let (name, points, sizes) = self.layouts[i].clone();
+        self.set_points(&points, &sizes);
+        self.shown_layout = Some(name);
+    }
+
+    /// Sizes every buffer for `points` (one per LED, at most `wled::MAX_LEDS`), each LED averaging
+    /// a patch of the radius `sizes` gives it; colours set by hand keep their LEDs.
+    fn set_points(&mut self, points: &[[f32; 2]], sizes: &[f32]) {
+        let points = &points[..points.len().min(wled::MAX_LEDS)];
+        let n = points.len();
+        self.samples = Samples::sized(
+            points
+                .iter()
+                .enumerate()
+                .map(|(i, p)| (p[0], p[1], sizes.get(i).copied().unwrap_or(0.0))),
+        );
+        self.chosen.resize(n, [0; 3]);
+        self.gains.resize(n, [100; 3]);
+        self.channels.resize(n, [0, 1, 2]);
+        self.gamma.resize(n, 10);
+        self.copies.resize(n, 1);
+        self.drawn.resize(n, [0; 3]);
+        self.scratch.resize(n, [0; 3]);
+        self.out.resize(n, [0; 3]);
+        (self.blink, self.test) = (None, None);
+    }
+
+    /// Fills `out` with what the device shows now, calibrated: the layers drawn under its LEDs
+    /// within the flash limit (none: the colours set by hand), an Identify or the LED finder over
+    /// them, then colour order, gamma, white balance, brightness and, on a header, the current
+    /// limit. Returns the target of an Identify that just ended.
+    fn draw(&mut self, t: f64, master: u8, canvas: &mut Canvas, now: Instant) -> Option<[u16; 3]> {
+        let brightness = match &self.follows {
+            Some((layers, v)) if !self.fixed && !self.out.is_empty() => {
+                super::listen(layers);
+                glint_scenes::draw(
+                    layers,
+                    t,
+                    &self.samples,
+                    self.out.len(),
+                    canvas,
+                    &mut self.scratch,
+                    &mut self.out,
+                    None,
+                );
+                let dt = now.saturating_duration_since(self.drawn_at).as_secs_f32();
+                glint_safety::limit_flashes(&mut self.out, &self.drawn, dt);
+                self.drawn.copy_from_slice(&self.out);
+                self.drawn_at = now;
+                *v
+            }
+            _ => {
+                let n = self.out.len(); // colours kept from the last run wait for the layout
+                self.out.copy_from_slice(&self.chosen[..n]);
+                100
+            }
+        };
+        let mut ended = None;
+        if let Some((leds, steps, next)) = &mut self.blink {
+            if *next <= now {
+                (*steps, *next) = (steps.saturating_sub(1), *next + BLINK);
+            }
+            let leds = leds.start.min(self.out.len())..leds.end.min(self.out.len());
+            if *steps == 0 {
+                ended = Some([u16::from(self.number), leds.start as u16, leds.len() as u16]);
+                self.blink = None;
+            } else {
+                self.out[leds].fill(if *steps % 2 == 1 { IDENTIFY } else { [0; 3] });
+            }
+        }
+        if let Some((leds, until)) = &self.test {
+            if *until <= now {
+                self.test = None;
+            } else {
+                let n = self.out.len();
+                self.out.fill([0; 3]);
+                self.out[leds.start.min(n)..leds.end.min(n)].fill(IDENTIFY);
+            }
+        }
+        let dim = u32::from(brightness.min(100)) * u32::from(master.min(100));
+        for (((px, &gain), &ch), &gamma) in self
+            .out
+            .iter_mut()
+            .zip(&self.gains)
+            .zip(&self.channels)
+            .zip(&self.gamma)
+        {
+            super::calibrate(px, ch, gamma, gain, dim);
+        }
+        if self.header {
+            glint_safety::limit_current(
+                &mut self.out,
+                &self.copies,
+                glint_safety::HEADER_BUDGET_MA,
+            );
+        }
+        ended
+    }
+}
+
+/// Whether `address` is an ARGB header or channel of a USB board or hub ("usb:VVVV:PPPP:n").
+fn is_header(address: &str) -> bool {
+    address.starts_with(USB)
+        && address
+            .rsplit(':')
+            .next()
+            .is_some_and(|p| p.parse::<u8>().is_ok())
+}
+
+/// The first IPv4 address of `address` ("192.168.1.20", "wled-desk.local", either with ":port"),
+/// on WLED's port unless one is given; none for an empty address.
+fn resolve(address: &str) -> Option<SocketAddr> {
+    let address = address.trim();
+    if address.is_empty() {
+        return None;
+    }
+    let found = address
+        .to_socket_addrs()
+        .or_else(|_| (address, wled::PORT).to_socket_addrs())
+        .ok()?;
+    found.into_iter().find(SocketAddr::is_ipv4)
+}
+
+/// The layers device `n` follows: those on every output and those on it alone, the latter drawn
+/// over all its LEDs.
+fn follows(follow: &Follow, n: u8) -> Option<(Vec<Layer>, u8)> {
+    let (layers, v) = follow.layers_where(|t| t == Target::All || t == Target::Header(n))?;
+    Some((
+        layers
+            .into_iter()
+            .map(|l| Layer {
+                target: Target::All,
+                ..l
+            })
+            .collect(),
+        v,
+    ))
+}
+
+/// Turns every zone of `lights` dark through `link` (a WLED device goes back to its own lighting
+/// by itself).
+fn dark(link: &mut Option<Link>, lights: &[Light], on_event: &impl Fn(Event)) {
+    if let Some(k) = link {
+        for l in lights {
+            k.send(&l.address, &[], on_event);
+        }
+    }
+}
+
+/// Writes the colours set by hand on `lights` into `saved` and its file; devices not in `lights`
+/// (turned off) keep theirs.
+fn save(path: &Path, saved: &mut NetworkLighting, lights: &[Light], on_event: &impl Fn(Event)) {
+    for l in lights {
+        let entry = NetworkColours {
+            address: l.address.clone(),
+            colours: l.chosen.clone(),
+            fixed: l.fixed,
+        };
+        match saved.device.iter_mut().find(|d| d.address == l.address) {
+            Some(d) => *d = entry,
+            None => saved.device.push(entry),
+        }
+    }
+    if let Err(e) = glint_config::save(path, saved) {
+        on_event(Event::Problem(format!(
+            "Could not save the colours of the network devices: {e}"
+        )));
+    }
+}
+
+/// Sets `v` to the first `n` of `from`, the rest `none`.
+fn fill<T: Copy>(v: &mut Vec<T>, from: &[T], n: usize, none: T) {
+    v.clear();
+    v.extend(from.iter().take(n).copied());
+    v.resize(n, none);
+}
+
+/// How a worker's devices are reached.
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum Through {
+    Wled,
+    /// OpenRGB's SDK server, while OpenRGB owns the devices.
+    OpenRgb,
+    /// Windows Dynamic Lighting, while Glint RGB drives the devices itself.
+    Lamps,
+    /// USB devices driven from protocol files, while Glint RGB drives the devices itself.
+    Usb,
+}
+
+/// How the device at `address` is reached.
+fn through(address: &str) -> Through {
+    if address.starts_with(OPENRGB) {
+        Through::OpenRgb
+    } else if address.starts_with(LAMPS) {
+        Through::Lamps
+    } else if address.starts_with(USB) {
+        Through::Usb
+    } else {
+        Through::Wled
+    }
+}
+
+/// The link of a worker that does not send to WLED, open while its owner has the devices.
+enum Link {
+    OpenRgb(openrgb::Link),
+    Lamps(lamps::Link),
+    Usb(usb::Link),
+}
+
+impl Link {
+    fn upkeep(&mut self, now: Instant, on_event: &impl Fn(Event)) -> Instant {
+        match self {
+            Self::OpenRgb(k) => k.upkeep(now, on_event),
+            Self::Lamps(k) => k.upkeep(now, on_event),
+            Self::Usb(k) => k.upkeep(now, on_event),
+        }
+    }
+
+    fn send(
+        &mut self,
+        address: &str,
+        colours: &[[u8; 3]],
+        on_event: &impl Fn(Event),
+    ) -> Option<bool> {
+        match self {
+            Self::OpenRgb(k) => k.send(address, colours, on_event),
+            Self::Lamps(k) => k.send(address, colours, on_event),
+            Self::Usb(k) => k.send(address, colours, on_event),
+        }
+    }
+}
+
+/// `running` is the saved effect or scene, which the devices follow from the start (`lighting`
+/// keeps it); `serves` says which devices the worker streams to.
+pub fn run(
+    rx: Receiver<super::Job>,
+    on_event: impl Fn(Event),
+    running: &Path,
+    mut master: u8,
+    serves: Through,
+) {
+    let mut link: Option<Link> = None; // while its owner has the devices (`Command::Owner`)
+    let mut writes = Vec::new(); // `Command::Writes`, kept while the link is closed
+    let mut models = Vec::new(); // `Command::Models`, likewise
+    let socket = (serves == Through::Wled)
+        .then(|| UdpSocket::bind(("0.0.0.0", 0)).and_then(|s| s.set_nonblocking(true).map(|_| s)));
+    if let Some(Err(e)) = &socket {
+        on_event(Event::Problem(format!(
+            "Network devices are not available: {e}"
+        )));
+    }
+    let board = glint_config::load::<Running>(running).unwrap_or_default();
+    let mut follow = Follow {
+        on: true,
+        ..Follow::default()
+    };
+    follow.take(
+        &board
+            .scene
+            .map_or(Command::Effect(board.effect), |s| Command::Scene(Some(s))),
+    );
+    // colours set by hand, kept 2 s after the last change and at Quit
+    let colours_file = running.with_file_name(match serves {
+        Through::Wled => "network-lighting.toml",
+        Through::OpenRgb => "openrgb-lighting.toml",
+        Through::Lamps => "lamps-lighting.toml",
+        Through::Usb => "usb-lighting.toml",
+    });
+    let mut saved = glint_config::load::<NetworkLighting>(&colours_file).unwrap_or_default();
+    let mut save_due: Option<Instant> = None;
+
+    let mut lights: Vec<Light> = Vec::new();
+    let (mut canvas, mut buf, start) = (Canvas::default(), [0; wled::PACKET], Instant::now());
+    let (mut paused, mut due, mut pending) = (false, Instant::now() + IDLE, None);
+    loop {
+        let (command, _done) = match super::next(&rx, &mut pending, due, |_, _| false) {
+            Err(super::Quit) => break,
+            Ok(Some(job)) => job,
+            Ok(None) => {
+                let now = Instant::now();
+                due = now
+                    + if paused || lights.is_empty() {
+                        IDLE
+                    } else {
+                        frame_gap()
+                    };
+                if save_due.is_some_and(|t| t <= now) {
+                    save_due = None;
+                    save(&colours_file, &mut saved, &lights, &on_event);
+                }
+                due = save_due.map_or(due, |t| due.min(t));
+                if let Some(k) = &mut link {
+                    due = due.min(k.upkeep(now, &on_event));
+                }
+                if paused {
+                    continue;
+                }
+                if lights.iter().any(|l| l.follows.is_some() && !l.fixed) {
+                    FRAMES[serves as usize].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                }
+                for l in &mut lights {
+                    if let Some((layers, _)) = &l.follows {
+                        super::listen(layers);
+                    }
+                    if let Some(target) =
+                        l.draw(start.elapsed().as_secs_f64(), master, &mut canvas, now)
+                    {
+                        on_event(Event::Identifying { target, on: false });
+                    }
+                    if let Some(k) = &mut link {
+                        l.meter.count(k.send(&l.address, &l.out, &on_event));
+                        continue;
+                    }
+                    let to = match l.to.get() {
+                        Some(None)
+                            if !l.told
+                                && !l.address.trim().is_empty()
+                                && through(&l.address) == Through::Wled =>
+                        {
+                            l.told = true;
+                            on_event(Event::Problem(format!(
+                                "Could not find the network device at \"{}\"; check its address on the Devices page.",
+                                l.address
+                            )));
+                            None
+                        }
+                        found => found.copied().flatten(),
+                    };
+                    let (Some(Ok(socket)), Some(to)) = (&socket, to) else {
+                        continue;
+                    };
+                    let sent =
+                        wled::send_frame(&l.out, &mut buf, |p| socket.send_to(p, to).map(drop));
+                    // a full send buffer only drops this frame; anything else is reported once
+                    let failed = sent
+                        .as_ref()
+                        .is_err_and(|e| e.kind() != std::io::ErrorKind::WouldBlock);
+                    if failed && !l.failing {
+                        on_event(Event::Problem(format!(
+                            "Could not send to the network device at \"{}\": {}",
+                            l.address,
+                            sent.as_ref().unwrap_err()
+                        )));
+                    }
+                    l.failing = failed;
+                    l.meter.count(if failed {
+                        Some(false)
+                    } else {
+                        sent.is_ok().then_some(true)
+                    }); // a full buffer held it back
+                }
+                continue;
+            }
+        };
+        let light = |lights: &mut Vec<Light>, n: u8| lights.iter_mut().position(|l| l.number == n);
+        match command {
+            Command::Network(mut list) => {
+                list.retain(|(_, a)| through(a) == serves);
+                // a device turned off goes dark before it is let go
+                if let Some(k) = &mut link {
+                    for l in lights
+                        .iter()
+                        .filter(|l| !list.iter().any(|(n, _)| *n == l.number))
+                    {
+                        k.send(&l.address, &[], &on_event);
+                    }
+                }
+                lights.retain(|l| list.iter().any(|(n, _)| *n == l.number));
+                for (n, address) in &list {
+                    match light(&mut lights, *n) {
+                        None => {
+                            let mut l = Light::new(*n, address);
+                            if let Some(s) = saved.device.iter().find(|d| d.address == *address) {
+                                (l.chosen, l.fixed) = (s.colours.clone(), s.fixed);
+                            }
+                            lights.push(l);
+                        }
+                        Some(i) if lights[i].address != *address => {
+                            let fresh = Light::new(*n, address);
+                            (
+                                lights[i].to,
+                                lights[i].address,
+                                lights[i].failing,
+                                lights[i].told,
+                                lights[i].meter,
+                            ) = (fresh.to, fresh.address, false, false, fresh.meter);
+                        }
+                        Some(_) => {}
+                    }
+                }
+            }
+            Command::Layout {
+                header,
+                layout,
+                points,
+                sizes,
+            } => {
+                if let Some(l) = light(&mut lights, header).map(|i| &mut lights[i]) {
+                    if l.shown_layout.as_ref() == Some(&layout) {
+                        l.shown_layout = None; // its places changed: sample them again
+                    }
+                    l.layouts.retain(|s| s.0 != layout);
+                    l.layouts.push((layout, points, sizes));
+                    l.use_layout(follow.layout());
+                }
+            }
+            Command::Balance {
+                header,
+                gains,
+                channels,
+                gamma,
+                copies,
+            } => {
+                if let Some(l) = light(&mut lights, header).map(|i| &mut lights[i]) {
+                    let n = l.out.len();
+                    fill(&mut l.copies, &copies, n, 1);
+                    fill(&mut l.gains, &gains, n, [100; 3]);
+                    fill(&mut l.channels, &channels, n, [0, 1, 2]);
+                    fill(&mut l.gamma, &gamma, n, 10);
+                }
+            }
+            Command::Colour {
+                header,
+                first,
+                count,
+                rgb,
+            } if lights.iter().any(|l| l.number == header) => {
+                if let Some(l) = light(&mut lights, header).map(|i| &mut lights[i]) {
+                    let n = l.chosen.len();
+                    let from = usize::from(first).min(n);
+                    l.chosen[from..(from + usize::from(count)).min(n)].fill(rgb);
+                    l.fixed = true;
+                    save_due = Some(Instant::now() + SAVE_AFTER);
+                }
+            }
+            // a colour on an output of another worker leaves these as they are
+            Command::Colour { .. } => {}
+            Command::Identify {
+                header,
+                first,
+                count,
+            } => {
+                if let Some(l) = light(&mut lights, header).map(|i| &mut lights[i]) {
+                    let leds = usize::from(first)..usize::from(first) + usize::from(count);
+                    l.blink = Some((leds, BLINK_STEPS, Instant::now()));
+                    on_event(Event::Identifying {
+                        target: [u16::from(header), first, count],
+                        on: true,
+                    });
+                }
+            }
+            Command::StopIdentify {
+                header,
+                first,
+                count,
+            } => {
+                if let Some(l) = light(&mut lights, header).map(|i| &mut lights[i]) {
+                    l.blink = None;
+                    on_event(Event::Identifying {
+                        target: [u16::from(header), first, count],
+                        on: false,
+                    });
+                }
+            }
+            Command::LightFrom { header, first } => {
+                if let Some(l) = light(&mut lights, header).map(|i| &mut lights[i]) {
+                    l.test = Some((usize::from(first)..usize::MAX, Instant::now() + TEST));
+                }
+            }
+            Command::LightOne { header, index } => {
+                if let Some(l) = light(&mut lights, header).map(|i| &mut lights[i]) {
+                    let i = usize::from(index);
+                    l.test = Some((i..i + 1, Instant::now() + TEST));
+                }
+            }
+            Command::Writes(keys) => {
+                if let Some(Link::Usb(k)) = &mut link {
+                    k.writes.clone_from(&keys);
+                }
+                writes = keys;
+            }
+            Command::Models(chosen) => {
+                if let Some(Link::Usb(k)) = &mut link {
+                    k.set_models(chosen.clone());
+                }
+                models = chosen;
+            }
+            Command::EndTest => lights.iter_mut().for_each(|l| l.test = None),
+            Command::Pause => {
+                paused = true;
+                dark(&mut link, &lights, &on_event);
+            }
+            Command::Resume => paused = false,
+            Command::Owner(owner) => {
+                let ours = match serves {
+                    Through::OpenRgb => owner.as_deref() == Some("openrgb"),
+                    Through::Lamps | Through::Usb => owner.is_none(),
+                    Through::Wled => false,
+                };
+                if ours && link.is_none() {
+                    link = Some(match serves {
+                        Through::OpenRgb => Link::OpenRgb(openrgb::Link::new(&on_event)),
+                        Through::Usb => {
+                            let mut k = usb::Link::new(&on_event, writes.clone());
+                            k.set_models(models.clone());
+                            Link::Usb(k)
+                        }
+                        _ => Link::Lamps(lamps::Link::new(&on_event)),
+                    });
+                } else if !ours && link.is_some() {
+                    dark(&mut link, &lights, &on_event);
+                    link = None;
+                }
+            }
+            Command::Brightness(v) => master = v,
+            command => {
+                if matches!(command, Command::AllOff) {
+                    lights.iter_mut().for_each(|l| l.chosen.fill([0; 3]));
+                }
+                if matches!(
+                    command,
+                    Command::Effect(_) | Command::Scene(_) | Command::AllOff
+                ) {
+                    lights.iter_mut().for_each(|l| l.fixed = false);
+                    save_due = Some(Instant::now() + SAVE_AFTER);
+                }
+                follow.take(&command);
+            }
+        }
+        for l in &mut lights {
+            l.follows = follows(&follow, l.number);
+            l.use_layout(follow.layout());
+        }
+        due = Instant::now();
+    }
+    if save_due.is_some() {
+        save(&colours_file, &mut saved, &lights, &on_event);
+    }
+    dark(&mut link, &lights, &on_event); // quitting
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use glint_api::{Effect, Kind};
+
+    #[test]
+    fn an_address_is_looked_up_beside_the_worker() {
+        let l = Light::new(4, "127.0.0.1");
+        let found = (0..100).find_map(|_| {
+            l.to.get().copied().or_else(|| {
+                std::thread::sleep(Duration::from_millis(10));
+                None
+            })
+        });
+        assert_eq!(
+            found,
+            Some(Some(SocketAddr::from(([127, 0, 0, 1], wled::PORT))))
+        );
+        assert_eq!(
+            Light::new(5, "openrgb:Board/Z").to.get(),
+            Some(&None),
+            "only WLED addresses are looked up"
+        );
+    }
+
+    #[test]
+    fn a_light_follows_the_effect_or_its_fixed_colour_calibrated_and_blinks_for_identify() {
+        let mut l = Light::new(4, "");
+        l.set_points(&[[10.0, 10.0], [20.0, 10.0]], &[]);
+        let red = Effect {
+            colour: [200, 0, 0],
+            ..Kind::Solid.defaults()
+        };
+        l.follows = Some((vec![Layer::whole(red)], 50));
+        let (mut canvas, now) = (Canvas::default(), Instant::now());
+        l.draw(0.0, 100, &mut canvas, now);
+        assert!(l.out[0][0] < 10, "from dark no faster than the flash limit");
+        l.draw(0.0, 100, &mut canvas, now + Duration::from_secs(1));
+        assert_eq!(
+            l.out,
+            vec![[100, 0, 0]; 2],
+            "the effect at the schedule's brightness"
+        );
+        (l.chosen, l.fixed, l.channels) = (
+            vec![[0, 0, 255], [10, 20, 30]],
+            true,
+            vec![[0, 1, 2], [1, 0, 2]],
+        );
+        l.draw(0.0, 100, &mut canvas, now);
+        assert_eq!(
+            l.out,
+            vec![[0, 0, 255], [20, 10, 30]],
+            "fixed colours over the effect, LED 1 in GRB"
+        );
+        l.blink = Some((0..1, 2, now));
+        l.follows = None;
+        l.draw(0.0, 100, &mut canvas, now);
+        assert_eq!(l.out[0], IDENTIFY);
+        assert_eq!(
+            l.draw(0.0, 100, &mut canvas, now + BLINK),
+            Some([4, 0, 1]),
+            "Identify ended"
+        );
+        assert_eq!(l.out[0], [0, 0, 255], "back to its colour");
+    }
+
+    #[test]
+    fn a_device_follows_layers_on_every_output_and_on_it_alone() {
+        let wave = Kind::RainbowWave.defaults();
+        let on = |target| Layer {
+            target,
+            ..Layer::whole(wave)
+        };
+        let mut f = Follow {
+            on: true,
+            ..Follow::default()
+        };
+        f.take(&Command::Scene(Some(glint_scenes::Scene {
+            name: "s".into(),
+            layer: vec![
+                on(Target::Header(4)),
+                on(Target::Header(1)),
+                Layer::whole(wave),
+            ],
+            ..Default::default()
+        })));
+        assert_eq!(
+            follows(&f, 4),
+            Some((vec![Layer::whole(wave); 2], 100)),
+            "its own layer, drawn over it all, and the one on every output"
+        );
+        assert_eq!(follows(&f, 5), Some((vec![Layer::whole(wave)], 100)));
+    }
+
+    #[test]
+    fn the_setup_and_the_stream_agree_on_the_led_limit() {
+        assert_eq!(wled::MAX_LEDS, usize::from(glint_config::MAX_NETWORK_LEDS));
+    }
+
+    #[test]
+    fn colours_set_by_hand_are_kept_and_devices_turned_off_keep_theirs() {
+        let path = std::env::temp_dir().join(format!(
+            "glint-network-lighting-{}.toml",
+            std::process::id()
+        ));
+        let gone = NetworkColours {
+            address: "10.0.0.9".into(),
+            colours: vec![[1, 2, 3]],
+            fixed: true,
+        };
+        let mut saved = NetworkLighting {
+            device: vec![gone.clone()],
+        };
+        let mut l = Light::new(4, "");
+        (l.address, l.chosen, l.fixed) = ("lamparray:1234:5678".into(), vec![[9, 0, 0]; 2], true);
+        save(&path, &mut saved, &[l], &|e| panic!("{e:?}"));
+        let back = glint_config::load::<NetworkLighting>(&path).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!(
+            back.device,
+            vec![
+                gone,
+                NetworkColours {
+                    address: "lamparray:1234:5678".into(),
+                    colours: vec![[9, 0, 0]; 2],
+                    fixed: true
+                }
+            ]
+        );
+        let mut l = Light::new(4, "");
+        l.chosen = back.device[1].colours.clone();
+        l.draw(0.0, 100, &mut Canvas::default(), Instant::now()); // before its layout: nothing to show yet
+        l.set_points(&[[0.0, 0.0]; 3], &[]);
+        assert_eq!(
+            l.chosen,
+            vec![[9, 0, 0], [9, 0, 0], [0, 0, 0]],
+            "kept colours fill the LEDs they had"
+        );
+    }
+
+    #[test]
+    fn addresses_resolve_to_ipv4_on_the_wled_port() {
+        assert_eq!(
+            resolve("192.168.1.20"),
+            Some(SocketAddr::from(([192, 168, 1, 20], wled::PORT)))
+        );
+        assert_eq!(
+            resolve("192.168.1.20:4048"),
+            Some(SocketAddr::from(([192, 168, 1, 20], 4048)))
+        );
+        assert_eq!(resolve(""), None);
+    }
+}

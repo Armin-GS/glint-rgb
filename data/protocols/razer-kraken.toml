@@ -1,0 +1,57 @@
+# Razer Kraken V3 and Kraken Ultimate headsets: one colour for both ear cups. Output reports of
+# 9 bytes with report ID 40 on the consumer collection of interface 3: 40 01 00 00 08 once at
+# start, then 40 03 00 and the colour each frame, 1 ms apart. Volatile: audio settings and the
+# save command are never sent.
+report = "output"
+length = 9
+per_packet = 1
+gap_ms = 1
+values = []
+start = ["40 01 00 00 08"]
+before = []
+frame = "40 03 00 {rgb}"
+then = []
+
+[[device]]
+name = "Razer Kraken V3"
+kind = "headset"
+vid = "1532"
+pid = "0533"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 1
+values = []
+
+[[device]]
+name = "Razer Kraken V3"
+kind = "headset"
+vid = "1532"
+pid = "0537"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 1
+values = []
+
+[[device]]
+name = "Razer Kraken V3"
+kind = "headset"
+vid = "1532"
+pid = "0549"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 1
+values = []
+
+[[device]]
+name = "Razer Kraken Ultimate"
+kind = "headset"
+vid = "1532"
+pid = "0527"
+interface = 3
+usage_page = "000C"
+usage = "0001"
+leds = 1
+values = []

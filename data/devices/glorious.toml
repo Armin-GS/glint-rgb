@@ -1,0 +1,125 @@
+[[device]]
+name = "Glorious GMMK Pro QMK Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Glorious GMMK Pro QMK Keyboard"
+vid = "320F"
+pid = "5044"
+tier = "read-only"
+
+[[device]]
+name = "Glorious Model D / D-"
+kind = "mouse"
+bus = "usb"
+family = "Genesis Xenon 200"
+vid = "258A"
+pid = "0033"
+tier = "read-only"
+save = "yes"
+direct = "n/a"
+effects = "yes"
+
+[[device]]
+name = "Glorious Model D Wireless"
+kind = "mouse"
+bus = "usb"
+family = "Glorious Model D Wireless"
+vid = "258A"
+pid = "2023"
+tier = "read-only"
+
+[[device]]
+name = "Glorious Model D Wireless"
+kind = "mouse"
+bus = "usb"
+family = "Glorious Model D Wireless"
+vid = "258A"
+pid = "2025"
+tier = "read-only"
+
+[[device]]
+name = "Glorious Model D Wireless - Wired "
+kind = "mouse"
+bus = "usb"
+family = "Glorious Model D Wireless - Wired "
+vid = "258A"
+pid = "2012"
+tier = "read-only"
+
+[[device]]
+name = "Glorious Model D Wireless - Wired "
+kind = "mouse"
+bus = "usb"
+family = "Glorious Model D Wireless - Wired "
+vid = "258A"
+pid = "2014"
+tier = "read-only"
+
+[[device]]
+name = "Glorious Model I"
+kind = "mouse"
+bus = "usb"
+family = "Laview Technology Mice"
+vid = "22D4"
+pid = "1503"
+tier = "read-only"
+save = "automatic"
+direct = "n/a"
+effects = "yes"
+
+[[device]]
+name = "Glorious Model O / O-"
+kind = "mouse"
+bus = "usb"
+family = "Genesis Xenon 200"
+vid = "258A"
+pid = "0036"
+tier = "read-only"
+save = "yes"
+direct = "n/a"
+effects = "yes"
+
+[[device]]
+name = "Glorious Model O Eternal"
+kind = "mouse"
+bus = "usb"
+family = "Glorious mouse"
+vid = "3794"
+pid = "A000"
+tier = "read-only"
+
+[[device]]
+name = "Glorious Model O Wireless"
+kind = "mouse"
+bus = "usb"
+family = "Glorious Model O Wireless"
+vid = "258A"
+pid = "2022"
+tier = "read-only"
+
+[[device]]
+name = "Glorious Model O Wireless"
+kind = "mouse"
+bus = "usb"
+family = "Glorious Model O Wireless"
+vid = "258A"
+pid = "2024"
+tier = "read-only"
+
+[[device]]
+name = "Glorious Model O Wireless - Wired "
+kind = "mouse"
+bus = "usb"
+family = "Glorious Model O Wireless - Wired "
+vid = "258A"
+pid = "2011"
+tier = "read-only"
+
+[[device]]
+name = "Glorious Model O Wireless - Wired "
+kind = "mouse"
+bus = "usb"
+family = "Glorious Model O Wireless - Wired "
+vid = "258A"
+pid = "2013"
+tier = "read-only"

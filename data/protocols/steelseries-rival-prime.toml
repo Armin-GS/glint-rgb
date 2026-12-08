@@ -1,0 +1,19 @@
+# SteelSeries Prime: one zone. Output reports: report ID 0, command 62 01, the colour, and the
+# colour again at byte 18. Volatile: the mouse keeps a change only after its save command,
+# which is never sent.
+report = "output"
+length = 643
+per_packet = 1
+values = []
+start = []
+frame = "00 62 01 {rgb} {at 18} {rgb}"
+then = []
+
+[[device]]
+name = "SteelSeries Prime"
+kind = "mouse"
+vid = "1038"
+pid = "182E"
+interface = 0
+leds = 1
+values = []

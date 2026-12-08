@@ -1,0 +1,11 @@
+[[device]]
+name = "XPG Summoner Gaming Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "XPG Summoner Keyboard"
+vid = "125F"
+pid = "9418"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

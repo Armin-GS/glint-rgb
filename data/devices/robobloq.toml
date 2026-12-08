@@ -1,0 +1,11 @@
+[[device]]
+name = "Robobloq Monitor Light Strip"
+kind = "ledstrip"
+bus = "usb"
+family = "Robobloq Monitor Light Strip"
+vid = "1A86"
+pid = "FE07"
+tier = "read-only"
+save = "automatic"
+direct = "yes"
+effects = "yes"

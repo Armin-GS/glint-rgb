@@ -1,0 +1,61 @@
+# Corsair HS80 RGB through its USB and wireless receivers. Output reports 02 of 64 bytes on HID
+# interface 3 (usage page FF42, usage 1). Start: software control (08 01 03 00 02), the lighting
+# endpoint (08 0D 00 01) and full brightness. Each frame: the colours written to the lighting
+# endpoint. Volatile: the save command is never sent; after the headset sleeps, it shows its own
+# lighting until the app restarts it.
+report = "output"
+length = 64
+per_packet = 2
+values = []
+start = ["02 08 01 03 00 02", "02 08 0D 00 01", "02 08 01 02 00 E8 03"]
+before = []
+frame = "02 08 06 00 09 00 00 00 {r 0 1} 00 {r 1 2} {g 0 1} 00 {g 1 2} {b 0 1} 00 {b 1 2}"
+then = []
+
+[[device]]
+name = "Corsair HS80 RGB USB Gaming Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A69"
+interface = 3
+usage_page = "FF42"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 0], [0, 1]]
+
+[[device]]
+name = "Corsair HS80 RGB USB Gaming Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A71"
+interface = 3
+usage_page = "FF42"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 0], [0, 1]]
+
+[[device]]
+name = "Corsair HS80 RGB Wireless Gaming Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A6B"
+interface = 3
+usage_page = "FF42"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 0], [0, 1]]
+
+[[device]]
+name = "Corsair HS80 RGB Wireless Gaming Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A73"
+interface = 3
+usage_page = "FF42"
+usage = "0001"
+leds = 2
+values = []
+at = [[0, 0], [0, 1]]

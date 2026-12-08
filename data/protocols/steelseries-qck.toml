@@ -1,0 +1,84 @@
+# SteelSeries QcK Prism mats with two zones (top and bottom). One feature report of 525 bytes
+# per frame: report ID 0, 0E, 02 at byte 3, then 12 bytes per zone from byte 5: its colour,
+# FF 32 C8, 01 at its tenth byte (the second zone also at its ninth) and its number at its
+# twelfth; then output report 0D. Volatile: effects and the save command are never sent.
+report = "feature"
+length = 525
+per_packet = 2
+values = []
+start = []
+before = []
+frame = "00 0E 00 02 00 {rgb 0 1} FF 32 C8 {at 14} 01 {at 17} {rgb 1 2} FF 32 C8 {at 25} 01 01 00 01"
+then = ["00 0D"]
+then_report = "output"
+then_length = 65
+
+[[device]]
+name = "SteelSeries QcK Prism Medium"
+kind = "mousemat"
+vid = "1038"
+pid = "150A"
+interface = 0
+leds = 2
+values = []
+at = [[0, 0], [1, 1]]
+
+[[device]]
+name = "SteelSeries QcK Prism Medium"
+kind = "mousemat"
+vid = "1038"
+pid = "150D"
+interface = 0
+leds = 2
+values = []
+at = [[0, 0], [1, 1]]
+
+[[device]]
+name = "SteelSeries QcK Prism 3XL"
+kind = "mousemat"
+vid = "1038"
+pid = "1516"
+interface = 0
+leds = 2
+values = []
+at = [[0, 0], [1, 1]]
+
+[[device]]
+name = "SteelSeries QcK Prism 5XL"
+kind = "mousemat"
+vid = "1038"
+pid = "151A"
+interface = 0
+leds = 2
+values = []
+at = [[0, 0], [1, 1]]
+
+[[device]]
+name = "SteelSeries QcK Prism XL Destiny Edition"
+kind = "mousemat"
+vid = "1038"
+pid = "151E"
+interface = 0
+leds = 2
+values = []
+at = [[0, 0], [1, 1]]
+
+[[device]]
+name = "SteelSeries QcK Prism XL Destiny Lightfall Edition"
+kind = "mousemat"
+vid = "1038"
+pid = "1520"
+interface = 0
+leds = 2
+values = []
+at = [[0, 0], [1, 1]]
+
+[[device]]
+name = "SteelSeries QcK Prism XL Destiny Edition"
+kind = "mousemat"
+vid = "1038"
+pid = "3769"
+interface = 0
+leds = 2
+values = []
+at = [[0, 0], [1, 1]]

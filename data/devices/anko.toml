@@ -1,0 +1,23 @@
+[[device]]
+name = "Anko KM43243952 USB Gaming Mouse"
+kind = "mouse"
+bus = "usb"
+family = "Instant mouse"
+vid = "30FA"
+pid = "1440"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"
+
+[[device]]
+name = "Anko KM43277483 USB Gaming Mouse"
+kind = "mouse"
+bus = "usb"
+family = "Instant mouse"
+vid = "30FA"
+pid = "1540"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

@@ -1,0 +1,11 @@
+[[device]]
+name = "Bloody B820R"
+kind = "keyboard"
+bus = "usb"
+family = "A4Tech Bloody B820R"
+vid = "09DA"
+pid = "FA10"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"

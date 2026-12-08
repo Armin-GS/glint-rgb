@@ -1,0 +1,11 @@
+[[device]]
+name = "Skydimo SK0902"
+kind = "headsetstand"
+bus = "usb"
+family = "Skydimo SK0902"
+vid = "1A86"
+pid = "E316"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"

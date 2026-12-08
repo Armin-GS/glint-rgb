@@ -1,0 +1,11 @@
+[[device]]
+name = "Lego Dimensions Toypad Base"
+kind = "case"
+bus = "usb"
+family = "Lego Dimensions Toypad Base"
+vid = "0E6F"
+pid = "0241"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

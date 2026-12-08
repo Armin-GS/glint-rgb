@@ -1,0 +1,11 @@
+[[device]]
+name = "Acer Predator Gaming Mouse (Rival 300)"
+kind = "mouse"
+bus = "usb"
+family = "Steel Series Rival 3"
+vid = "1038"
+pid = "1714"
+tier = "read-only"
+save = "yes"
+direct = "yes"
+effects = "yes"

@@ -1,0 +1,11 @@
+[[device]]
+name = "Creative SoundBlasterX G6"
+kind = "headset"
+bus = "usb"
+family = "Creative Sound BlasterX G6"
+vid = "041E"
+pid = "3256"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"

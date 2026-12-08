@@ -1,0 +1,11 @@
+[[device]]
+name = "N5312A USB Optical Mouse"
+kind = "mouse"
+bus = "usb"
+family = "N5312A mouse"
+vid = "4E53"
+pid = "5406"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

@@ -1,0 +1,21 @@
+# Corsair MM800 RGB Polaris. Output reports of 65 bytes. Start: 00 07 05 02 00 01; 00 07 04 02. Each
+# frame: 1 report carrying the colours. Volatile: DPI, profiles, hardware lighting and the save
+# command are never sent.
+report = "output"
+length = 65
+per_packet = 15
+values = []
+start = ["00 07 05 02 00 01", "00 07 04 02"]
+before = []
+frame = "00 07 22 14 00 {rgb 0 15}"
+then = []
+
+[[device]]
+name = "Corsair MM800 RGB Polaris"
+kind = "mousemat"
+vid = "1B1C"
+pid = "1B3B"
+interface = 0
+leds = 15
+values = []
+at = [[7, 0], [7, 2], [7, 4], [7, 6], [7, 7], [6, 7], [5, 7], [4, 7], [3, 7], [2, 7], [1, 7], [1, 5], [1, 3], [1, 2], [1, 0]]

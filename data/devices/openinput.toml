@@ -1,0 +1,8 @@
+[[device]]
+name = "openinput"
+kind = "mouse"
+bus = "usb"
+family = "openinput mouse"
+vid = "1D50"
+pid = "616A"
+tier = "read-only"

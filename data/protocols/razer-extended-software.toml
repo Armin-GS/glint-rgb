@@ -1,0 +1,45 @@
+# Razer extended matrix, switched to software mode first. Feature reports of 91 bytes: report ID, status, transaction ID, two bytes of packets
+# left, protocol type, data size, command class and ID, 80 argument bytes, XOR of bytes 3 to
+# 88, a reserved byte. Every command here is volatile (nothing is stored on the device).
+report = "feature"
+length = 91
+per_packet = "cols"
+values = ["rid", "tid", "size", "cols"]
+start = ["{rid} 00 {tid} 00 00 00 02 00 04 03 00 {at 89} {xor 3 88} 00"]
+# custom frame, one row of LEDs (row, first and last column, colours)
+frame = "{rid} 00 {tid} 00 00 00 {size} 0F 03 00 00 {row} 00 {last} {rgb} {at 89} {xor 3 88} 00"
+# switch to the custom frame just sent
+then = ["{rid} 00 {tid} 00 00 00 0C 0F 02 00 00 08 {at 89} {xor 3 88} 00"]
+
+[[device]]
+name = "Razer Firefly Hyperflux"
+kind = "mousemat"
+vid = "1532"
+pid = "0068"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 14
+values = [0, 63, 47, 14]
+
+[[device]]
+name = "Razer Charging Pad Chroma"
+kind = "accessory"
+vid = "1532"
+pid = "0F26"
+interface = 0
+usage_page = "000C"
+usage = "0001"
+leds = 10
+values = [0, 31, 35, 10]
+
+[[device]]
+name = "Razer Mouse Dock Chroma"
+kind = "light"
+vid = "1532"
+pid = "007E"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 31, 8, 1]

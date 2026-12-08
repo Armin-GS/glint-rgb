@@ -1,0 +1,11 @@
+[[device]]
+name = "AntEsports GM600 USB Gaming Mouse"
+kind = "mouse"
+bus = "usb"
+family = "Instant mouse"
+vid = "30FA"
+pid = "1040"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

@@ -1,0 +1,272 @@
+// Inputs page: what effects can react to, in four tiles of one size: audio (live bands), the
+// screen (the grid the Screen effect sees), processor and graphics card (live meters) and the
+// games (one row each, with Set up and Remove where a game needs a config file). A dot shows
+// whether an input runs now and pulses while it does; values show only while one runs.
+
+import { Button, ComboBox, ScrollView, Slider } from "std-widgets.slint";
+import { Theme } from "../theme/steel.slint";
+import { Card, HoldButton } from "../components/basics.slint";
+
+export global InputsState {
+    // the inputs running now, as bits: 1 audio, 2 screen, 4 a game, 8 key presses, 16 sensors
+    in property <int> running;
+    // level, bass, middle, treble, 0 to 1
+    in property <[float]> audio: [0, 0, 0, 0];
+    in property <image> screen;
+    // 0 to 1
+    in property <float> load;
+    in property <float> graphics-load;
+    // per game row (Counter-Strike 2, Dota 2, League of Legends, Forza, Rocket League): its data
+    // arrives now, and it is set up (Counter-Strike 2, Dota 2 and Rocket League)
+    in property <[bool]> receiving: [false, false, false, false, false];
+    in property <[bool]> set-up: [false, false, false, false, false];
+    // the outputs and displays to choose from, the default or main one first, and the choices
+    in property <[string]> outputs: ["Default output"];
+    in property <int> output;
+    in property <[string]> displays: ["Main display"];
+    in property <int> display;
+    // percent, 50 to 200
+    in property <int> sensitivity: 100;
+    callback set-up-game(int);
+    callback remove-game(int);
+    callback choose-output(int);
+    callback choose-display(int);
+    callback set-sensitivity(int);
+}
+
+// A dot: lit and pulsing while the input runs, grey otherwise; always the same size.
+component Live inherits Rectangle {
+    in property <bool> on;
+    width: 18px;
+    height: 18px;
+    accessible-role: text;
+    accessible-label: root.on ? "Running" : "Not running";
+    Rectangle {
+        // the clock is read only while on, so an idle dot never asks for redraws
+        property <float> pulse: root.on ? 0.5 + 0.5 * Math.sin(animation-tick() / 1ms * 0.25deg) : 0;
+        width: 10px + 8px * self.pulse;
+        height: self.width;
+        border-radius: self.width / 2;
+        background: Theme.verified.with-alpha(root.on ? 0.25 * (1 - self.pulse) + 0.1 : 0);
+    }
+    Rectangle {
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        background: root.on ? Theme.verified : Theme.line;
+    }
+}
+
+component Tile inherits Card {
+    in property <string> title;
+    in property <string> used;
+    in property <bool> on;
+    height: 340px;
+    min-width: 420px;
+    VerticalLayout {
+        padding: 16px;
+        padding-left: 18px;
+        padding-right: 18px;
+        spacing: 12px;
+        HorizontalLayout {
+            spacing: 10px;
+            Live { on: root.on; }
+            Text { text: root.title; color: Theme.text-high; font-size: 16px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; }
+            Text { text: root.used; color: Theme.text-low; font-size: 12px; vertical-alignment: center; }
+        }
+        @children
+    }
+}
+
+component Meter inherits HorizontalLayout {
+    in property <string> label;
+    in property <float> value;
+    in property <bool> on;
+    spacing: 12px;
+    Text { text: root.label; color: Theme.text-mid; font-size: 13px; width: 110px; vertical-alignment: center; }
+    VerticalLayout {
+        alignment: center;
+        horizontal-stretch: 1;
+        Rectangle {
+            height: 8px;
+            border-radius: 4px;
+            background: Theme.raised;
+            Rectangle {
+                x: 0;
+                width: parent.width * (root.on ? Math.clamp(root.value, 0, 1) : 0);
+                border-radius: 4px;
+                background: root.value > 0.8 ? Theme.danger : root.value > 0.5 ? Theme.attention : Theme.verified;
+                animate width { duration: 300ms; }
+            }
+        }
+    }
+    Text { text: root.on ? Math.round(root.value * 100) + " %" : "-"; color: Theme.text-high; font-size: 13px; width: 48px; horizontal-alignment: right; vertical-alignment: center; }
+}
+
+component GameRow inherits Rectangle {
+    in property <string> name;
+    in property <string> detail;
+    in property <bool> receiving;
+    // 0 nothing to set up, 1 can be set up, 2 set up
+    in property <int> setup;
+    callback set-up();
+    callback remove();
+    height: 42px;
+    border-radius: 8px;
+    background: Theme.raised;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 8px;
+        spacing: 12px;
+        Live { y: (parent.height - self.height) / 2; on: root.receiving; }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Text { text: root.name; color: Theme.text-high; font-size: 13px; font-weight: 600; }
+            Text { text: root.detail; color: Theme.text-mid; font-size: 12px; overflow: elide; }
+        }
+        if root.setup > 0: VerticalLayout {
+            alignment: center;
+            Button { text: root.setup == 2 ? "Set up again" : "Set up"; clicked => { root.set-up(); } }
+        }
+        if root.setup == 2: VerticalLayout {
+            alignment: center;
+            HoldButton { text: "Remove"; hint: "Hold to remove"; confirmed => { root.remove(); } }
+        }
+    }
+}
+
+export component InputsPage inherits Rectangle {
+    property <bool> audio-on: Math.mod(InputsState.running, 2) == 1;
+    property <bool> screen-on: Math.mod(InputsState.running / 2, 2) >= 1;
+    property <bool> games-on: Math.mod(InputsState.running / 4, 2) >= 1;
+    property <bool> sensors-on: InputsState.running >= 16;
+    scroll := ScrollView {
+        VerticalLayout {
+            width: max(scroll.visible-width, 900px);
+            padding: 24px;
+            padding-left: 28px;
+            padding-right: 28px;
+            spacing: 14px;
+            alignment: start;
+            Text { text: "Inputs"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
+            Text { text: "What effects can react to. Each input runs only while an effect follows it; nothing leaves this PC."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
+            GridLayout {
+                spacing: 16px;
+                Tile {
+                    row: 0;
+                    col: 0;
+                    title: "Audio";
+                    used: "Audio pulse, Audio spectrum";
+                    on: root.audio-on;
+                    ComboBox {
+                        model: InputsState.outputs;
+                        current-index: InputsState.output;
+                        selected => { InputsState.choose-output(self.current-index); }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        height: 100px;
+                        for v[i] in InputsState.audio: VerticalLayout {
+                            spacing: 4px;
+                            Rectangle {
+                                vertical-stretch: 1;
+                                Rectangle {
+                                    y: parent.height - self.height;
+                                    height: parent.height * (root.audio-on ? Math.clamp(v, 0, 1) : 0);
+                                    border-radius: 2px;
+                                    background: Theme.accent;
+                                    animate height { duration: 100ms; }
+                                }
+                            }
+                            Text { text: ["Level", "Bass", "Middle", "Treble"][i]; color: Theme.text-low; font-size: 11px; horizontal-alignment: center; }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        Text { text: "Sensitivity"; color: Theme.text-mid; font-size: 13px; vertical-alignment: center; }
+                        sense := Slider {
+                            horizontal-stretch: 1;
+                            minimum: 50;
+                            maximum: 200;
+                            step: 25;
+                            value: InputsState.sensitivity;
+                            // dragging is continuous: the value snaps to steps of 25
+                            released => {
+                                self.value = Math.round(self.value / 25) * 25;
+                                InputsState.set-sensitivity(self.value);
+                            }
+                        }
+                        Text { text: Math.round(sense.value / 25) * 25 + " %"; color: Theme.text-high; font-size: 13px; width: 48px; horizontal-alignment: right; vertical-alignment: center; }
+                    }
+                    Rectangle { }
+                }
+                Tile {
+                    row: 0;
+                    col: 1;
+                    title: "Screen";
+                    used: "Screen";
+                    on: root.screen-on;
+                    ComboBox {
+                        model: InputsState.displays;
+                        current-index: InputsState.display;
+                        selected => { InputsState.choose-display(self.current-index); }
+                    }
+                    HorizontalLayout {
+                        spacing: 14px;
+                        Rectangle {
+                            width: 192px;
+                            height: 108px;
+                            border-radius: 6px;
+                            clip: true;
+                            background: Theme.raised;
+                            Image {
+                                width: parent.width;
+                                height: parent.height;
+                                source: InputsState.screen;
+                                image-fit: fill;
+                                opacity: root.screen-on ? 1 : 0.35;
+                                image-rendering: pixelated;
+                            }
+                        }
+                        Text { text: "A small grid of the screen, as the Screen effect sees it, while an effect follows it. Black bars are left out."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; horizontal-stretch: 1; }
+                    }
+                    Rectangle { }
+                }
+                Tile {
+                    row: 1;
+                    col: 0;
+                    title: "Processor and graphics card";
+                    used: "Processor load, Graphics load";
+                    on: root.sensors-on;
+                    Meter { label: "Processor"; value: InputsState.load; on: root.sensors-on; }
+                    Meter { label: "Graphics card"; value: InputsState.graphics-load; on: root.sensors-on; }
+                    Text { text: "The same numbers Task Manager shows, read while an effect follows them. The graphics card is its busiest engine."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
+                    Rectangle { }
+                }
+                Tile {
+                    row: 1;
+                    col: 1;
+                    title: "Games";
+                    used: "One effect each";
+                    on: root.games-on;
+                    for g[i] in [
+                        { name: "Counter-Strike 2", setup: 1, ready: "Set up. Start the game, or restart it if it runs.", needs: "Set up writes its config file in the game's folder." },
+                        { name: "Dota 2", setup: 1, ready: "Set up. Needs -gamestateintegration in its Steam launch options.", needs: "Set up, then add -gamestateintegration in Steam." },
+                        { name: "League of Legends", setup: 0, ready: "", needs: "Nothing to set up." },
+                        { name: "Forza", setup: 0, ready: "", needs: "Turn on Data Out in the game: IP 127.0.0.1, port 29471." },
+                        { name: "Rocket League", setup: 1, ready: "Set up. Restart the game if it runs.", needs: "Set up turns its Stats API on (Steam and Epic Games)." },
+                    ]: GameRow {
+                        name: g.name;
+                        receiving: InputsState.receiving[i];
+                        setup: g.setup == 0 ? 0 : InputsState.set-up[i] ? 2 : 1;
+                        detail: InputsState.receiving[i] ? "Receiving the match." : g.setup == 1 && InputsState.set-up[i] ? g.ready : g.needs;
+                        set-up => { InputsState.set-up-game(i); }
+                        remove => { InputsState.remove-game(i); }
+                    }
+                    Rectangle { }
+                }
+            }
+        }
+    }
+}

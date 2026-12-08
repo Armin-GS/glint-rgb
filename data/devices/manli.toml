@@ -1,0 +1,13 @@
+[[device]]
+name = "MANLI GeForce RTX 4090 Gallardo"
+kind = "gpu"
+bus = "i2c"
+family = "Manli GPU"
+vid = "10DE"
+pid = "2684"
+svid = "10DE"
+spid = "167C"
+tier = "read-only"
+save = "automatic"
+direct = "n/a"
+effects = "yes"

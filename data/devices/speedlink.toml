@@ -1,0 +1,26 @@
+[[device]]
+name = "Speedlink ORIOS RGB Gaming Mouse"
+kind = "mouse"
+bus = "usb"
+family = "Speedlink ORIOS RGB Gaming Mouse"
+vid = "0C45"
+pid = "5F01"
+tier = "read-only"
+
+[[device]]
+name = "Speedlink ORIOS RGB Gaming Mousepad"
+kind = "mousemat"
+bus = "usb"
+family = "Speedlink ORIOS RGB Gaming Mousepad"
+vid = "0C45"
+pid = "763D"
+tier = "read-only"
+
+[[device]]
+name = "Speedlink ORIOS RGB Opto-Mech KB"
+kind = "accessory"
+bus = "usb"
+family = "Speedlink ORIOS RGB Opto-Mech KB"
+vid = "0C45"
+pid = "763E"
+tier = "read-only"

@@ -1,0 +1,23 @@
+[[device]]
+name = "Trust GXT 114"
+kind = "mouse"
+bus = "usb"
+family = "Trust GXT 114"
+vid = "145F"
+pid = "026D"
+tier = "read-only"
+save = "n/a"
+direct = "n/a"
+effects = "yes"
+
+[[device]]
+name = "Trust GXT 180"
+kind = "mouse"
+bus = "usb"
+family = "Trust GXT 180"
+vid = "145F"
+pid = "0248"
+tier = "read-only"
+save = "n/a"
+direct = "n/a"
+effects = "yes"

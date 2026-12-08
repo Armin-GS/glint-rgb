@@ -1,0 +1,11 @@
+[[device]]
+name = "Witmod Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Witmod Keyboard"
+vid = "0416"
+pid = "C345"
+tier = "read-only"
+save = "automatic"
+direct = "yes"
+effects = "yes"

@@ -1,0 +1,8 @@
+[[device]]
+name = "TT Floe Riing Controller"
+kind = "ledstrip"
+bus = "usb"
+family = "TT Floe Riing Controller"
+vid = "264A"
+pid = "1FA4"
+tier = "read-only"

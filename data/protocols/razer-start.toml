@@ -1,0 +1,116 @@
+# Razer devices switched to the custom effect once. Feature reports of 91 bytes: report ID,
+# status, transaction ID, two bytes of packets left, protocol type, data size, command class and
+# ID, 80 argument bytes, XOR of bytes 3 to 88, a reserved byte. Every command here is volatile
+# (nothing is stored on the device). Start: the custom effect (0F 02, effect 08, then two bytes
+# per device). Each frame: one row command per row (0F 03), nothing after it.
+report = "feature"
+length = 91
+per_packet = "cols"
+values = ["rid", "tid", "size", "cols", "fx1", "fx2"]
+start = ["{rid} 00 {tid} 00 00 00 06 0F 02 00 00 08 {fx1} {fx2} {at 89} {xor 3 88} 00"]
+frame = "{rid} 00 {tid} 00 00 00 {size} 0F 03 00 00 {row} 00 {last} {rgb} {at 89} {xor 3 88} 00"
+then = []
+
+[[device]]
+name = "Razer Huntsman Tournament Edition"
+kind = "keyboard"
+vid = "1532"
+pid = "0243"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 108
+grid = [6, 18]
+values = [0, 31, 59, 18, 1, 1]
+
+[[device]]
+name = "Razer BlackWidow V3 Pro (Wired)"
+kind = "keyboard"
+vid = "1532"
+pid = "025A"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 198
+grid = [9, 22]
+values = [0, 31, 71, 22, 1, 1]
+
+[[device]]
+name = "Razer BlackWidow V3 Pro (Wireless)"
+kind = "keyboard"
+vid = "1532"
+pid = "025C"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 159, 71, 22, 0, 0]
+
+[[device]]
+name = "Razer DeathStalker V2 Pro (Wireless)"
+kind = "keyboard"
+vid = "1532"
+pid = "0290"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 132
+grid = [6, 22]
+values = [0, 159, 71, 22, 0, 0]
+
+[[device]]
+name = "Razer BlackWidow V3 TKL"
+kind = "keyboard"
+vid = "1532"
+pid = "0A24"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 162
+grid = [9, 18]
+values = [0, 31, 59, 18, 1, 1]
+
+[[device]]
+name = "Razer Base Station Chroma"
+kind = "headset_stand"
+vid = "1532"
+pid = "0F08"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 15
+values = [0, 31, 50, 15, 0, 0]
+
+[[device]]
+name = "Razer Laptop Stand Chroma"
+kind = "ledstrip"
+vid = "1532"
+pid = "0F0D"
+interface = 0
+usage_page = "0001"
+usage = "0002"
+leds = 15
+values = [0, 31, 50, 15, 0, 1]
+
+[[device]]
+name = "Razer Ornata V3 X"
+kind = "keyboard"
+vid = "1532"
+pid = "0294"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 31, 8, 1, 0, 1]
+
+[[device]]
+name = "Razer Ornata V3 X Rev2"
+kind = "keyboard"
+vid = "1532"
+pid = "02A2"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 1
+values = [0, 31, 8, 1, 0, 1]

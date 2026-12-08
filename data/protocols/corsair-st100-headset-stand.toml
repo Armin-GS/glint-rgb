@@ -1,0 +1,20 @@
+# Corsair ST100 HeadSet Stand. Output reports of 65 bytes. Start: 0E 01; 0E 05; 00 07 04 02. Each
+# frame: 1 report carrying the colours. Volatile: DPI, profiles, hardware lighting and the save
+# command are never sent.
+report = "output"
+length = 65
+per_packet = 9
+values = []
+start = ["0E 01", "0E 05", "00 07 04 02"]
+before = []
+frame = "00 07 22 14 00 {rgb 0 9}"
+then = []
+
+[[device]]
+name = "Corsair ST100 HeadSet Stand"
+kind = "headset_stand"
+vid = "1B1C"
+pid = "0A34"
+leds = 9
+values = []
+at = [[6, 0], [7, 2], [7, 5], [7, 7], [5, 5], [5, 7], [0, 7], [0, 4], [0, 0]]

@@ -1,0 +1,94 @@
+# SteelSeries Aerox 3, 5 and 9 Wireless: front, middle and rear zones. Per zone one output
+# report of 65 bytes: report ID 0, 61 01, the zone, then its colour; 1 ms apart and 10 ms after
+# each frame, on the cable and through the 2.4 GHz dongle alike. Volatile: DPI, polling rate,
+# sleep and dim timers and the save command are never sent.
+report = "output"
+length = 65
+per_packet = 1
+gap_ms = 1
+rest_ms = 10
+values = []
+start = []
+before = []
+frame = "00 61 01 {row} {rgb}"
+then = []
+
+[[device]]
+name = "SteelSeries Aerox 3 Wireless (cable)"
+kind = "mouse"
+vid = "1038"
+pid = "183A"
+interface = 3
+leds = 3
+values = []
+at = [[1, 0], [1, 1], [1, 2]]
+
+[[device]]
+name = "SteelSeries Aerox 3 Wireless (2.4 GHz)"
+kind = "mouse"
+vid = "1038"
+pid = "1838"
+interface = 3
+leds = 3
+values = []
+at = [[1, 0], [1, 1], [1, 2]]
+
+[[device]]
+name = "SteelSeries Aerox 5 Wireless (cable)"
+kind = "mouse"
+vid = "1038"
+pid = "1854"
+interface = 3
+leds = 3
+values = []
+at = [[1, 0], [1, 1], [1, 2]]
+
+[[device]]
+name = "SteelSeries Aerox 5 Wireless (2.4 GHz)"
+kind = "mouse"
+vid = "1038"
+pid = "1852"
+interface = 3
+leds = 3
+values = []
+at = [[1, 0], [1, 1], [1, 2]]
+
+[[device]]
+name = "SteelSeries Aerox 5 Wireless Diablo IV Edition (2.4 GHz)"
+kind = "mouse"
+vid = "1038"
+pid = "1860"
+interface = 3
+leds = 3
+values = []
+at = [[1, 0], [1, 1], [1, 2]]
+
+[[device]]
+name = "SteelSeries Aerox 9 Wireless (cable)"
+kind = "mouse"
+vid = "1038"
+pid = "185A"
+interface = 3
+leds = 3
+values = []
+at = [[1, 0], [1, 1], [1, 2]]
+
+[[device]]
+name = "SteelSeries Aerox 9 Wireless (2.4 GHz)"
+kind = "mouse"
+vid = "1038"
+pid = "1858"
+interface = 3
+leds = 3
+values = []
+at = [[1, 0], [1, 1], [1, 2]]
+
+[[device]]
+name = "SteelSeries Aerox 5 Wireless Diablo IV Edition"
+kind = "mouse"
+vid = "1038"
+pid = "233A"
+interface = 3
+leds = 3
+values = []
+at = [[1, 0], [1, 1], [1, 2]]

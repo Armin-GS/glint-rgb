@@ -1,0 +1,28 @@
+# ROCCAT Sense AIMO XXL (AIMO Pad Wide). Feature reports. Start, on interface 0 (usage page FF01):
+# 01 FF (5 bytes). Each frame, on interface 3 (usage page 0001, usage 0000): 03 and two colours,
+# each followed by FF (9 bytes). Volatile: DPI, polling rate, profiles and the save command are
+# never sent.
+report = "feature"
+length = 9
+per_packet = 2
+values = []
+second = [0, "FF01"]
+start_on_second = true
+start = ["01 FF"]
+start_report = "feature"
+start_length = 5
+before = []
+frame = "03 {rgb 0 1} FF {rgb 1 2} FF"
+then = []
+
+[[device]]
+name = "ROCCAT Sense AIMO XXL"
+kind = "mousemat"
+vid = "1E7D"
+pid = "343B"
+interface = 3
+usage_page = "0001"
+usage = "0000"
+leds = 2
+values = []
+at = [[0, 0], [1, 0]]

@@ -1,0 +1,11 @@
+[[device]]
+name = "Prism8 8_OS2_1"
+kind = "ledstrip"
+bus = "usb"
+family = "Nollie Controller"
+vid = "16D5"
+pid = "2C08"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"

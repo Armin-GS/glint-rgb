@@ -1,0 +1,11 @@
+[[device]]
+name = "Tecknet M008"
+kind = "mouse"
+bus = "usb"
+family = "Tecknet Mouse"
+vid = "04D9"
+pid = "FC05"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

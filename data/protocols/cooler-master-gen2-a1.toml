@@ -1,0 +1,45 @@
+# Cooler Master Gen2 LED controller A1: three channels of up to 60 LEDs each (first-generation
+# mode), set up by the user. Output reports of 65 bytes. Start: 80 01 02 01, an empty frame for
+# every channel, then for each channel the setup 80 06 02, the channel number from 1, 08 07 and 80
+# 06 02, the channel number, 01 3C. Each frame, per lit channel: the colours as one byte buffer
+# (three bytes per LED) in three reports (00 09, the channel bit, 00 90 with 59 bytes; 01 09 with
+# 62; 82 09 with 62), then 4 ms. Daisy-chained second-generation devices are not driven.
+report = "output"
+length = 65
+per_packet = 60
+rest_ms = 4
+values = []
+channels = 3
+start = [
+    "00 80 01 02 01",
+    "00 00 09 FF FF 90",
+    "00 01 09",
+    "00 82 09",
+    "00 80 06 02 01 08 07",
+    "00 80 06 02 01 01 3C",
+    "00 80 06 02 02 08 07",
+    "00 80 06 02 02 01 3C",
+    "00 80 06 02 03 08 07",
+    "00 80 06 02 03 01 3C",
+]
+before = []
+frame = "00 00 09 {bit} 00 90 {bytes 0 59}"
+then = ["00 01 09 {bytes 59 121}", "00 82 09 {bytes 121 183}"]
+
+[[device]]
+name = "Cooler Master Gen2 LED Controller A1"
+kind = "ledstrip"
+vid = "2516"
+pid = "0173"
+interface = 1
+leds = 60
+values = []
+
+[[device]]
+name = "Cooler Master Gen2 LED Controller A1"
+kind = "ledstrip"
+vid = "2516"
+pid = "01C9"
+interface = 1
+leds = 60
+values = []

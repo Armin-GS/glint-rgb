@@ -1,0 +1,21 @@
+name: Question
+description: Ask how something works or how to set something up
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        The README and "Read me first.txt" in the download answer the common questions (other
+        lighting apps, ARGB headers, RAM lighting, removing the app).
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What you are trying to do, and what you tried.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Glint RGB version
+      placeholder: 0.1.0-beta.1

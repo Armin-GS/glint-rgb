@@ -1,0 +1,22 @@
+# SRGBmods LC v2 LED controller: one channel of up to 4056 LEDs, set up by the user. Output reports
+# of 513 bytes on interface 0. Each frame: reports of up to 169 LEDs (report number from 1, 00,
+# reports in the frame, 00, AA, colours). The firmware version query and the controller's own
+# lighting settings are not sent.
+report = "output"
+length = 513
+per_packet = 169
+values = ["n", "n2", "n3", "n4", "n5", "n6", "n7", "n8", "n9", "n10", "n11", "n12", "n13", "n14", "n15", "n16", "n17", "n18", "n19", "n20", "n21", "n22", "n23", "n24"]
+channels = 1
+start = []
+before = []
+frame = "00 {each n} 00 {packets} 00 AA {rgb}"
+then = []
+
+[[device]]
+name = "SRGBmods LC v2"
+kind = "ledstrip"
+vid = "16D0"
+pid = "1201"
+interface = 0
+leds = 4056
+values = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]

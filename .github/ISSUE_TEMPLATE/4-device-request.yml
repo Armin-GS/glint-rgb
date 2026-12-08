@@ -1,0 +1,51 @@
+name: Device request
+description: Ask for a device that Glint RGB does not light yet
+title: "Device request: "
+labels: [device request]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Check [the compatibility list](https://github.com/Armin-GS/glint-rgb/tree/main/docs/compatibility)
+        first. Glint RGB adds a device once its protocol is documented, either by an open
+        implementation or by captures of the vendor's app; it never sends guessed packets.
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Brand and model.
+      placeholder: Corsair K70 RGB PRO
+    validations:
+      required: true
+  - type: input
+    id: ids
+    attributes:
+      label: USB ID
+      description: Device Manager › the device › Details › Hardware Ids (VID_xxxx&PID_xxxx).
+      placeholder: 1B1C:1BB3
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Keyboard
+        - Mouse
+        - Headset
+        - Mouse pad
+        - Motherboard
+        - Graphics card
+        - Memory
+        - Fan or LED controller
+        - Light strip or lamp
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: >-
+        Other software that lights it today, links to protocol documentation, or an offer to
+        test.

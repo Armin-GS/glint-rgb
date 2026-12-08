@@ -1,0 +1,11 @@
+[[device]]
+name = "VSG Mintaka"
+kind = "keyboard"
+bus = "usb"
+family = "Mintaka Keyboard"
+vid = "05AC"
+pid = "0256"
+tier = "read-only"
+save = "n/a"
+direct = "n/a"
+effects = "yes"

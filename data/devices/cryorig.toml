@@ -1,0 +1,11 @@
+[[device]]
+name = "CRYORIG H7 Quad Lumi"
+kind = "cooler"
+bus = "usb"
+family = "Cryorig H7 Quad Lumi"
+vid = "1E71"
+pid = "1712"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

@@ -1,0 +1,31 @@
+# Razer Orbweaver Chroma: 20 keys in four rows of five; the last row starts with the thumb key,
+# then a place without a key, then four keys. Feature reports of 91 bytes: report ID, status,
+# transaction ID 3F, two bytes of packets left, protocol type, data size, command class and ID, 80
+# argument bytes, XOR of bytes 3 to 88, a reserved byte. Each frame: one custom-frame row per row
+# (03 0B FF, the row 01 to 04, columns 01 to 05, or 01 to 06 on the last row), then the custom
+# effect (03 0A 05 00). Volatile.
+report = "feature"
+length = 91
+per_packet = 5
+values = []
+start = []
+before = []
+frame = [
+  "00 00 3F 00 00 00 13 03 0B FF 01 01 05 {rgb} {at 89} {xor 3 88} 00",
+  "00 00 3F 00 00 00 13 03 0B FF 02 01 05 {rgb} {at 89} {xor 3 88} 00",
+  "00 00 3F 00 00 00 13 03 0B FF 03 01 05 {rgb} {at 89} {xor 3 88} 00",
+  "00 00 3F 00 00 00 16 03 0B FF 04 01 06 {rgb 0 1} 00 00 00 {rgb 1 5} {at 89} {xor 3 88} 00",
+]
+then = ["00 00 3F 00 00 00 02 03 0A 05 00 {at 89} {xor 3 88} 00"]
+
+[[device]]
+name = "Razer Orbweaver Chroma"
+kind = "keypad"
+vid = "1532"
+pid = "0207"
+interface = 2
+usage_page = "0001"
+usage = "0002"
+leds = 20
+grid = [4, 5]
+values = []

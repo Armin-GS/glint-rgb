@@ -1,0 +1,20 @@
+# Corsair Virtuoso Headset. Output reports of 64 bytes. Start: 02 09 01 03 00 02; 02 09 0D 00 01. Each frame: 1 report carrying the colours. Volatile: DPI, profiles, hardware lighting and the save command are never sent.
+report = "output"
+length = 64
+per_packet = 3
+values = []
+start = ["02 09 01 03 00 02", "02 09 0D 00 01"]
+before = []
+frame = "02 09 06 00 09 00 00 00 {r 0 1} {r 1 2} {r 2 3} {g 0 1} {g 1 2} {g 2 3} {b 0 1} {b 1 2} {b 2 3}"
+then = []
+
+[[device]]
+name = "Corsair Virtuoso Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A42"
+interface = 4
+usage = "0001"
+leds = 3
+values = []
+at = [[0, 2], [2, 2], [1, 0]]

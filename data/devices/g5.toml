@@ -1,0 +1,8 @@
+[[device]]
+name = "G5"
+kind = "mouse"
+bus = "usb"
+family = "G5 mouse"
+vid = "046D"
+pid = "C041"
+tier = "read-only"

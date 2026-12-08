@@ -1,0 +1,11 @@
+[[device]]
+name = "Akko 3068B Plus"
+kind = "keyboard"
+bus = "usb"
+family = "Akko 3068B Plus"
+vid = "3151"
+pid = "4003"
+tier = "read-only"
+save = "yes"
+direct = "n/a"
+effects = "yes"

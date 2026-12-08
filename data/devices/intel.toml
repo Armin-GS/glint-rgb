@@ -1,0 +1,11 @@
+[[device]]
+name = "Intel Arc A770 Limited Edition"
+kind = "gpu"
+bus = "usb"
+family = "Intel Arc A770 Limited Edition"
+vid = "2516"
+pid = "01B5"
+tier = "read-only"
+save = "unsupported"
+direct = "yes"
+effects = "partial"

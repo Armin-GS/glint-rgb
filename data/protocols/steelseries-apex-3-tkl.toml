@@ -1,0 +1,21 @@
+# SteelSeries Apex 3 TKL: eight zones. Output reports: report ID 0. Start: 90 00 00 00. Each
+# frame: command 21 FF, each zone's colour in order, FF at byte 57, then 23 10 to show it.
+# Volatile: nothing is stored on the keyboard.
+report = "output"
+length = 65
+per_packet = 8
+values = []
+start = ["00 90 00 00 00"]
+frame = "00 21 FF {rgb} {at 57} FF"
+then = ["00 23 10"]
+
+[[device]]
+name = "SteelSeries Apex 3 TKL"
+kind = "keyboard"
+vid = "1038"
+pid = "1622"
+interface = 1
+usage = "0001"
+leds = 8
+values = []
+at = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0]]

@@ -1,0 +1,152 @@
+# Thermaltake Riing fan controllers (lighting only): five channels of up to 20 LEDs, set up by the
+# user. Output reports of 65 bytes. Start: FE 33. Each frame: one report per lit channel, 32 52,
+# the channel (01 to 05), per-LED mode 18 and the colours, green, red, blue. Volatile. The
+# controller answers each report; the answers are not read. Fan speed (32 51) and the speed read
+# (33 51) are never sent; the controller keeps running its fans by itself.
+report = "output"
+length = 65
+per_packet = 20
+values = []
+channels = 5
+source = 4
+risk = "This controller also runs fans. Glint RGB sends only its lighting commands and never changes fan speed."
+start = ["00 FE 33"]
+before = []
+frame = "00 32 52 {channel 1} 18 {grb}"
+then = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FA5"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FA6"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FA7"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FA8"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FA9"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FAA"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FAB"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FAC"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FAD"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FAE"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FAF"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FB0"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FB1"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FB2"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FB3"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FB4"
+leds = 20
+values = []
+
+[[device]]
+name = "Thermaltake Riing Controller"
+kind = "ledstrip"
+vid = "264A"
+pid = "1FB5"
+leds = 20
+values = []

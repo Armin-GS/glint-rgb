@@ -1,0 +1,22 @@
+# Corsair HS80 RGB Wired Gaming Headset. Output reports of 16 bytes. Each frame: 1 report carrying the colours. Volatile: DPI, profiles, hardware lighting and the save command are never sent.
+report = "output"
+length = 16
+per_packet = 1
+rest_ms = 1
+values = []
+start = []
+before = []
+frame = "CB 03 1C {r 0 1} 16 {g 0 1} 17 {b 0 1}"
+then = []
+
+[[device]]
+name = "Corsair HS80 RGB Wired Gaming Headset"
+kind = "headset"
+vid = "1B1C"
+pid = "0A88"
+interface = 3
+usage_page = "FFC5"
+usage = "0001"
+leds = 1
+values = []
+at = [[0, 0]]

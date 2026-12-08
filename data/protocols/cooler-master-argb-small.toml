@@ -1,0 +1,23 @@
+# Cooler Master A-RGB LED small controller: one channel of up to 48 LEDs, set up by the user. Output
+# reports of 65 bytes on interface 0. Start: 80 01 01 02 02. Each frame: the colours as one byte
+# buffer (three bytes per LED) cut into five reports (00 07 00 60 with 60 bytes, then 01, 02, 03 and
+# 84 with 63 each), then 10 ms.
+report = "output"
+length = 65
+per_packet = 48
+rest_ms = 10
+values = []
+channels = 1
+start = ["00 80 01 01 02 02"]
+before = []
+frame = "00 00 07 00 60 {bytes 0 60}"
+then = ["00 01 {bytes 60 123}", "00 02 {bytes 123 186}", "00 03 {bytes 186 249}", "00 84 {bytes 249 312}"]
+
+[[device]]
+name = "Cooler Master A-RGB LED Small Controller"
+kind = "ledstrip"
+vid = "2516"
+pid = "1000"
+interface = 0
+leds = 48
+values = []

@@ -1,0 +1,11 @@
+[[device]]
+name = "Zalman Z Sync"
+kind = "ledstrip"
+bus = "usb"
+family = "Zalmna Z Sync"
+vid = "1C57"
+pid = "7ED0"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

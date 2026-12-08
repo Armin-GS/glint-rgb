@@ -1,0 +1,28 @@
+# Sony DualShock 4 (wired). Output report 05 of 32 bytes: 07, rumble off (bytes 4 and 5), then
+# the light bar's colour; a 1 ms rest. Volatile.
+report = "output"
+length = 32
+per_packet = 1
+rest_ms = 1
+values = []
+start = []
+before = []
+frame = "05 07 00 00 00 00 {rgb}"
+then = []
+
+[[device]]
+name = "Sony DualShock 4"
+kind = "gamepad"
+vid = "054C"
+pid = "05C4"
+leds = 1
+values = []
+
+[[device]]
+name = "Sony DualShock 4 (second revision)"
+kind = "gamepad"
+vid = "054C"
+pid = "09CC"
+interface = 3
+leds = 1
+values = []

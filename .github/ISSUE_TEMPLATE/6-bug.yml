@@ -1,0 +1,58 @@
+name: Bug
+description: Something in the app does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        For a device that did not light correctly, the **Device test report** is quicker. For
+        security problems, use the private report linked from **New issue** instead.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Devices and scanning
+        - Effects
+        - Your effects (effect SDK)
+        - Sound or screen reactive lighting
+        - Scenes, schedule or automatic rules
+        - Layout
+        - Settings or tray
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to see it again
+      placeholder: |
+        1. Open Effects
+        2. ...
+  - type: textarea
+    id: crash
+    attributes:
+      label: Crash record
+      description: >-
+        If the app closed unexpectedly, the last lines of `%APPDATA%\Glint RGB\crash.txt`.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Glint RGB version
+      description: Settings › About shows it.
+      placeholder: 0.1.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2

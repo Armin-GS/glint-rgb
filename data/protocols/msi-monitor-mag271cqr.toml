@@ -1,0 +1,20 @@
+# MSI MAG271CQR monitor (shares its product ID with the other MSI MAG monitors). One feature report
+# of 78 bytes, report ID 71: fixed bytes, FF 00 00 filler, then each LED's colour from its place.
+# Volatile.
+report = "feature"
+length = 78
+per_packet = 9
+values = []
+start = []
+before = []
+frame = "71 01 00 00 00 01 64 00 00 00 00 00 01 00 00 00 01 64 00 00 00 00 00 FF 00 00 FF 00 00 FF 00 00 FF 00 00 FF 00 00 FF 00 00 FF 00 00 FF 00 00 FF 00 00 {rgb 0 9}"
+then = []
+
+[[device]]
+name = "MSI MAG271CQR"
+kind = "monitor"
+vid = "1462"
+pid = "3FA4"
+leds = 9
+values = []
+at = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0]]

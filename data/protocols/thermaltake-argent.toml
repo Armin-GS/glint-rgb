@@ -1,0 +1,59 @@
+# Thermaltake Argent accessories: MP1 mat, E1 and HS1 headphone stands, mouse bungee. Start:
+# output reports 41 03 and 12 22 of 64 bytes. Each frame: output reports of 65 bytes, report ID
+# 0, C0 01, the number of LEDs in the report, 00, then up to 15 LEDs as their ID and colour; 1 ms
+# apart. Volatile: effects and the save command are never sent.
+report = "output"
+length = 65
+per_packet = 15
+gap_ms = 1
+values = []
+start = ["41 03", "12 22"]
+start_report = "output"
+start_length = 64
+before = []
+frame = "00 C0 01 {count} 00 {ids rgb}"
+then = []
+
+[[device]]
+name = "Thermaltake Argent MP1"
+kind = "mousemat"
+vid = "264A"
+pid = "9011"
+interface = 1
+leds = 20
+values = []
+ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+at = [[4, 0], [2, 0], [0, 0], [0, 2], [0, 4], [0, 6], [0, 8], [0, 10], [2, 10], [4, 10], [6, 10], [8, 10], [10, 10], [10, 8], [10, 6], [10, 4], [10, 2], [10, 0], [8, 0], [6, 0]]
+
+[[device]]
+name = "Thermaltake Argent E1"
+kind = "headset_stand"
+vid = "264A"
+pid = "8002"
+interface = 1
+leds = 25
+values = []
+ids = [0, 8, 16, 24, 1, 9, 17, 25, 33, 2, 10, 18, 26, 32, 34, 3, 11, 19, 27, 35, 4, 12, 20, 28, 36]
+at = [[3, 0], [2, 0], [1, 0], [0, 2], [0, 3], [0, 4], [1, 5], [1, 6], [1, 7], [2, 8], [2, 9], [3, 10], [5, 10], [4, 7], [6, 9], [6, 8], [7, 7], [7, 6], [7, 5], [8, 4], [8, 3], [8, 2], [7, 0], [6, 0], [5, 0]]
+
+[[device]]
+name = "Thermaltake Argent HS1"
+kind = "headset_stand"
+vid = "264A"
+pid = "8022"
+interface = 1
+leds = 20
+values = []
+ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+at = [[3, 1], [3, 2], [2, 3], [2, 4], [1, 5], [1, 6], [1, 7], [1, 8], [2, 9], [3, 10], [4, 10], [5, 9], [6, 8], [6, 7], [6, 6], [5, 5], [5, 4], [5, 3], [4, 2], [4, 1]]
+
+[[device]]
+name = "Thermaltake Argent Mouse Bungee"
+kind = "accessory"
+vid = "264A"
+pid = "8020"
+interface = 1
+leds = 13
+values = []
+ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+at = [[4, 8], [3, 7], [2, 6], [1, 5], [2, 4], [3, 3], [4, 4], [5, 5], [6, 6], [5, 7], [4, 7], [4, 7], [4, 7]]

@@ -1,0 +1,72 @@
+# HyperX Quadcast S and Duocast microphones: the top and bottom rings. Every frame opens with
+# feature report 04 F2, then one feature report with each ring as 81 and its colour. Volatile:
+# effects and the save command are never sent, so the stored lighting comes back when the
+# microphone is plugged in again.
+report = "feature"
+length = 65
+per_packet = 2
+values = []
+start = []
+before = ["00 04 F2"]
+frame = "00 {81 rgb}"
+then = []
+
+[[device]]
+name = "HyperX Quadcast S"
+kind = "microphone"
+vid = "0951"
+pid = "171F"
+interface = 0
+leds = 2
+values = []
+at = [[1, 0], [1, 2]]
+
+[[device]]
+name = "HyperX Quadcast S"
+kind = "microphone"
+vid = "03F0"
+pid = "028C"
+interface = 0
+leds = 2
+values = []
+at = [[1, 0], [1, 2]]
+
+[[device]]
+name = "HyperX Quadcast S"
+kind = "microphone"
+vid = "03F0"
+pid = "048C"
+interface = 0
+leds = 2
+values = []
+at = [[1, 0], [1, 2]]
+
+[[device]]
+name = "HyperX Quadcast S"
+kind = "microphone"
+vid = "03F0"
+pid = "068C"
+interface = 0
+leds = 2
+values = []
+at = [[1, 0], [1, 2]]
+
+[[device]]
+name = "HyperX Quadcast S"
+kind = "microphone"
+vid = "03F0"
+pid = "0F8B"
+interface = 0
+leds = 2
+values = []
+at = [[1, 0], [1, 2]]
+
+[[device]]
+name = "HyperX Duocast"
+kind = "microphone"
+vid = "03F0"
+pid = "098C"
+interface = 0
+leds = 2
+values = []
+at = [[0, 0], [2, 0]]

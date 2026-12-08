@@ -1,0 +1,671 @@
+// Layout page: where each header component sits on
+// the 640 x 400 mm canvas the effects draw on, over the effect running now. Drag to move; the
+// handles of the selected component turn it and stretch it along its own width or height; the
+// panel sets the same by number, the shape and the LED direction. The bar picks, makes, renames
+// and deletes saved layouts and has Undo and Redo. Auto-arrange and zoom come later.
+import { Button, CheckBox, LineEdit, ComboBox, ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme/steel.slint";
+import { Field, IconButton, Units, HoldButton, TimedButton, Playing } from "../components/basics.slint";
+import { EffectSettings, EffectState, EffectList } from "effects.slint";
+
+export struct LayoutDot {
+    x: float,
+    y: float,
+    // which LED of the component (0-based), and whether it has a second spot
+    led: int,
+    spot2: bool,
+    // what the LED shows now, while the effect preview runs
+    colour: color,
+}
+
+// A header component; `dots` are its LEDs in mm from its centre before scale and rotation,
+// `half-w` and `half-h` half the size of its shape then; `extra` the second spots of LEDs that
+// light two places. `shape`: 0 ring, 1 line, 2 placed LED by LED.
+export struct LayoutItem {
+    name: string,
+    detail: string,
+    header: int,
+    index: int,
+    first: int,
+    leds: int,
+    placed: bool,
+    x: float,
+    y: float,
+    rotation: float,
+    scale-x: float,
+    scale-y: float,
+    shape: int,
+    half-w: float,
+    half-h: float,
+    dots: [LayoutDot],
+    extra: [LayoutDot],
+    // width in mm of the patch each LED averages (0: the point under it)
+    led-size: float,
+}
+
+export global LayoutState {
+    in property <[LayoutItem]> items;
+    // the items not on the canvas yet, for the tray under it
+    in property <[LayoutItem]> unplaced;
+    // the effect running now, drawn on the canvas
+    in property <image> preview;
+    in property <bool> previewing;
+    in-out property <int> selected: -1;
+    in-out property <bool> snap: true;
+    // the setup history (components and where they sit), with Ctrl+Z and Ctrl+Y
+    in property <bool> can-undo;
+    in property <bool> can-redo;
+    callback undo();
+    callback redo();
+    // the saved layouts by name, and the one in use
+    in property <[string]> layouts: ["Desk"];
+    in-out property <int> layout-index;
+    callback switch-layout(int);
+    // a copy of the one in use, which it then is
+    callback new-layout();
+    callback rename-layout(string);
+    callback delete-layout();
+    // put an item on the canvas, at its centre
+    callback place(int, int);
+    // dragged to a new centre (mm)
+    callback moved(int, int, float, float);
+    // header, index, x, y, rotation, width and height scale
+    callback set(int, int, float, float, float, float, float);
+    // a component's LED size in mm (header, component, mm)
+    callback set-led-size(int, int, float);
+    callback identify(int, int, int);
+    callback stop-identify(int, int, int);
+    // ── LED editor, on the selected item ──
+    in-out property <bool> editing-leds;
+    in-out property <int> led: 0;
+    // header, index, preset: 0 ring, 1 line, 2 grid
+    callback led-preset(int, int, int);
+    // header, index, LED, x, y in mm from the centre
+    callback move-led(int, int, int, float, float);
+    callback move-spot(int, int, int, float, float);
+    // header, index, LED, action: 0 reverse all, 1 move LED 1 one step, 2 add a second spot, 3 remove it
+    callback led-action(int, int, int, int);
+    // the LEDs picked to move or turn together, by LED (kept by the glue)
+    in property <[bool]> picked;
+    in property <int> picked-count;
+    // header, index, LED, how: 0 only it, 1 add or drop it, 2 all, 3 none
+    callback pick(int, int, int, int);
+    // header, index, corners of a box in mm from the centre, added to those picked
+    callback pick-box(int, int, float, float, float, float, bool);
+    // header, index, by x and y in mm
+    callback move-picked(int, int, float, float);
+    // header, index, degrees clockwise
+    callback turn-picked(int, int, float);
+    // centres the LEDs and moves the component the other way, so its box fits them
+    callback fit-box(int, int);
+}
+// A component's LEDs as the Layout page draws them, in a box reaching `hw` and `hh` mm from the
+// component's centre, the shape turned (`c`, `s`: cosine and sine) and stretched (`sx`, `sy`);
+// `mm` is one millimetre on screen. While `previewing`, each LED is filled with the colour it
+// gets; `chosen` numbers the LEDs.
+export component LedDots inherits Rectangle {
+    in property <LayoutItem> item;
+    in property <length> mm;
+    in property <float> sx;
+    in property <float> sy;
+    in property <float> c;
+    in property <float> s;
+    in property <float> hw;
+    in property <float> hh;
+    in property <bool> chosen;
+    in property <bool> previewing;
+    // second spots: a ring in the colour of their LED
+    for spot in root.item.extra: Rectangle {
+        property <float> lx: spot.x * root.sx;
+        property <float> ly: spot.y * root.sy;
+        x: (root.hw + self.lx * root.c - self.ly * root.s) * root.mm - 4px;
+        y: (root.hh + self.lx * root.s + self.ly * root.c) * root.mm - 4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        border-width: 2px;
+        border-color: root.previewing ? spot.colour : Theme.text-mid;
+    }
+    for dot[k] in root.item.dots: Rectangle {
+        property <float> lx: dot.x * root.sx;
+        property <float> ly: dot.y * root.sy;
+        // the LED in mm from the centre, turned
+        property <float> px: self.lx * root.c - self.ly * root.s;
+        property <float> py: self.lx * root.s + self.ly * root.c;
+        property <length> size: k == 0 ? 11px : 8px;
+        x: (root.hw + self.px) * root.mm - self.size / 2;
+        y: (root.hh + self.py) * root.mm - self.size / 2;
+        width: self.size;
+        height: self.size;
+        border-radius: self.size / 2;
+        // over the effect each LED is filled with the colour it gets (layers on one header
+        // included), ringed so it stands out from the picture
+        background: root.previewing ? dot.colour : k == 0 ? Theme.accent-text : Theme.text-mid;
+        border-width: root.previewing || k == 0 ? 1.5px : 0px;
+        border-color: k == 0 ? Theme.accent-text : Theme.text-high;
+        // the patch the LED averages, when it is wider than the dot
+        if root.item.led-size * root.mm > (k == 0 ? 11px : 8px): Rectangle {
+            width: root.item.led-size * root.mm;
+            height: self.width;
+            x: ((k == 0 ? 11px : 8px) - self.width) / 2;
+            y: ((k == 0 ? 11px : 8px) - self.height) / 2;
+            border-radius: self.width / 2;
+            border-width: 1px;
+            border-color: Theme.text-low;
+            background: Theme.text-low.with-alpha(0.12);
+        }
+        // LED numbers on the selected component: inside a ring (the handles are outside), beside a line
+        if root.chosen: Text {
+            property <float> len: Math.sqrt(parent.px * parent.px + parent.py * parent.py);
+            property <float> ox: root.item.shape == 0 && self.len > 1 ? -parent.px / self.len : -root.s;
+            property <float> oy: root.item.shape == 0 && self.len > 1 ? -parent.py / self.len : root.c;
+            x: parent.size / 2 + self.ox * 14px - self.width / 2;
+            y: parent.size / 2 + self.oy * 14px - self.height / 2;
+            text: k + 1;
+            color: k == 0 ? Theme.accent-text : Theme.text-high;
+            font-size: 10px;
+            font-weight: k == 0 ? 700 : 400;
+        }
+    }
+}
+
+// A round handle centred on (`cx`, `cy`) of its parent.
+component Handle inherits Rectangle {
+    in property <length> cx;
+    in property <length> cy;
+    in property <string> label;
+    // round for turning, square for stretching
+    in property <bool> round;
+    callback grab();
+    // pointer position in the parent's coordinates
+    callback drag(length, length);
+    callback release();
+    x: self.cx - 7px;
+    y: self.cy - 7px;
+    width: 14px;
+    height: 14px;
+    border-radius: self.round ? 7px : 2px;
+    background: touch.pressed ? Theme.accent-text : Theme.accent;
+    border-width: 2px;
+    border-color: Theme.text-high;
+    accessible-role: slider;
+    accessible-label: root.label;
+    touch := TouchArea {
+        mouse-cursor: crosshair;
+        pointer-event(e) => {
+            if e.kind == PointerEventKind.down { root.grab(); }
+            if e.kind == PointerEventKind.up { root.release(); }
+        }
+        moved => { root.drag(root.x + self.mouse-x, root.y + self.mouse-y); }
+    }
+}
+
+// A focus scope, so Ctrl+Z and Ctrl+Y reach Undo and Redo while the page has focus.
+export component LayoutPage inherits FocusScope {
+    // an output is turned on
+    in property <bool> devices-found;
+    property <LayoutItem> current: LayoutState.selected >= 0 ? LayoutState.items[LayoutState.selected] : { placed: false };
+    // the Effects page shows the effect running now, so its settings are the running ones
+    property <bool> effect-shown: EffectState.running >= 0 && EffectState.running == EffectState.selected;
+    callback open-effects();
+    // the layout name is being typed
+    property <bool> renaming;
+    // the component blinking from Identify (header -1: none); the blinks last 8 s
+    property <int> blink-header: -1;
+    property <int> blink-first;
+    property <int> blink-leds;
+    blink-timer := Timer {
+        interval: 8s;
+        running: root.blink-header >= 0;
+        triggered => { root.blink-header = -1; }
+    }
+    // the page takes the keys whenever it is shown, so Ctrl+Z works before any click
+    changed visible => { if self.visible { self.focus(); } }
+    init => { if self.visible { self.focus(); } }
+    key-pressed(e) => {
+        if root.renaming && e.text == Key.Escape {
+            root.renaming = false;
+            return accept;
+        }
+        if e.text == Key.Escape && LayoutState.selected >= 0 {
+            LayoutState.selected = -1;
+            return accept;
+        }
+        if e.modifiers.control && (e.text == "z" || e.text == "Z") {
+            LayoutState.undo();
+            return accept;
+        }
+        if e.modifiers.control && (e.text == "y" || e.text == "Y") {
+            LayoutState.redo();
+            return accept;
+        }
+        reject
+    }
+
+    HorizontalLayout {
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 520px;
+            // ── Bar ──────────────────────────────────────────────
+            HorizontalLayout {
+                height: 56px;
+                padding: 12px;
+                padding-left: 20px;
+                padding-right: 20px;
+                spacing: 10px;
+                Text { text: "Layout"; color: Theme.text-mid; font-size: 14px; vertical-alignment: center; }
+                if !root.renaming: ComboBox {
+                    width: 160px;
+                    model: LayoutState.layouts;
+                    current-index <=> LayoutState.layout-index;
+                    selected => {
+                        LayoutState.switch-layout(self.current-index);
+                    }
+                }
+                if root.renaming: LineEdit {
+                    width: 160px;
+                    text: LayoutState.layouts[LayoutState.layout-index];
+                    init => {
+                        self.focus();
+                        self.select-all();
+                    }
+                    accepted(name) => {
+                        LayoutState.rename-layout(name);
+                        root.renaming = false;
+                    }
+                }
+                IconButton {
+                    label: "New layout, a copy of this one";
+                    commands: "M 8 3 L 8 13 M 3 8 L 13 8";
+                    clicked => {
+                        LayoutState.new-layout();
+                        root.renaming = true;
+                    }
+                }
+                IconButton {
+                    label: "Rename this layout";
+                    commands: "M 10.5 2.5 L 13.5 5.5 L 5.5 13.5 L 2.5 13.5 L 2.5 10.5 Z M 9 4 L 12 7";
+                    clicked => {
+                        root.renaming = !root.renaming;
+                    }
+                }
+                HoldButton {
+                    text: "Delete this layout";
+                    enabled: LayoutState.layouts.length > 1;
+                    commands: "M 2.5 4.5 L 13.5 4.5 M 6 4.5 L 6 2.5 L 10 2.5 L 10 4.5 M 4 4.5 L 4.75 13.5 L 11.25 13.5 L 12 4.5 M 6.75 7 L 6.75 11 M 9.25 7 L 9.25 11";
+                    confirmed => { LayoutState.delete-layout(); }
+                }
+                Rectangle { }
+                IconButton {
+                    label: "Undo";
+                    enabled: LayoutState.can-undo;
+                    commands: "M 5.5 3.5 L 2 7 L 5.5 10.5 M 2.5 7 L 10 7 C 12.5 7 14 8.8 14 10.75 C 14 12.7 12.5 14 10 14 L 8 14";
+                    clicked => { LayoutState.undo(); }
+                }
+                IconButton {
+                    label: "Redo";
+                    enabled: LayoutState.can-redo;
+                    commands: "M 10.5 3.5 L 14 7 L 10.5 10.5 M 13.5 7 L 6 7 C 3.5 7 2 8.8 2 10.75 C 2 12.7 3.5 14 6 14 L 8 14";
+                    clicked => { LayoutState.redo(); }
+                }
+                CheckBox {
+                    text: Units.inches ? "Snap (0.4 in, 15°)" : "Snap (10 mm, 15°)";
+                    checked <=> LayoutState.snap;
+                }
+            }
+            Rectangle { height: 1px; background: Theme.line; }
+
+            // ── Canvas ───────────────────────────────────────────
+            area := Rectangle {
+                vertical-stretch: 1;
+                // a component stretched past the canvas never paints over the bars and panels
+                clip: true;
+                // one millimetre on screen: the 640 x 400 mm canvas fits the space, 16 px margin
+                property <length> mm: min((self.width - 32px) / 640, (self.height - 32px) / 400);
+                property <length> left: (self.width - 640 * self.mm) / 2;
+                property <length> top: (self.height - 400 * self.mm) / 2;
+                Rectangle {
+                    x: area.left;
+                    y: area.top;
+                    width: 640 * area.mm;
+                    height: 400 * area.mm;
+                    background: Theme.panel;
+                    border-color: Theme.text-low;
+                    border-width: 1px;
+                    border-radius: 4px;
+                    Image {
+                        visible: LayoutState.previewing;
+                        width: parent.width;
+                        height: parent.height;
+                        source: LayoutState.preview;
+                        image-fit: fill;
+                    }
+                    TouchArea { clicked => { LayoutState.selected = -1; } }
+                }
+                Text {
+                    x: area.left;
+                    y: area.top - 18px;
+                    text: (Units.inches ? "Canvas 25.2 × 15.7 in" : "Canvas 640 × 400 mm") + (LayoutState.previewing ? ", showing the effect running now" : "");
+                    color: Theme.text-low;
+                    font-size: 12px;
+                }
+                for item[i] in LayoutState.items: it := Rectangle {
+                    property <length> drag-x;
+                    property <length> drag-y;
+                    // while a handle is dragged, the shape follows it before it is saved
+                    property <bool> editing;
+                    property <float> p-rot;
+                    property <float> p-sx;
+                    property <float> p-sy;
+                    property <float> rot: self.editing ? self.p-rot : item.rotation;
+                    property <float> sx: self.editing ? self.p-sx : item.scale-x;
+                    property <float> sy: self.editing ? self.p-sy : item.scale-y;
+                    property <float> c: Math.cos(self.rot * 1deg);
+                    property <float> s: Math.sin(self.rot * 1deg);
+                    // half the box around the turned and stretched shape, 10 mm wider on every side
+                    property <float> hw: abs(item.half-w * self.sx * self.c) + abs(item.half-h * self.sy * self.s) + 10;
+                    property <float> hh: abs(item.half-w * self.sx * self.s) + abs(item.half-h * self.sy * self.c) + 10;
+                    property <bool> chosen: LayoutState.selected == i;
+                    pure function to-mm(v: length) -> float { return v / area.mm; }
+                    function grab() {
+                        root.focus();
+                        LayoutState.selected = i;
+                        self.p-rot = item.rotation;
+                        self.p-sx = item.scale-x;
+                        self.p-sy = item.scale-y;
+                        self.editing = true;
+                    }
+                    function release() {
+                        self.editing = false;
+                        LayoutState.set(item.header, item.index, item.x, item.y, self.p-rot, self.p-sx, self.p-sy);
+                    }
+                    visible: item.placed;
+                    x: area.left + (item.x - self.hw) * area.mm + self.drag-x;
+                    y: area.top + (item.y - self.hh) * area.mm + self.drag-y;
+                    width: 2 * self.hw * area.mm;
+                    height: 2 * self.hh * area.mm;
+                    border-radius: 6px;
+                    background: self.chosen ? #3E78B218 : touch.has-hover ? #FFFFFF10 : transparent;
+                    border-width: self.chosen ? 2px : 1px;
+                    border-color: self.chosen ? Theme.accent : Theme.line;
+                    accessible-role: button;
+                    accessible-label: item.name;
+                    touch := TouchArea {
+                        mouse-cursor: move;
+                        pointer-event(e) => {
+                            if e.kind == PointerEventKind.down {
+                                LayoutState.selected = i;
+                            }
+                            if e.kind == PointerEventKind.up && (it.drag-x != 0 || it.drag-y != 0) {
+                                LayoutState.moved(item.header, item.index, item.x + it.drag-x / area.mm, item.y + it.drag-y / area.mm);
+                                it.drag-x = 0;
+                                it.drag-y = 0;
+                            }
+                        }
+                        // the box moves with the pointer, so each event adds only the new movement
+                        moved => {
+                            it.drag-x += self.mouse-x - self.pressed-x;
+                            it.drag-y += self.mouse-y - self.pressed-y;
+                        }
+                    }
+                    LedDots {
+                        width: parent.width;
+                        height: parent.height;
+                        item: item;
+                        mm: area.mm;
+                        sx: it.sx;
+                        sy: it.sy;
+                        c: it.c;
+                        s: it.s;
+                        hw: it.hw;
+                        hh: it.hh;
+                        chosen: it.chosen;
+                        previewing: LayoutState.previewing;
+                    }
+                    Text {
+                        y: parent.height + 2px;
+                        text: item.name;
+                        color: Theme.text-mid;
+                        // no wider than a little past its box, so neighbours' names stay apart
+                        width: min(self.preferred-width, parent.width + 24px);
+                        overflow: elide;
+                        horizontal-alignment: center;
+                        font-size: 11px;
+                        x: (parent.width - self.width) / 2;
+                    }
+                    // ── Handles: turn (above), stretch width (right), stretch height (below) ──
+                    if it.chosen: Handle {
+                        property <float> r: item.half-h * abs(it.sy) + it.to-mm(36px);
+                        cx: (it.hw + self.r * it.s) * area.mm;
+                        cy: (it.hh - self.r * it.c) * area.mm;
+                        label: "Turn " + item.name;
+                        round: true;
+                        grab => { it.grab(); }
+                        drag(px, py) => {
+                            let a = atan2(it.to-mm(py) - it.hh, it.to-mm(px) - it.hw) / 1deg + 90;
+                            it.p-rot = Math.mod(LayoutState.snap ? Math.round(a / 15) * 15 : a, 360);
+                        }
+                        release => { it.release(); }
+                    }
+                    if it.chosen && item.half-w > 0: Handle {
+                        property <float> r: item.half-w * abs(it.sx) + it.to-mm(24px);
+                        cx: (it.hw + self.r * it.c) * area.mm;
+                        cy: (it.hh + self.r * it.s) * area.mm;
+                        label: "Stretch the width of " + item.name;
+                        grab => { it.grab(); }
+                        drag(px, py) => {
+                            let d = (it.to-mm(px) - it.hw) * it.c + (it.to-mm(py) - it.hh) * it.s;
+                            let v = Math.max(0.1, (d - it.to-mm(24px)) / item.half-w);
+                            it.p-sx = (item.scale-x < 0 ? -1 : 1) * (LayoutState.snap ? Math.max(0.1, Math.round(v * 20) / 20) : v);
+                        }
+                        release => { it.release(); }
+                    }
+                    if it.chosen && item.half-h > 0: Handle {
+                        property <float> r: item.half-h * abs(it.sy) + it.to-mm(24px);
+                        cx: (it.hw - self.r * it.s) * area.mm;
+                        cy: (it.hh + self.r * it.c) * area.mm;
+                        label: "Stretch the height of " + item.name;
+                        grab => { it.grab(); }
+                        drag(px, py) => {
+                            let d = -(it.to-mm(px) - it.hw) * it.s + (it.to-mm(py) - it.hh) * it.c;
+                            let v = Math.max(0.1, (d - it.to-mm(24px)) / item.half-h);
+                            it.p-sy = LayoutState.snap ? Math.max(0.1, Math.round(v * 20) / 20) : v;
+                        }
+                        release => { it.release(); }
+                    }
+                }
+            }
+
+            // ── Not placed yet ───────────────────────────────────
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 16px;
+                Rectangle {
+                    height: 64px;
+                    border-color: Theme.line;
+                    border-width: 1px;
+                    border-radius: Theme.card-radius;
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        padding-top: 14px;
+                        padding-bottom: 14px;
+                        spacing: 10px;
+                        alignment: start;
+                        Text { text: "Not placed yet, click to place:"; color: Theme.text-mid; font-size: 13px; vertical-alignment: center; }
+                        // scrolls sideways when the buttons are wider than the page
+                        Flickable {
+                            HorizontalLayout {
+                                spacing: 10px;
+                                alignment: start;
+                                for item in LayoutState.unplaced: Button {
+                                    text: item.name;
+                                    clicked => { LayoutState.place(item.header, item.index); }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            Rectangle { height: 16px; }
+        }
+        Rectangle { width: 1px; background: Theme.line; }
+
+        // ── The selected component ───────────────────────────────
+        Rectangle {
+            width: 300px;
+            background: Theme.panel;
+            if !root.current.placed && !root.effect-shown: VerticalLayout {
+                padding: 18px;
+                alignment: start;
+                Text {
+                    text: "Select a component on the canvas. Components come from the header setup on the Devices page.";
+                    color: Theme.text-mid;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+            }
+            // nothing selected: the effect running now, its settings changed live
+            if !root.current.placed && root.effect-shown: VerticalLayout {
+                padding: 14px;
+                spacing: 12px;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text { text: EffectList.tiles[EffectState.running].name; color: Theme.text-high; font-size: 17px; font-weight: 600; horizontal-stretch: 1; wrap: word-wrap; }
+                    VerticalLayout { alignment: center; Playing { on: true; } }
+                }
+                effect-list := ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        width: effect-list.visible-width;
+                        padding-right: 8px;
+                        alignment: start;
+                        EffectSettings {
+                            params: EffectState.params;
+                            changed(i, v, c) => { EffectState.param(i, v, c); }
+                            demo(n) => { EffectState.demo(EffectState.running, n); }
+                        }
+                    }
+                }
+                Text { text: "Select a component to place it; Esc comes back here."; color: Theme.text-low; font-size: 12px; wrap: word-wrap; }
+                Button { text: "Open on the Effects page"; clicked => { root.open-effects(); } }
+            }
+            if root.current.placed: VerticalLayout {
+                padding: 18px;
+                spacing: 10px;
+                VerticalLayout {
+                    spacing: 4px;
+                    Text { text: root.current.name; color: Theme.text-high; font-size: 17px; font-weight: 600; }
+                    Text { text: root.current.detail; color: Theme.text-mid; font-size: 12px; wrap: word-wrap; }
+                }
+                VerticalLayout {
+                    spacing: 4px;
+                    Text { text: "Shape"; color: Theme.text-mid; font-size: 12px; }
+                    ComboBox {
+                        model: ["Ring (fan, pump)", "Line (strip)", "LED by LED"];
+                        current-index: root.current.shape;
+                        // follows the selected item even after a choice here
+                        property <int> want: root.current.shape;
+                        changed want => { self.current-index = self.want; }
+                        selected => {
+                            if self.current-index == 2 { LayoutState.led = 0; LayoutState.editing-leds = true; self.current-index = self.want; } else { LayoutState.led-preset(root.current.header, root.current.index, self.current-index); }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Field {
+                        label: "X";
+                        mm: true;
+                        value: root.current.x;
+                        accepted(v) => { LayoutState.set(root.current.header, root.current.index, v, root.current.y, root.current.rotation, root.current.scale-x, root.current.scale-y); }
+                    }
+                    Field {
+                        label: "Y";
+                        mm: true;
+                        value: root.current.y;
+                        accepted(v) => { LayoutState.set(root.current.header, root.current.index, root.current.x, v, root.current.rotation, root.current.scale-x, root.current.scale-y); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Field {
+                        label: "Width ×";
+                        value: abs(root.current.scale-x);
+                        accepted(v) => { LayoutState.set(root.current.header, root.current.index, root.current.x, root.current.y, root.current.rotation, (root.current.scale-x < 0 ? -1 : 1) * v, root.current.scale-y); }
+                    }
+                    Field {
+                        label: "Height ×";
+                        value: root.current.scale-y;
+                        accepted(v) => { LayoutState.set(root.current.header, root.current.index, root.current.x, root.current.y, root.current.rotation, root.current.scale-x, v); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Field {
+                        label: "Rotation (°)";
+                        value: root.current.rotation;
+                        accepted(v) => { LayoutState.set(root.current.header, root.current.index, root.current.x, root.current.y, v, root.current.scale-x, root.current.scale-y); }
+                    }
+                    VerticalLayout {
+                        alignment: end;
+                        Button {
+                            text: "Turn 90°";
+                            clicked => { LayoutState.set(root.current.header, root.current.index, root.current.x, root.current.y, Math.mod(root.current.rotation + 90, 360), root.current.scale-x, root.current.scale-y); }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    Field {
+                        label: "LED size";
+                        mm: true;
+                        value: root.current.led-size;
+                        accepted(v) => { LayoutState.set-led-size(root.current.header, root.current.index, v); }
+                    }
+                    Text {
+                        text: "Each LED averages a circle this wide; 0 reads one point.";
+                        color: Theme.text-low;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                }
+                Button {
+                    text: "Edit LED positions";
+                    clicked => { LayoutState.led = 0; LayoutState.editing-leds = true; }
+                }
+                Button {
+                    text: "Reverse LED direction";
+                    clicked => { LayoutState.set(root.current.header, root.current.index, root.current.x, root.current.y, root.current.rotation, -root.current.scale-x, root.current.scale-y); }
+                }
+                TimedButton {
+                    text: "Identify (blink this component)";
+                    enabled: root.devices-found;
+                    running: root.blink-header == root.current.header && root.blink-first == root.current.first;
+                    length: 8s;
+                    start => {
+                        if root.blink-header >= 0 { LayoutState.stop-identify(root.blink-header, root.blink-first, root.blink-leds); }
+                        LayoutState.identify(root.current.header, root.current.first, root.current.leds);
+                        root.blink-header = root.current.header;
+                        root.blink-first = root.current.first;
+                        root.blink-leds = root.current.leds;
+                        blink-timer.restart();
+                    }
+                    stop => {
+                        LayoutState.stop-identify(root.blink-header, root.blink-first, root.blink-leds);
+                        root.blink-header = -1;
+                    }
+                }
+                Rectangle { }
+                Text {
+                    text: "Drag to move, the handles to turn or stretch. LED 1 is the larger dot: Identify shows where it really is.";
+                    color: Theme.text-low;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}

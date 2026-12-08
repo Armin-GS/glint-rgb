@@ -1,0 +1,101 @@
+# SteelSeries Rival and Rival 300 mice: logo and wheel. Output reports: report ID 0, command
+# 08, the zone (01 logo, 02 wheel), then the colour. The start packets set each zone's steady
+# effect (07 <zone> 01). Volatile: the mouse keeps a change only after its save command (09 00),
+# which is never sent.
+report = "output"
+length = 6
+per_packet = 1
+values = []
+start = ["00 07 01 01", "00 07 02 01"]
+frame = ["00 08 01 {rgb}", "00 08 02 {rgb}"]
+then = []
+
+[[device]]
+name = "SteelSeries Rival"
+kind = "mouse"
+vid = "1038"
+pid = "1384"
+interface = 0
+leds = 2
+values = []
+
+[[device]]
+name = "SteelSeries Rival Dota 2 Edition"
+kind = "mouse"
+vid = "1038"
+pid = "1392"
+interface = 0
+leds = 2
+values = []
+
+[[device]]
+name = "SteelSeries Rival 300"
+kind = "mouse"
+vid = "1038"
+pid = "1710"
+interface = 0
+leds = 2
+values = []
+
+[[device]]
+name = "SteelSeries Rival 300 Fallout 4 Edition"
+kind = "mouse"
+vid = "1038"
+pid = "1712"
+interface = 0
+leds = 2
+values = []
+
+[[device]]
+name = "SteelSeries Rival 300 Evil Geniuses Edition"
+kind = "mouse"
+vid = "1038"
+pid = "171C"
+interface = 0
+leds = 2
+values = []
+
+[[device]]
+name = "SteelSeries Rival 300 CS:GO Fade Edition"
+kind = "mouse"
+vid = "1038"
+pid = "1394"
+interface = 0
+leds = 2
+values = []
+
+[[device]]
+name = "SteelSeries Rival 300 CS:GO Hyper Beast Edition"
+kind = "mouse"
+vid = "1038"
+pid = "171A"
+interface = 0
+leds = 2
+values = []
+
+[[device]]
+name = "SteelSeries Rival 300 CS:GO Fade Edition (stm32)"
+kind = "mouse"
+vid = "1038"
+pid = "1716"
+interface = 0
+leds = 2
+values = []
+
+[[device]]
+name = "SteelSeries Rival 300 Acer Predator Edition"
+kind = "mouse"
+vid = "1038"
+pid = "1714"
+interface = 0
+leds = 2
+values = []
+
+[[device]]
+name = "SteelSeries Rival 300 HP OMEN Edition"
+kind = "mouse"
+vid = "1038"
+pid = "1718"
+interface = 0
+leds = 2
+values = []

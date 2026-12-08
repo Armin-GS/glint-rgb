@@ -1,0 +1,8 @@
+[[device]]
+name = "MX518"
+kind = "mouse"
+bus = "usb"
+family = "MX518 mouse"
+vid = "046D"
+pid = "C08E"
+tier = "read-only"

@@ -1,0 +1,22 @@
+# Patriot Viper V380 headset. Output reports of 16 bytes, report ID FF, on HID interface 3.
+# Start: FF 02 00 00 01 00 01; FF 03 01 01 00 0A 00; FF 04 00 00 FF 00 FF; FF 01. Each frame:
+# FF 03 01 01 00 0A 00, then FF 04 00 00 and the colour as green, blue, red. Volatile: the save
+# command is never sent.
+report = "output"
+length = 16
+per_packet = 1
+values = []
+start = ["FF 02 00 00 01 00 01", "FF 03 01 01 00 0A 00", "FF 04 00 00 FF 00 FF", "FF 01"]
+before = ["FF 03 01 01 00 0A 00"]
+frame = "FF 04 00 00 {gbr}"
+then = []
+
+[[device]]
+name = "Patriot Viper V380"
+kind = "headset"
+vid = "260D"
+pid = "2002"
+interface = 3
+usage = "0001"
+leds = 1
+values = []

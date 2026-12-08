@@ -1,0 +1,23 @@
+# SRGBmods Wifi LC for Nanoleaf: one channel of up to 100 panels, set up by the user. Output
+# reports of 65 bytes on interface 2. Each frame: reports of up to 20 panels (report number from
+# 1, EE, reports in the frame, 01, colours), then 75 ms (ten frames a second, which every panel
+# takes). The firmware version query is not sent.
+report = "output"
+length = 65
+per_packet = 20
+rest_ms = 75
+values = ["n", "n2", "n3", "n4", "n5"]
+channels = 1
+start = []
+before = []
+frame = "00 {each n} EE {packets} 01 {rgb}"
+then = []
+
+[[device]]
+name = "SRGBmods Wifi LC (Nanoleaf)"
+kind = "ledstrip"
+vid = "16D0"
+pid = "1176"
+interface = 2
+leds = 100
+values = [1, 2, 3, 4, 5]

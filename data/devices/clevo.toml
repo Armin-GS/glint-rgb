@@ -1,0 +1,11 @@
+[[device]]
+name = "CLEVO Lightbar"
+kind = "ledstrip"
+bus = "usb"
+family = "CLEVO Lightbar"
+vid = "048D"
+pid = "7001"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

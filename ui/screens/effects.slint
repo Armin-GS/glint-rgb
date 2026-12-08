@@ -1,0 +1,433 @@
+// Effects page: the built-in effects as tiles and
+// the settings of the one chosen. Choosing a tile runs it on the motherboard headers at once.
+// Search, the category chips and installing effects come with inputs (P4) and user effects (P5).
+import { Slider, Button, ScrollView, LineEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { Theme } from "../theme/steel.slint";
+import { Chip, IconButton, Swatch, Playing, TimedButton } from "../components/basics.slint";
+
+// A tile of the Effects page. The order is the engine's (`glint_effects::Kind::ALL`); the settings
+// come from the engine (`ParamView`).
+export struct EffectTile {
+    name: string,
+    preview: brush,
+    // a button under the settings that prepares the effect's input once (a game's config file)
+    setup: string,
+    // follows a game: the panel shows whether its data arrives
+    game: bool,
+    // a line under the settings, for effects that need one
+    hint: string,
+}
+
+// One setting of an effect (`glint_effects::Param`) as the glue lists it: a slider (0), a colour
+// (1), a choice among `options` (2), a part of the effect turned on or off (3) or the game
+// events to play (4). `index` is its place in the effect's settings; the settings of a part
+// that is off are left out, the others of a part are `in-part`.
+export struct ParamView {
+    index: int,
+    kind: int,
+    label: string,
+    value: float,
+    minimum: float,
+    maximum: float,
+    unit: string,
+    colour: color,
+    options: [string],
+    in-part: bool,
+    // an event row: each event's length in seconds, as `options` names them
+    lengths: [float],
+}
+
+// The page state the glue reads and writes (`apps/glint-ui`).
+export global EffectState {
+    // index of the effect running now, -1 for none
+    in property <int> running: -1;
+    in-out property <int> selected: 0;
+    // the selected effect's settings
+    in property <[ParamView]> params;
+    // a tile was clicked: run that effect with its default settings
+    callback choose(int);
+    // setting `index` changed to a value or a colour: run the selected effect with it
+    callback param(int, float, color);
+    callback stop();
+    // play game event `event` of the effect `kind` (tile order), or end it (-1)
+    callback demo(int, int);
+    // the search text and chip (0 All, 1 Favourites, 2 Ambient, 3 Audio, 4 Screen, 5 Games), the
+    // tiles they leave (indexes into `EffectList.tiles`), and which tiles are favourites
+    in-out property <string> search;
+    in-out property <int> category;
+    in property <[int]> shown: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
+    in property <[bool]> favourites;
+    // by tile: whether that game's data arrives now
+    in property <[bool]> receiving;
+    callback filter();
+    callback favourite(int);
+    // the selected effect's `setup` button
+    callback set-up();
+    // the tile under the mouse, and the tile whose effect `live` shows playing (-1: none)
+    in-out property <int> hovered: -1;
+    in property <int> live-for: -1;
+    in property <image> live;
+}
+
+component Tile inherits Rectangle {
+    in property <EffectTile> tile;
+    in property <bool> active;
+    in property <bool> running;
+    in property <bool> playing;
+    callback clicked;
+    callback hover(bool);
+    // the same width whatever the name: a long name wraps in its two-line label area
+    min-width: 120px;
+    preferred-width: 120px;
+    height: 144px;
+    horizontal-stretch: 1;
+    border-radius: Theme.card-radius;
+    background: Theme.panel;
+    border-width: root.active ? 2px : 1px;
+    border-color: root.active ? Theme.accent : touch.has-hover ? Theme.text-mid : Theme.line;
+    clip: true;
+    accessible-role: button;
+    accessible-label: root.tile.name;
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+        changed has-hover => { root.hover(self.has-hover); }
+    }
+    VerticalLayout {
+        Rectangle {
+            background: root.tile.preview;
+            // the effect itself while the mouse is over the tile
+            if root.playing: Image {
+                width: 100%;
+                height: 100%;
+                source: EffectState.live;
+                image-fit: fill;
+            }
+        }
+        HorizontalLayout {
+            height: 48px;
+            padding: 8px;
+            padding-left: 10px;
+            Text { text: root.tile.name; color: Theme.text-high; font-size: 13px; horizontal-stretch: 1; wrap: word-wrap; vertical-alignment: center; }
+            VerticalLayout { alignment: center; Playing { on: root.running; } }
+        }
+    }
+}
+
+export component Setting inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value;
+    spacing: 6px;
+    vertical-stretch: 0;
+    HorizontalLayout {
+        Text { text: root.label; color: Theme.text-high; font-size: 13px; horizontal-stretch: 1; }
+        Text { text: root.value; color: Theme.text-mid; font-size: 13px; font-family: "Cascadia Mono"; }
+    }
+    @children
+}
+
+export component Colours inherits HorizontalLayout {
+    callback pick(color);
+    spacing: 6px;
+    alignment: start;
+    Swatch { width: 26px; height: 26px; colour: #FF0000; name: "Red"; clicked => { root.pick(self.colour); } }
+    Swatch { width: 26px; height: 26px; colour: #00FF00; name: "Green"; clicked => { root.pick(self.colour); } }
+    Swatch { width: 26px; height: 26px; colour: #0000FF; name: "Blue"; clicked => { root.pick(self.colour); } }
+    Swatch { width: 26px; height: 26px; colour: #22D3EE; name: "Cyan"; clicked => { root.pick(self.colour); } }
+    Swatch { width: 26px; height: 26px; colour: #FFB020; name: "Amber"; clicked => { root.pick(self.colour); } }
+    Swatch { width: 26px; height: 26px; colour: #A855F7; name: "Violet"; clicked => { root.pick(self.colour); } }
+    Swatch { width: 26px; height: 26px; colour: #FFFFFF; name: "White"; clicked => { root.pick(self.colour); } }
+    Swatch { width: 26px; height: 26px; colour: #000000; name: "Off"; clicked => { root.pick(self.colour); } }
+}
+
+// A game effect's events (`ParamView` kind 4: their names in `options`, lengths in seconds in
+// `lengths`): one chosen in the list plays once on Play, the button filling down as it runs.
+export component EventDemo inherits VerticalLayout {
+    in property <ParamView> list;
+    // the event started (its number) or stopped (-1)
+    callback demo(int);
+    property <int> chosen: 0;
+    property <bool> playing;
+    property <duration> started;
+    property <duration> length: (root.list.lengths[root.chosen]) * 1s;
+    Timer {
+        interval: 100ms;
+        running: root.playing;
+        triggered => {
+            if animation-tick() - root.started >= root.length { root.playing = false; }
+        }
+    }
+    spacing: 6px;
+    Text { text: root.list.label; color: Theme.text-high; font-size: 13px; }
+    HorizontalLayout {
+        spacing: 8px;
+        ComboBox {
+            horizontal-stretch: 1;
+            model: root.list.options;
+            current-index <=> root.chosen;
+            selected => {
+                if root.playing {
+                    root.playing = false;
+                    root.demo(-1);
+                }
+            }
+        }
+        TimedButton {
+            text: "Play";
+            running: root.playing;
+            length: root.length;
+            start => {
+                root.started = animation-tick();
+                root.playing = true;
+                root.demo(root.chosen);
+            }
+            stop => {
+                root.playing = false;
+                root.demo(-1);
+            }
+        }
+    }
+}
+
+// The settings of an effect, one row each; a part of the effect is a switch with its own
+// settings under it while it is on. A game effect ends with a row that plays its events.
+export component EffectSettings inherits VerticalLayout {
+    in property <[ParamView]> params;
+    callback changed(int, float, color);
+    // a game event's demo started (its number) or stopped (-1)
+    callback demo(int);
+    spacing: 14px;
+    for p in root.params: HorizontalLayout {
+        padding-left: p.in-part ? 14px : 0px;
+        padding-top: p.kind == 3 ? 4px : 0px;
+        if p.kind == 0: Setting {
+            horizontal-stretch: 1;
+            label: p.label;
+            value: Math.round(p.value) + p.unit;
+            Slider {
+                minimum: p.minimum;
+                maximum: p.maximum;
+                value: p.value;
+                changed(v) => { root.changed(p.index, v, p.colour); }
+            }
+        }
+        if p.kind == 1: Setting {
+            horizontal-stretch: 1;
+            label: p.label;
+            Colours { pick(c) => { root.changed(p.index, 0, c); } }
+            Rectangle { height: 6px; border-radius: 3px; background: p.colour; border-width: 1px; border-color: Theme.line; }
+        }
+        if p.kind == 2: Setting {
+            horizontal-stretch: 1;
+            label: p.label;
+            ComboBox {
+                model: p.options;
+                current-index: Math.round(p.value);
+                selected => { root.changed(p.index, self.current-index, p.colour); }
+            }
+        }
+        if p.kind == 3: CheckBox {
+            horizontal-stretch: 1;
+            text: p.label;
+            checked: p.value > 0.5;
+            toggled => { root.changed(p.index, self.checked ? 1 : 0, p.colour); }
+        }
+        if p.kind == 4: EventDemo {
+            horizontal-stretch: 1;
+            list: p;
+            demo(n) => { root.demo(n); }
+        }
+    }
+}
+
+
+// The Effects page tiles in `Kind::ALL` order: each effect's name and look, a setup button and a
+// hint where it needs one. The Scenes page reads the names.
+export global EffectList {
+    out property <[EffectTile]> tiles: [
+        { name: "Rainbow wave", preview: @linear-gradient(90deg, #FF3B3B 0%, #FFB020 20%, #2BD96B 40%, #22D3EE 60%, #3B6BFF 80%, #A855F7 100%) },
+        { name: "Fire", preview: @radial-gradient(circle, #FFB020 0%, #FF3B3B 40%, #2A0A0A 80%) },
+        { name: "Gradient", preview: @linear-gradient(135deg, #3B6BFF 0%, #A855F7 100%) },
+        { name: "Ripple", preview: @radial-gradient(circle, #22D3EE 10%, #07070A 60%) },
+        { name: "Solid colour", preview: #FFB020 },
+        { name: "Breathing", preview: @linear-gradient(180deg, #A855F7 0%, #07070A 100%) },
+        { name: "Twinkle", preview: @radial-gradient(circle, #FFFFFF 0%, #121530 12%, #121530 100%) },
+        { name: "Spiral", preview: @linear-gradient(45deg, #FF3B3B 0%, #FFB020 25%, #2BD96B 50%, #3B6BFF 75%, #A855F7 100%) },
+        { name: "Colour cycle", preview: @linear-gradient(90deg, #FF3B3B 0%, #2BD96B 50%, #3B6BFF 100%) },
+        { name: "Comet", preview: @linear-gradient(90deg, #07070A 0%, #07070A 35%, #78DCFF 85%, #FFFFFF 90%, #07070A 92%) },
+        { name: "Plasma", preview: @radial-gradient(circle, #A855F7 0%, #22D3EE 35%, #2BD96B 60%, #FFB020 85%, #FF3B3B 100%) },
+        { name: "Aurora", preview: @linear-gradient(180deg, #07070A 0%, #3A1E66 35%, #28FF8C 70%, #07070A 72%) },
+        { name: "Rain", preview: @linear-gradient(90deg, #040814 0%, #040814 20%, #78C8FF 22%, #040814 26%, #040814 55%, #78C8FF 57%, #040814 61%, #040814 100%) },
+        { name: "Lava", preview: @radial-gradient(circle, #FF9600 0%, #FF9600 25%, #C8143C 45%, #1E0309 75%) },
+        { name: "Audio pulse", preview: @radial-gradient(circle, #FF288C 0%, #FF288C 25%, #0C0024 75%), hint: "What Windows plays, as rings from the centre. Sensitivity is on the Inputs page. Sound is measured, never recorded." },
+        { name: "Audio spectrum", preview: @linear-gradient(0deg, #28DC78 0%, #FFB020 45%, #FF3C28 65%, #07070A 67%), hint: "What Windows plays in 16 bands, bass on the left. Sensitivity is on the Inputs page. Sound is measured, never recorded." },
+        { name: "Screen", preview: @linear-gradient(180deg, #1B2A4A 0%, #3B6BFF 40%, #FFB020 68%, #FF3B3B 76%, #1A0E08 100%), hint: "Each light takes the colour of the screen where it sits on the Layout page; the display is picked on the Inputs page. The screen is measured, never recorded." },
+        { name: "Processor load", preview: @linear-gradient(90deg, #28DC78 0%, #FFB020 55%, #FF3C28 100%), hint: "How busy the processor is: now at the centre, earlier moments ringing outward." },
+        { name: "Graphics load", preview: @linear-gradient(0deg, #28DC78 0%, #FFB020 55%, #FF3C28 100%), hint: "How busy the graphics card is (its busiest engine, as in Task Manager): now at the centre, earlier moments ringing outward." },
+        { name: "Graphics temperature", preview: @linear-gradient(0deg, #288CFF 0%, #A855F7 55%, #FF3C28 100%), hint: "How warm the graphics card is, from 35 °C to 85 °C as its driver reports: now at the centre, earlier moments ringing outward." },
+        { name: "Counter-Strike 2", game: true, preview: @linear-gradient(90deg, #28DC78 0%, #28DC78 60%, #07070A 62%, #4A0A0A 100%), setup: "Set up Counter-Strike 2", hint: "Health and armour as bars, kills this round, flashes, fire, smoke, the bomb's beeps and each round's end. Turn parts off to keep what you want. Set up once, then restart the game." },
+        { name: "Dota 2", game: true, preview: @linear-gradient(180deg, #28DC78 0%, #28DC78 50%, #286EFF 50%, #286EFF 100%), setup: "Set up Dota 2", hint: "Health, mana, cooldowns and items as bars, day and night behind them, and stuns, silences, hexes, kills and teleports over everything; the respawn while dead. Turn parts off to keep what you want. Set up once, add -gamestateintegration to the launch options in Steam and restart the game." },
+        { name: "League of Legends", game: true, preview: @linear-gradient(180deg, #28DC78 0%, #28DC78 50%, #07070A 50%, #286EFF 50%, #286EFF 80%, #07070A 80%), hint: "Health across the top, mana or energy across the bottom, hits, heals and level ups; dims while dead. Nothing to set up." },
+        { name: "Forza", game: true, preview: @linear-gradient(90deg, #28DC78 0%, #FFB020 45%, #FF1E1E 70%, #07070A 71%), hint: "Rev lights that flash at the shift point, speed, braking, slides and gear changes. In the game, turn on Data Out with IP 127.0.0.1 and port 29471 (Store editions may need a loopback exemption)." },
+        { name: "Rocket League", game: true, preview: @linear-gradient(90deg, #005AFF 0%, #005AFF 45%, #FF6E00 55%, #FF6E00 100%), setup: "Set up Rocket League", hint: "Your team's colour, boost, goals in the scorer's colour, demolitions, overtime and the win. Set up turns on the game's Stats API (Steam and Epic editions); restart the game after." },
+        { name: "Typing", preview: @radial-gradient(circle, #060814 0%, #060814 30%, #22D3EE 38%, #060814 46%, #060814 100%), hint: "Each key press sends a ring across the desk, also in other programs. Only the moment a key goes down is used, never which key. Listening stops with the effect." },
+        { name: "Your effects", preview: @linear-gradient(135deg, #22D3EE 0%, #A855F7 50%, #FFB020 100%), hint: "Your own effects, one folder each (effect.toml and effect.wasm) in %APPDATA%\\Glint RGB\\effects. New ones show up within seconds; the first setting picks one." },
+    ];
+}
+
+export component EffectsPage inherits Rectangle {
+    // an output is turned on
+    in property <bool> devices-found;
+    property <EffectTile> shown: EffectList.tiles[EffectState.selected];
+
+    HorizontalLayout {
+        // ── Tiles ────────────────────────────────────────────────
+        tiles := ScrollView {
+            horizontal-stretch: 1;
+            min-width: grid.min-width;
+            grid := VerticalLayout {
+                width: tiles.visible-width;
+                padding: 20px;
+                spacing: 14px;
+                alignment: start;
+                Text { text: "Effects"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
+                // search and chips (the approved sketch's top bar; My effects and Install from file come with user effects)
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    LineEdit {
+                        width: 220px;
+                        placeholder-text: "Search effects";
+                        text <=> EffectState.search;
+                        edited => { EffectState.filter(); }
+                    }
+                    for name[c] in ["All", "Favourites", "Ambient", "Audio", "Screen", "Games"]: Chip {
+                        text: name;
+                        playable: false;
+                        active: EffectState.category == c;
+                        clicked => {
+                            EffectState.category = c;
+                            EffectState.filter();
+                        }
+                    }
+                }
+                for row in Math.ceil(EffectState.shown.length / 5): HorizontalLayout {
+                    spacing: 14px;
+                    for i in 5: Tile {
+                        // the tile in this place (`shown` is never longer than the tiles); the last
+                        // row is short: its empty places keep the tiles the same width
+                        property <int> t: EffectState.shown[row * 5 + i];
+                        visible: row * 5 + i < EffectState.shown.length;
+                        tile: EffectList.tiles[self.t];
+                        active: EffectState.selected == self.t;
+                        running: EffectState.running == self.t;
+                        playing: EffectState.live-for == self.t;
+                        clicked => { EffectState.choose(self.t); }
+                        hover(on) => {
+                            if on {
+                                EffectState.hovered = self.t;
+                            } else if EffectState.hovered == self.t {
+                                EffectState.hovered = -1;
+                            }
+                        }
+                    }
+                }
+                if EffectState.shown.length == 0: Text {
+                    text: EffectState.category == 1 && EffectState.search == "" ? "No favourites yet: pick an effect and press its star." : "No effect matches.";
+                    color: Theme.text-mid;
+                    font-size: 13px;
+                }
+                Text {
+                    text: root.devices-found ? "Effects run on every device turned on, at the places set on the Layout page (components not placed there sit in one row per device)." : "No device is turned on, so effects have nothing to run on. Turn devices on on the Devices page.";
+                    color: root.devices-found ? Theme.text-low : Theme.attention;
+                    font-size: 13px;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        Rectangle { width: 1px; background: Theme.line; }
+
+        // ── Settings of the chosen effect ────────────────────────
+        Rectangle {
+            width: 320px;
+            background: Theme.panel;
+            VerticalLayout {
+                padding: 18px;
+                spacing: 16px;
+                VerticalLayout {
+                    spacing: 4px;
+                    HorizontalLayout {
+                        spacing: 8px;
+                        Text { text: root.shown.name; color: Theme.text-high; font-size: 17px; font-weight: 600; vertical-alignment: center; horizontal-stretch: 1; wrap: word-wrap; }
+                        // amber while a favourite
+                        IconButton {
+                            label: EffectState.favourites[EffectState.selected] ? "Remove from favourites" : "Add to favourites";
+                            commands: "M 8 1.5 L 9.9 5.8 L 14.5 6.2 L 11 9.3 L 12.1 13.8 L 8 11.4 L 3.9 13.8 L 5 9.3 L 1.5 6.2 L 6.1 5.8 Z";
+                            tint: EffectState.favourites[EffectState.selected] ? Theme.attention : Theme.text-mid;
+                            clicked => { EffectState.favourite(EffectState.selected); }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Text {
+                            text: EffectState.running == EffectState.selected ? "Built-in · running on the motherboard headers" : "Built-in · not running";
+                            color: Theme.text-mid;
+                            font-size: 12px;
+                            horizontal-stretch: 1;
+                            wrap: word-wrap;
+                        }
+                        // a game effect: green while the game's data arrives, a pulse while it
+                        // runs without data (no match yet, or the game is not set up)
+                        if root.shown.game: VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                property <bool> on: EffectState.receiving[EffectState.selected];
+                                property <bool> waiting: !self.on && EffectState.running == EffectState.selected;
+                                width: 8px;
+                                height: 8px;
+                                border-radius: 4px;
+                                accessible-role: text;
+                                accessible-label: self.on ? "Receiving the game's data" : "No data from the game";
+                                background: self.on ? Theme.verified : self.waiting ? Theme.attention : Theme.line;
+                                opacity: self.waiting ? 0.5 + 0.5 * Math.sin(animation-tick() / 1ms * 0.2deg) : 1;
+                            }
+                        }
+                    }
+                }
+                list := ScrollView {
+                    vertical-stretch: 1;
+                    VerticalLayout {
+                        width: list.visible-width;
+                        spacing: 16px;
+                        padding-right: 12px;
+                        alignment: start;
+                        EffectSettings {
+                            params: EffectState.params;
+                            changed(i, v, c) => { EffectState.param(i, v, c); }
+                            demo(n) => { EffectState.demo(EffectState.selected, n); }
+                        }
+                        if root.shown.setup != "": Button {
+                            text: root.shown.setup;
+                            clicked => { EffectState.set-up(); }
+                        }
+                if root.shown.hint != "": Text {
+                    text: root.shown.hint;
+                    color: Theme.text-low;
+                    font-size: 12px;
+                    wrap: word-wrap;
+                }
+                    }
+                }
+                Button {
+                    text: EffectState.running == EffectState.selected ? "Reset to defaults" : "Run this effect";
+                    enabled: root.devices-found;
+                    clicked => { EffectState.choose(EffectState.selected); }
+                }
+                Button {
+                    text: "Turn the effect off";
+                    enabled: root.devices-found && EffectState.running >= 0;
+                    clicked => { EffectState.stop(); }
+                }
+            }
+        }
+    }
+}

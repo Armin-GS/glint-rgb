@@ -1,0 +1,8 @@
+[[device]]
+name = "G.Skill MX-780"
+kind = "mouse"
+bus = "usb"
+family = "G.Skill mouse"
+vid = "28DA"
+pid = "3101"
+tier = "read-only"

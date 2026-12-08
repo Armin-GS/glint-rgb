@@ -1,0 +1,103 @@
+# Checks every push to main and every pull request: build, tests, the UI renders,
+# lints, and the dependency policy (deny.toml). Uses the same toolchain as a local build: Rust
+# for x86_64-pc-windows-gnullvm with llvm-mingw's clang and lld.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+  LLVM_MINGW: llvm-mingw-20261202-ucrt-x86_64
+  LLVM_MINGW_TAG: "20261202"
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: llvm-mingw (cache)
+        id: llvm
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/${{ env.LLVM_MINGW }}
+          key: ${{ env.LLVM_MINGW }}
+
+      - name: llvm-mingw (download)
+        if: steps.llvm.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\llvm-mingw.zip"
+          Invoke-WebRequest "https://github.com/mstorsjo/llvm-mingw/releases/download/$env:LLVM_MINGW_TAG/$env:LLVM_MINGW.zip" -OutFile $zip
+          Expand-Archive $zip -DestinationPath $env:RUNNER_TEMP
+
+      - name: llvm-mingw on PATH
+        shell: pwsh
+        run: Add-Content $env:GITHUB_PATH "$env:RUNNER_TEMP\$env:LLVM_MINGW\bin"
+
+      - name: Rust (gnullvm)
+        shell: pwsh
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-gnullvm --profile minimal --component clippy,rustfmt
+          rustup default stable-x86_64-pc-windows-gnullvm
+          rustc -V
+
+      - name: Formatting
+        run: cargo fmt --all --check
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --workspace --all-targets
+
+      - name: Test
+        run: cargo test --workspace
+
+      - name: Compatibility list is current
+        run: |
+          cargo run -p glint-devices --example compatibility
+          git diff --exit-code -- docs/compatibility
+
+      - name: Render every page
+        run: cargo run -p glint-ui --example screens
+
+      - name: Upload page renders
+        uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: target/screens/*.png
+          retention-days: 7
+
+      # reported as annotations; not a gate yet
+      - name: Clippy
+        run: cargo clippy --workspace --all-targets
+
+  deny:
+    name: Dependencies (${{ matrix.checks }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        checks: [advisories, bans licenses sources]
+    # a new advisory should be seen, not block unrelated work
+    continue-on-error: ${{ matrix.checks == 'advisories' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check ${{ matrix.checks }}

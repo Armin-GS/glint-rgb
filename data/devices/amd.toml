@@ -1,0 +1,11 @@
+[[device]]
+name = "AMD Wraith Prism"
+kind = "cooler"
+bus = "usb"
+family = "AMD Wraith Prism"
+vid = "2516"
+pid = "0051"
+tier = "read-only"
+save = "unsupported"
+direct = "yes"
+effects = "partial"

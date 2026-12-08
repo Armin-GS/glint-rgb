@@ -1,0 +1,25 @@
+# EVGA Z15 (ISO) keyboard. One feature report 06 of 792 bytes on HID interface 1 (usage page 8,
+# usage 4B): 06 EA 02 01 00 00 00 02, then four bytes per key place from byte 8, FF and the key's
+# colour (00 00 00 00 where no key is); then a short rest. Volatile: DPI, effects, profiles and the
+# save command are never sent.
+report = "feature"
+length = 792
+per_packet = 110
+rest_ms = 1
+values = []
+start = []
+before = []
+frame = "06 EA 02 01 00 00 00 02 00 00 00 00 FF {rgb 0 1} FF {rgb 1 2} FF {rgb 2 3} FF {rgb 3 4} FF {rgb 4 5} FF {rgb 5 6} FF {rgb 6 7} FF {rgb 7 8} FF {rgb 8 9} FF {rgb 9 10} FF {rgb 10 11} FF {rgb 11 12} FF {rgb 12 13} FF {rgb 13 14} FF {rgb 14 15} FF {rgb 15 16} 00 00 00 00 FF {rgb 16 17} FF {rgb 17 18} FF {rgb 18 19} 00 00 00 00 FF {rgb 20 21} FF {rgb 21 22} FF {rgb 22 23} FF {rgb 23 24} FF {rgb 24 25} FF {rgb 25 26} FF {rgb 26 27} FF {rgb 27 28} FF {rgb 28 29} FF {rgb 29 30} FF {rgb 30 31} FF {rgb 31 32} FF {rgb 32 33} FF {rgb 33 34} FF {rgb 34 35} FF {rgb 35 36} FF {rgb 36 37} FF {rgb 37 38} FF {rgb 38 39} FF {rgb 39 40} FF {rgb 40 41} 00 00 00 00 FF {rgb 41 42} FF {rgb 42 43} FF {rgb 43 44} FF {rgb 44 45} FF {rgb 45 46} FF {rgb 46 47} FF {rgb 47 48} FF {rgb 48 49} FF {rgb 49 50} FF {rgb 50 51} FF {rgb 51 52} FF {rgb 52 53} FF {rgb 53 54} FF {rgb 54 55} FF {rgb 55 56} FF {rgb 56 57} FF {rgb 57 58} FF {rgb 58 59} FF {rgb 59 60} FF {rgb 60 61} FF {rgb 61 62} 00 00 00 00 FF {rgb 62 63} FF {rgb 63 64} FF {rgb 64 65} FF {rgb 65 66} FF {rgb 66 67} FF {rgb 67 68} FF {rgb 68 69} FF {rgb 69 70} FF {rgb 70 71} FF {rgb 71 72} FF {rgb 72 73} FF {rgb 73 74} FF {rgb 75 76} FF {rgb 76 77} FF {rgb 77 78} FF {rgb 78 79} 00 00 00 00 FF {rgb 79 80} FF {rgb 81 82} FF {rgb 82 83} FF {rgb 83 84} FF {rgb 84 85} FF {rgb 85 86} FF {rgb 86 87} FF {rgb 87 88} FF {rgb 88 89} FF {rgb 89 90} FF {rgb 90 91} FF {rgb 91 92} 00 00 00 00 FF {rgb 92 93} 00 00 00 00 FF {rgb 93 94} FF {rgb 94 95} FF {rgb 95 96} FF {rgb 96 97} 00 00 00 00 FF {rgb 97 98} FF {rgb 98 99} FF {rgb 99 100} FF {rgb 100 101} FF {rgb 101 102} FF {rgb 102 103} FF {rgb 103 104} FF {rgb 104 105} FF {rgb 105 106} FF {rgb 106 107} FF {rgb 107 108} FF {rgb 108 109} FF {rgb 109 110} 00 00 00 00 00 00 00 00 FF {rgb 19 20} FF {rgb 74 75} FF {rgb 80 81}"
+then = []
+
+[[device]]
+name = "EVGA Z15 (ISO)"
+kind = "keyboard"
+vid = "3842"
+pid = "260E"
+interface = 1
+usage_page = "0008"
+usage = "004B"
+leds = 110
+values = []
+at = [[0, 0], [3, 0], [5, 0], [8, 0], [10, 0], [12, 0], [14, 0], [16, 0], [18, 0], [21, 0], [24, 0], [25, 0], [26, 0], [28, 0], [30, 0], [32, 0], [34, 0], [36, 0], [38, 0], [40, 0], [0, 2], [2, 2], [4, 2], [6, 2], [8, 2], [10, 2], [12, 2], [14, 2], [16, 2], [18, 2], [20, 2], [22, 2], [24, 2], [26, 2], [28, 2], [30, 2], [32, 2], [34, 2], [36, 2], [38, 2], [40, 2], [0, 4], [2, 4], [4, 4], [6, 4], [8, 4], [10, 4], [12, 4], [14, 4], [16, 4], [18, 4], [20, 4], [22, 4], [24, 4], [26, 4], [28, 4], [30, 4], [32, 4], [34, 4], [36, 4], [38, 4], [40, 4], [0, 6], [2, 6], [4, 6], [6, 6], [8, 6], [10, 6], [12, 6], [14, 6], [16, 6], [18, 6], [20, 6], [22, 6], [24, 6], [26, 6], [34, 6], [36, 6], [38, 6], [0, 8], [2, 8], [4, 8], [6, 8], [8, 8], [10, 8], [12, 8], [14, 8], [16, 8], [18, 8], [20, 8], [22, 8], [24, 8], [30, 8], [34, 8], [36, 8], [38, 8], [40, 8], [0, 10], [2, 10], [4, 10], [12, 10], [20, 10], [22, 10], [24, 10], [26, 10], [28, 10], [30, 10], [32, 10], [36, 10], [38, 10]]

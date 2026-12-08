@@ -1,0 +1,109 @@
+# SteelSeries wireless-generation mice: zones by index. Output reports: report ID 0, the
+# command (21 on the cable, 61 through the 2.4 GHz dongle), 01, the zone index, then the
+# colour. Volatile: the mouse keeps a change only after its save command, which is never sent.
+report = "output"
+length = 7
+per_packet = 1
+values = ["command"]
+start = []
+frame = "00 {command} 01 {row} {rgb}"
+then = []
+
+[[device]]
+name = "SteelSeries Aerox 3 Wireless CS2 Dragon Lore Edition (cable)"
+kind = "mouse"
+vid = "1038"
+pid = "187A"
+interface = 3
+leds = 3
+values = [0x21]
+
+[[device]]
+name = "SteelSeries Aerox 3 Wireless CS2 Dragon Lore Edition (2.4 GHz)"
+kind = "mouse"
+vid = "1038"
+pid = "1878"
+interface = 3
+leds = 3
+values = [0x61]
+
+[[device]]
+name = "SteelSeries Aerox 5 Wireless Destiny 2 Edition (cable)"
+kind = "mouse"
+vid = "1038"
+pid = "185E"
+interface = 3
+leds = 3
+values = [0x21]
+
+[[device]]
+name = "SteelSeries Aerox 5 Wireless Diablo IV Edition (cable)"
+kind = "mouse"
+vid = "1038"
+pid = "1862"
+interface = 3
+leds = 3
+values = [0x21]
+
+[[device]]
+name = "SteelSeries Aerox 5 Wireless Destiny 2 Edition (2.4 GHz)"
+kind = "mouse"
+vid = "1038"
+pid = "185C"
+interface = 3
+leds = 3
+values = [0x61]
+
+[[device]]
+name = "SteelSeries Aerox 9 Wireless WOW Edition (cable)"
+kind = "mouse"
+vid = "1038"
+pid = "1876"
+interface = 3
+leds = 3
+values = [0x21]
+
+[[device]]
+name = "SteelSeries Aerox 9 Wireless WOW Edition (2.4 GHz)"
+kind = "mouse"
+vid = "1038"
+pid = "1874"
+interface = 3
+leds = 3
+values = [0x61]
+
+[[device]]
+name = "SteelSeries Prime Wireless (cable)"
+kind = "mouse"
+vid = "1038"
+pid = "1842"
+interface = 3
+leds = 1
+values = [0x21]
+
+[[device]]
+name = "SteelSeries Prime Mini Wireless (cable)"
+kind = "mouse"
+vid = "1038"
+pid = "184A"
+interface = 3
+leds = 1
+values = [0x21]
+
+[[device]]
+name = "SteelSeries Prime Wireless (2.4 GHz)"
+kind = "mouse"
+vid = "1038"
+pid = "1840"
+interface = 3
+leds = 1
+values = [0x61]
+
+[[device]]
+name = "SteelSeries Prime Mini Wireless (2.4 GHz)"
+kind = "mouse"
+vid = "1038"
+pid = "1848"
+interface = 3
+leds = 1
+values = [0x61]

@@ -1,0 +1,545 @@
+// Settings page: General, Safety (the limits this build always applies), Backup (one file out and
+// in), Performance (the background program's resources and the frame rate), Updates and About.
+import { AboutSlint, Button, CheckBox, ComboBox, Slider } from "std-widgets.slint";
+import { Theme } from "../theme/steel.slint";
+import { ListItem, Card, Units, Performance } from "../components/basics.slint";
+import { HomeState, Stat } from "home.slint";
+import { DiagnosticsSection } from "diagnostics.slint";
+
+// Settings, Shortcuts: one hotkey per action (lights off and on, next scene, brightness up and
+// down, back to the schedule), as "Ctrl+Alt+L" or empty. The glue checks each key press.
+export global Shortcuts {
+    in property <[string]> keys: ["", "", "", "", ""];
+    // the action waiting for its keys, -1 for none
+    in-out property <int> waiting: -1;
+    // why the last keys were not taken
+    in property <string> note;
+    // action, key text, Ctrl, Alt, Shift, Win
+    callback pressed(int, string, bool, bool, bool, bool);
+    callback clear(int);
+}
+
+// A hotkey field: click it, then press the keys; Escape leaves it as it was.
+component KeyField inherits Rectangle {
+    in property <int> action;
+    property <bool> waiting: Shortcuts.waiting == root.action;
+    property <string> keys: Shortcuts.keys[root.action];
+    width: 240px;
+    height: 32px;
+    border-radius: 6px;
+    border-width: 1px;
+    border-color: root.waiting ? Theme.accent : Theme.line;
+    background: touch.has-hover ? Theme.hover : Theme.raised;
+    accessible-role: button;
+    accessible-label: root.keys == "" ? "No shortcut, click to set one" : "Shortcut " + root.keys + ", click to change";
+    touch := TouchArea {
+        clicked => {
+            Shortcuts.waiting = root.action;
+            keys-in.focus();
+        }
+    }
+    keys-in := FocusScope {
+        key-pressed(e) => {
+            if !root.waiting { return reject; }
+            if e.text == Key.Escape { Shortcuts.waiting = -1; return accept; }
+            if e.text == Key.Backspace { Shortcuts.clear(root.action); return accept; }
+            Shortcuts.pressed(root.action, e.text, e.modifiers.control, e.modifiers.alt, e.modifiers.shift, e.modifiers.meta);
+            accept
+        }
+        focus-changed-event => {
+            if !self.has-focus && root.waiting { Shortcuts.waiting = -1; }
+        }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        Text {
+            text: root.waiting ? "Press the keys" : root.keys == "" ? "None" : root.keys;
+            color: root.waiting ? Theme.accent-text : root.keys == "" ? Theme.text-low : Theme.text-high;
+            font-size: 13px;
+            vertical-alignment: center;
+            font-family: root.keys != "" && !root.waiting ? "Cascadia Mono" : "";
+        }
+    }
+}
+
+// One setting: name and description on the left, its control on the right.
+component SettingRow inherits HorizontalLayout {
+    in property <string> name;
+    in property <string> detail;
+    padding: 16px;
+    padding-left: 18px;
+    padding-right: 18px;
+    spacing: 16px;
+    VerticalLayout {
+        alignment: center;
+        spacing: 3px;
+        horizontal-stretch: 1;
+        Text { text: root.name; color: Theme.text-high; font-size: 14px; font-weight: 600; }
+        if root.detail != "": Text { text: root.detail; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
+    }
+    @children
+}
+
+// A fixed value on the right of a row.
+component Value inherits Text {
+    color: Theme.text-mid;
+    font-size: 13px;
+    vertical-alignment: center;
+    horizontal-alignment: right;
+    min-width: 180px;
+}
+
+component Line inherits Rectangle {
+    height: 1px;
+    background: Theme.line;
+}
+
+export component SettingsPage inherits Rectangle {
+    in property <bool> start-at-login;
+    in property <string> version;
+    callback set-start-at-login(bool);
+    // the daemon keeps RAM lighting on
+    in property <bool> ram-lighting;
+    callback set-ram-lighting(bool);
+    changed ram-lighting => { ram.checked = self.ram-lighting; }
+    in property <bool> ene-memory;
+    // the firmware's SPD write protection: 0 not read yet (RAM lighting off), 1 the board does
+    // not report it, 2 off, 3 on
+    in property <int> spd-protection;
+    callback set-ene-memory(bool);
+    changed ene-memory => { ene.checked = self.ene-memory; }
+    in property <bool> off-with-display;
+    callback set-off-with-display(bool);
+    // 0 keeps the lighting running, 1 quits
+    in property <int> on-close;
+    callback set-on-close(int);
+    in property <[string]> themes;
+    in property <int> theme;
+    callback set-theme(int);
+    callback export-backup;
+    callback import-backup;
+    // what the last export or import did
+    in property <string> backup-note;
+    changed start-at-login => { login.checked = self.start-at-login; }
+    changed off-with-display => { display.checked = self.off-with-display; }
+    in-out property <int> section: 0;
+
+    HorizontalLayout {
+        // ── Sections ─────────────────────────────────────────────
+        Rectangle {
+            width: 220px;
+            VerticalLayout {
+                padding: 14px;
+                spacing: 4px;
+                Text { text: "Settings"; color: Theme.text-high; font-size: 20px; font-weight: 600; }
+                ListItem { text: "General"; detail: "Start, look, units"; active: root.section == 0; clicked => { root.section = 0; } }
+                ListItem { text: "Safety"; detail: "Limits on every device"; active: root.section == 1; clicked => { root.section = 1; } }
+                ListItem { text: "Backup"; detail: "Export and import"; active: root.section == 3; clicked => { root.section = 3; } }
+                ListItem { text: "Performance"; detail: "Frame rate, resources"; active: root.section == 4; clicked => { root.section = 4; } }
+                ListItem { text: "Diagnostics"; detail: "Frames each device gets"; active: root.section == 7; clicked => { root.section = 7; } }
+                ListItem { text: "Shortcuts"; detail: "Keys that work anywhere"; active: root.section == 6; clicked => { root.section = 6; } }
+                ListItem { text: "Updates"; detail: "New versions"; active: root.section == 5; clicked => { root.section = 5; } }
+                ListItem { text: "About"; detail: "Version and licence"; active: root.section == 2; clicked => { root.section = 2; } }
+                Rectangle { }
+            }
+        }
+        Rectangle { width: 1px; background: Theme.line; }
+
+        Rectangle {
+        min-width: 600px;
+        horizontal-stretch: 1;
+        // ── General ──────────────────────────────────────────────
+        VerticalLayout {
+            visible: root.section == 0;
+            width: parent.width;
+            height: parent.height;
+            padding: 24px;
+            padding-left: 28px;
+            padding-right: 28px;
+            spacing: 14px;
+            alignment: start;
+            Text { text: "General"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
+            Text { text: "How Glint RGB starts, looks and measures."; color: Theme.text-mid; font-size: 13px; }
+            Card {
+                VerticalLayout {
+                    SettingRow {
+                        name: "Start at login";
+                        detail: "Starts the background program with administrator rights when you sign in, with the colours you set last. Windows asks once.";
+                        login := CheckBox {
+                            text: "On";
+                            checked: root.start-at-login;
+                            // the box shows the daemon's answer, not the click
+                            toggled => { root.set-start-at-login(self.checked); self.checked = root.start-at-login; }
+                        }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "RAM lighting";
+                        detail: "Corsair, Kingston Fury, G.Skill, TeamGroup, XPG and GeIL memory, through PawnIO (pawnio.eu). Needs Start at login.";
+                        ram := CheckBox {
+                            text: "On";
+                            checked: root.ram-lighting;
+                            toggled => { root.set-ram-lighting(self.checked); self.checked = root.ram-lighting; }
+                        }
+                    }
+                    // how to keep memory safe, before and while RAM lighting is on (docs/safety.md rule 5)
+                    VerticalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        padding-bottom: 16px;
+                        spacing: 4px;
+                        Text { text: "Keeping your memory safe"; color: Theme.text-high; font-size: 13px; font-weight: 600; }
+                        // the protection as the board reports it: a tick when on, a cross when off
+                        HorizontalLayout {
+                            spacing: 6px;
+                            if root.spd-protection < 2: Text { text: "•"; color: Theme.text-mid; font-size: 13px; }
+                            if root.spd-protection >= 2: VerticalLayout {
+                                padding-top: 2px;
+                                alignment: start;
+                                Path {
+                                    width: 13px;
+                                    height: 13px;
+                                    viewbox-width: 16;
+                                    viewbox-height: 16;
+                                    commands: root.spd-protection == 3 ? "M 2.5 8.5 L 6.5 12.5 L 13.5 3.5" : "M 3.5 3.5 L 12.5 12.5 M 12.5 3.5 L 3.5 12.5";
+                                    stroke: root.spd-protection == 3 ? Theme.verified : Theme.danger;
+                                    stroke-width: 2px;
+                                    accessible-role: text;
+                                    accessible-label: root.spd-protection == 3 ? "On" : "Off";
+                                }
+                            }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: "In the BIOS, keep SPD write protection on where the board has it (often \"SPD Write Disable\" set to Enabled or True). It stops any program from changing the data the memory needs to start. Glint RGB never writes that data, so it works with the protection on." + (root.spd-protection == 3 ? " Your board reports it on." : root.spd-protection == 2 ? " Your board reports it off." : root.spd-protection == 1 ? " This board's memory bus does not report it, so check it in the BIOS." : " Glint RGB reads it on Intel boards once RAM lighting is on.");
+                                color: root.spd-protection == 3 ? Theme.verified : root.spd-protection == 2 ? Theme.danger : Theme.text-mid;
+                                font-size: 13px;
+                                wrap: word-wrap;
+                            }
+                        }
+                        Text {
+                            text: "• If other software needed the protection off, turn it back on afterwards.\n• Most reported failures happened at wake from sleep or with another program on the memory bus. Glint RGB looks for modules once per start, never after sleep, waits 10 s after a wake and takes the shared bus lock for every transfer.\n• While RAM lighting is on, stop memory or SMBus scanning in hardware monitors (HWiNFO, AIDA64) and other RGB tools.";
+                            color: Theme.text-mid;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                    }
+                    Line { }
+                    // Risky tier (docs/safety.md rule 13): detection itself moves these modules, so the
+                    // consent comes before the scan, for the whole family
+                    SettingRow {
+                        name: "G.Skill, TeamGroup, XPG and GeIL memory";
+                        detail: "Risk: memory with these controllers has failed to boot, or lost its SPD data, after lighting software moved or probed it, mostly on DDR5 and after sleep. Glint RGB moves each module once per start of the background program, never after sleep. Takes effect at the next start.";
+                        ene := CheckBox {
+                            text: "I understand";
+                            enabled: root.ram-lighting;
+                            checked: root.ene-memory;
+                            toggled => { root.set-ene-memory(self.checked); self.checked = root.ene-memory; }
+                        }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "Lights off with the display";
+                        detail: "Every device goes dark when Windows turns the display off, and lights up again with it.";
+                        display := CheckBox {
+                            text: "On";
+                            checked: root.off-with-display;
+                            toggled => { root.set-off-with-display(self.checked); self.checked = root.off-with-display; }
+                        }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "Closing the window";
+                        detail: "Kept running, the lighting goes on from the tray icon; Quit there turns it off.";
+                        ComboBox {
+                            width: 240px;
+                            model: ["Keep the lighting running", "Quit and turn lights off"];
+                            current-index: root.on-close;
+                            selected => { root.set-on-close(self.current-index); }
+                        }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "Theme";
+                        detail: "Colours of this window. The lighting is not affected.";
+                        ComboBox {
+                            width: 240px;
+                            model: root.themes;
+                            current-index: root.theme;
+                            selected => { root.set-theme(self.current-index); }
+                        }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "Language";
+                        detail: "Other languages come later.";
+                        ComboBox { enabled: false; width: 240px; model: ["English (Canada)"]; }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "Units";
+                        detail: "Used on the Layout page and in the LED editor.";
+                        ComboBox {
+                            width: 240px;
+                            model: ["Millimetres", "Inches"];
+                            current-index: Units.inches ? 1 : 0;
+                            selected => { Units.set(self.current-index == 1); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Safety ───────────────────────────────────────────────
+        VerticalLayout {
+            visible: root.section == 1;
+            width: parent.width;
+            height: parent.height;
+            padding: 24px;
+            padding-left: 28px;
+            padding-right: 28px;
+            spacing: 14px;
+            alignment: start;
+            Text { text: "Safety"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
+            Text { text: "These limits sit after every effect, so no effect or scene can go past them. In this version they are always on."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
+            Card {
+                VerticalLayout {
+                    SettingRow {
+                        name: "Reduce flashing";
+                        detail: "No LED changes fast enough to flash more than 3 times a second, whatever an effect draws. Recommended for photosensitive viewers.";
+                        Value { text: "Always on"; }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "ARGB header current";
+                        detail: "A header whose LEDs would draw more than 2.4 A is dimmed evenly (55 mA an LED at full white, fans on a splitter counted). Headers are commonly rated 3 A.";
+                        Value { text: "2.4 A at most"; }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "Device memory";
+                        detail: "Glint RGB sends temporary commands, so a device shows its own lighting again after a power cut. A device that can store its lighting has its own switch on the Devices page.";
+                        Value { text: "Off unless turned on"; }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "When Glint RGB quits or the PC sleeps";
+                        detail: "What the devices show while Glint RGB is not running.";
+                        Value { text: "Lights off"; }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "Other RGB apps";
+                        detail: "Glint RGB does not start while another lighting app runs, and leaves the motherboard alone while Windows Dynamic Lighting uses it.";
+                        Value { text: "Leave the device to it"; }
+                    }
+                }
+            }
+            Text { text: "Brightness over every device is on the Home page."; color: Theme.text-low; font-size: 13px; }
+        }
+
+        // ── Diagnostics ──────────────────────────────────────────
+        DiagnosticsSection {
+            visible: root.section == 7;
+            width: parent.width;
+            height: parent.height;
+        }
+
+        // ── About ────────────────────────────────────────────────
+        VerticalLayout {
+            visible: root.section == 2;
+            width: parent.width;
+            height: parent.height;
+            padding: 24px;
+            padding-left: 28px;
+            padding-right: 28px;
+            spacing: 14px;
+            alignment: start;
+            Text { text: "About"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
+            Card {
+                VerticalLayout {
+                    SettingRow { name: "Glint RGB"; detail: "A lightweight lighting controller for Windows."; Value { text: "Version " + root.version; } }
+                    Line { }
+                    SettingRow { name: "Licence"; detail: "Free and open source."; Value { text: "MIT"; } }
+                    Line { }
+                    SettingRow { name: "Acknowledgements"; detail: "With thanks to the open-source lighting community, whose public research into devices made this app possible."; }
+                    Line { }
+                    SettingRow { name: "Your settings"; detail: "Colours, layout, scenes and the schedule are kept per user, outside the program folder."; Value { text: "%APPDATA%\\Glint RGB"; } }
+                }
+            }
+            // the attribution Slint's royalty-free licence asks for
+            HorizontalLayout { alignment: start; AboutSlint { height: 110px; } }
+        }
+
+        // ── Backup ───────────────────────────────────────────────
+        VerticalLayout {
+            visible: root.section == 3;
+            width: parent.width;
+            height: parent.height;
+            padding: 24px;
+            padding-left: 28px;
+            padding-right: 28px;
+            spacing: 14px;
+            alignment: start;
+            Text { text: "Backup"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
+            Card {
+                VerticalLayout {
+                    SettingRow {
+                        name: "Export";
+                        detail: "Saves the components on each header and where they sit, the scenes, the schedule and the brightness in one file.";
+                        VerticalLayout { alignment: center; Button { text: "Export"; width: 120px; clicked => { root.export-backup(); } } }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "Import";
+                        detail: "Replaces all of these with the ones in a backup file. What you have now is saved first as before-import.toml in your settings folder.";
+                        VerticalLayout { alignment: center; Button { text: "Import"; width: 120px; clicked => { root.import-backup(); } } }
+                    }
+                }
+            }
+            if root.backup-note != "": Text { text: root.backup-note; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
+        }
+
+        // ── Performance ──────────────────────────────────────────
+        VerticalLayout {
+            visible: root.section == 4;
+            width: parent.width;
+            height: parent.height;
+            padding: 24px;
+            padding-left: 28px;
+            padding-right: 28px;
+            spacing: 14px;
+            alignment: start;
+            Text { text: "Performance"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
+            Text { text: "What the background program uses, measured every 10 seconds."; color: Theme.text-mid; font-size: 13px; }
+            Card {
+                HorizontalLayout {
+                    padding: 18px;
+                    spacing: 16px;
+                    Stat { label: "Memory"; value: HomeState.memory == "" ? "..." : HomeState.memory; }
+                    Stat { label: "Growth"; value: HomeState.growth == "" ? "..." : HomeState.growth; warn: HomeState.rising && Performance.warn-growth; }
+                    Stat { label: "Frame rate"; value: HomeState.fps == "" ? "..." : HomeState.fps; }
+                    Stat { label: "Processor"; value: HomeState.cpu == "" ? "..." : HomeState.cpu; }
+                    Stat { label: "Handles"; value: Performance.handles == "" ? "..." : Performance.handles; }
+                }
+            }
+            Card {
+                VerticalLayout {
+                    SettingRow {
+                        name: "Frame rate";
+                        detail: "Effect frames a second on the motherboard headers. More is smoother and uses more processor time; a board that cannot keep up draws fewer.";
+                        property <int> fps: Performance.frame-rate;
+                        changed fps => { rate.value = self.fps; }
+                        HorizontalLayout {
+                            spacing: 10px;
+                            alignment: end;
+                            rate := Slider {
+                                width: 180px;
+                                minimum: 10;
+                                maximum: 60;
+                                step: 5;
+                                value: Performance.frame-rate;
+                                // dragging is continuous: the rate snaps to steps of 5
+                                released => {
+                                    self.value = Math.round(self.value / 5) * 5;
+                                    Performance.set-frame-rate(self.value);
+                                }
+                            }
+                            Text { text: Math.round(rate.value / 5) * 5 + " a second"; color: Theme.text-mid; font-size: 13px; vertical-alignment: center; min-width: 80px; }
+                        }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "Warn when memory keeps growing";
+                        detail: "Memory and its graph turn orange when the background program grows by more than 1 MB an hour.";
+                        CheckBox {
+                            text: "On";
+                            checked: Performance.warn-growth;
+                            toggled => { Performance.warn-growth = self.checked; Performance.save(); }
+                        }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "Show resources in the navigation";
+                        detail: "The background program's memory under the page list.";
+                        CheckBox {
+                            text: "On";
+                            checked: Performance.show-resources;
+                            toggled => { Performance.show-resources = self.checked; Performance.save(); }
+                        }
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "Window drawing";
+                        detail: Performance.gpu == Performance.gpu-now ? "The processor uses the least memory. Takes effect when the window opens next." : "Takes effect when the window opens next.";
+                        ComboBox {
+                            width: 240px;
+                            model: ["Processor (default)", "Graphics card"];
+                            current-index: Performance.gpu ? 1 : 0;
+                            selected => { Performance.gpu = self.current-index == 1; Performance.save(); }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── Shortcuts ────────────────────────────────────────────
+        VerticalLayout {
+            visible: root.section == 6;
+            width: parent.width;
+            height: parent.height;
+            padding: 24px;
+            padding-left: 28px;
+            padding-right: 28px;
+            spacing: 14px;
+            alignment: start;
+            Text { text: "Shortcuts"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
+            Text { text: "These keys work in every app while Glint RGB runs. Click a field and press Ctrl, Alt or Win with a key, or an F key alone. Escape keeps the old keys; Backspace removes them."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
+            Card {
+                VerticalLayout {
+                    SettingRow { name: "Lights off and on"; detail: "Brightness to 0, and back to where it was."; KeyField { action: 0; } }
+                    Line { }
+                    SettingRow { name: "Next scene"; detail: "Runs the next of your scenes, in the order of the Scenes page."; KeyField { action: 1; } }
+                    Line { }
+                    SettingRow { name: "Brightness up"; detail: "10% brighter over every device."; KeyField { action: 2; } }
+                    Line { }
+                    SettingRow { name: "Brightness down"; detail: "10% dimmer over every device."; KeyField { action: 3; } }
+                    Line { }
+                    SettingRow { name: "Back to schedule"; detail: "Ends a change by hand, so the schedule's period shows again."; KeyField { action: 4; } }
+                }
+            }
+            if Shortcuts.note != "": Text { text: Shortcuts.note; color: Theme.attention; font-size: 13px; wrap: word-wrap; }
+            Text { text: "Scripts and stream decks can do the same with glintctl.exe in the Glint RGB folder, for example \"glintctl scene Evening\" or \"glintctl brightness 40\". Run it alone to see every command."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
+        }
+
+        // ── Updates ──────────────────────────────────────────────
+        VerticalLayout {
+            visible: root.section == 5;
+            width: parent.width;
+            height: parent.height;
+            padding: 24px;
+            padding-left: 28px;
+            padding-right: 28px;
+            spacing: 14px;
+            alignment: start;
+            Text { text: "Updates"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
+            Card {
+                VerticalLayout {
+                    SettingRow { name: "This version"; Value { text: root.version; } }
+                    Line { }
+                    SettingRow {
+                        name: "Installing a new version";
+                        detail: "Quit Glint RGB from its tray icon, then replace the program folder with the new one. Your settings stay where they are.";
+                    }
+                    Line { }
+                    SettingRow {
+                        name: "Checking for updates";
+                        detail: "Glint RGB never connects to the internet, so it does not look for new versions by itself.";
+                        Value { text: "Off"; }
+                    }
+                }
+            }
+        }
+        }
+    }
+}

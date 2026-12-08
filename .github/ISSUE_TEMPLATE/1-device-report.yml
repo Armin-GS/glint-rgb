@@ -1,0 +1,75 @@
+name: Device test report
+description: You turned a device on; tell us whether it worked
+title: "Device report: "
+labels: [device report]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Reports like this decide which devices are marked as tested, so one report helps everyone
+        with the same device. Reports that something works are as useful as reports that it does
+        not. For memory (RAM) use the **RAM lighting report** instead, and if a device stopped
+        working or behaved badly, use **Device stopped working** instead.
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: The name on the Devices page.
+      placeholder: Razer BlackWidow V3
+    validations:
+      required: true
+  - type: input
+    id: ids
+    attributes:
+      label: USB ID
+      description: Shown after "USB" on the device's panel on the Devices page.
+      placeholder: 1532:024E
+    validations:
+      required: true
+  - type: dropdown
+    id: mark
+    attributes:
+      label: How the Devices page marked it
+      multiple: true
+      options:
+        - Needs testing (flask)
+        - Experimental (orange or red dot)
+        - Warning triangle
+        - No mark
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Result
+      options:
+        - Works fully
+        - Works, but some LEDs are wrong (described below)
+        - Lights do not change
+        - Something else went wrong (described below)
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: >-
+        Which LEDs were wrong (order, missing, wrong colour), what you had connected to it (for
+        a header or hub: the fans or strips and their LED counts), and anything else you noticed.
+        A photo or short video helps.
+  - type: textarea
+    id: report
+    attributes:
+      label: Device report
+      description: >-
+        Optional. On the Devices page, under Other devices, press "Export device report" and
+        paste it here. It lists device names and IDs, no serial numbers; read it before pasting.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Glint RGB version
+      description: Settings › About shows it.
+      placeholder: 0.1.0-beta.1
+    validations:
+      required: true

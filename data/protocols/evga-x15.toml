@@ -1,0 +1,24 @@
+# EVGA X15 mouse. Feature reports 07 of 40 bytes on HID interface 1 (usage page 8, usage 4B). Each
+# frame: per zone (01, 02) 07 EA, the zone, 02, four LEDs as FF and the colour, and 01 01 01 01 at
+# byte 20; then 07 EA, the zone, 01 01 01 01 01 for each zone. Volatile: DPI, effects, profiles and
+# the save command are never sent.
+report = "feature"
+length = 40
+per_packet = 4
+values = []
+start = []
+before = []
+frame = "07 EA 01 02 FF {rgb 0 1} FF {rgb 1 2} FF {rgb 2 3} FF {rgb 3 4} 01 01 01 01"
+then = ["07 EA 02 02 FF {rgb 0 1} FF {rgb 1 2} FF {rgb 2 3} FF {rgb 3 4} 01 01 01 01", "07 EA 01 01 01 01 01 01", "07 EA 02 01 01 01 01 01"]
+
+[[device]]
+name = "EVGA X15"
+kind = "mouse"
+vid = "3842"
+pid = "2415"
+interface = 1
+usage_page = "0008"
+usage = "004B"
+leds = 4
+values = []
+at = [[1, 0], [3, 0], [2, 1], [2, 3]]

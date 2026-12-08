@@ -1,0 +1,66 @@
+name: Device stopped working
+description: A device stopped responding, lost its lighting or behaved badly after Glint RGB drove it
+title: "Device problem: "
+labels: [safety]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        These reports are handled first. Before writing, please: quit Glint RGB from its tray
+        icon; unplug the device and plug it back in, or for parts inside the PC, shut down,
+        switch off at the power supply for a minute and start again; and do not turn the device
+        on in Glint RGB again until we answer. Most devices return to their own lighting after a
+        full power cycle.
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: The name on the Devices page, or brand and model.
+      placeholder: ASRock B550 Steel Legend
+    validations:
+      required: true
+  - type: input
+    id: ids
+    attributes:
+      label: USB ID
+      description: Shown after "USB" on the device's panel, if it still appears.
+      placeholder: 26CE:01A2
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: >-
+        What the device does now, and what Glint RGB was doing just before: the effect, whether
+        the "Device memory" switch was on, and whether the PC slept or restarted in between.
+    validations:
+      required: true
+  - type: dropdown
+    id: now
+    attributes:
+      label: State now
+      options:
+        - Back to normal after unplugging or a power cycle
+        - Works, but its own lighting or settings changed
+        - Still not working after a power cycle
+    validations:
+      required: true
+  - type: textarea
+    id: others
+    attributes:
+      label: Other lighting software
+      description: Other lighting apps installed or running, and the vendor app's version if you have it.
+  - type: textarea
+    id: report
+    attributes:
+      label: Device report
+      description: >-
+        Optional. On the Devices page, under Other devices, press "Export device report" and
+        paste it here. It holds no serial numbers; read it before pasting.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Glint RGB version
+      placeholder: 0.1.0-beta.1
+    validations:
+      required: true

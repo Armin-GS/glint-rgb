@@ -1,0 +1,23 @@
+// The window's colour roles, filled with Steel, the default theme; Settings swaps in another
+// palette (`apps/glint-ui/src/themes.rs`).
+export global Theme {
+    in-out property <color> window: #07070A;
+    in-out property <color> panel: #141619;
+    in-out property <color> raised: #24272B;
+    in-out property <color> hover: #2F3338;
+    in-out property <color> line: #4A525A;
+    in-out property <color> selected: #004BA8;
+    in-out property <color> text-high: #E9ECEF;
+    in-out property <color> text-mid: #AEB5BD;
+    in-out property <color> text-low: #8D959E;
+    in-out property <color> accent: #3E78B2;
+    in-out property <color> accent-text: #7DA9DA;
+    in-out property <color> verified: #4FD1B4;
+    in-out property <color> attention: #F2B544;
+    in-out property <color> attention-fill: #2A2614;
+    in-out property <color> danger: #F06A6A;
+    // risk levels 1 to 5: green, blue, yellow, orange, red
+    out property <[color]> levels: [#4FD1B4, #7DA9DA, #EADB6A, #E8913A, #D8433F];
+    out property <length> radius: 6px;
+    out property <length> card-radius: 10px;
+}

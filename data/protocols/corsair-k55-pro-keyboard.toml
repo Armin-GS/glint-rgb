@@ -1,0 +1,21 @@
+# Corsair K55 Pro. Output reports of 65 bytes. Start: 00 08 01 03 00 02; 00 08 02 5F; 00 08 0D 00
+# 01. Each frame: 1 report carrying the colours. Volatile: DPI, profiles, hardware lighting and the
+# save command are never sent.
+report = "output"
+length = 65
+per_packet = 5
+values = []
+start = ["00 08 01 03 00 02", "00 08 02 5F", "00 08 0D 00 01"]
+before = []
+frame = "00 08 06 00 12 00 00 00 00 {r 0 1} {r 1 2} {r 2 3} {r 3 4} {r 4 5} 00 {g 0 1} {g 1 2} {g 2 3} {g 3 4} {g 4 5} 00 {b 0 1} {b 1 2} {b 2 3} {b 3 4} {b 4 5}"
+then = []
+
+[[device]]
+name = "Corsair K55 Pro"
+kind = "keyboard"
+vid = "1B1C"
+pid = "1BA4"
+interface = 1
+leds = 5
+values = []
+at = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]

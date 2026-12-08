@@ -1,0 +1,44 @@
+# SteelSeries QcK Prism mats with twelve LEDs around the edge. One feature report of 525 bytes
+# per frame: report ID 0, 0E, 0C at byte 3, then 12 bytes per LED from byte 5: its colour, 01 at
+# its tenth byte and its number at its twelfth; then output report 0D. Volatile: effects and the
+# save command are never sent.
+report = "feature"
+length = 525
+per_packet = 12
+values = []
+start = []
+before = []
+frame = "00 0E 00 0C 00 {rgb 0 1} 00 00 00 00 00 00 01 00 00 {rgb 1 2} 00 00 00 00 00 00 01 00 01 {rgb 2 3} 00 00 00 00 00 00 01 00 02 {rgb 3 4} 00 00 00 00 00 00 01 00 03 {rgb 4 5} 00 00 00 00 00 00 01 00 04 {rgb 5 6} 00 00 00 00 00 00 01 00 05 {rgb 6 7} 00 00 00 00 00 00 01 00 06 {rgb 7 8} 00 00 00 00 00 00 01 00 07 {rgb 8 9} 00 00 00 00 00 00 01 00 08 {rgb 9 10} 00 00 00 00 00 00 01 00 09 {rgb 10 11} 00 00 00 00 00 00 01 00 0A {rgb 11 12} 00 00 00 00 00 00 01 00 0B"
+then = ["00 0D"]
+then_report = "output"
+then_length = 65
+
+[[device]]
+name = "SteelSeries QcK Prism"
+kind = "mousemat"
+vid = "1038"
+pid = "1507"
+interface = 0
+leds = 12
+values = []
+at = [[0, 2], [0, 3], [1, 4], [2, 4], [3, 4], [4, 3], [4, 2], [4, 1], [3, 1], [2, 1], [1, 1], [0, 1]]
+
+[[device]]
+name = "SteelSeries QcK Prism"
+kind = "mousemat"
+vid = "1038"
+pid = "1514"
+interface = 0
+leds = 12
+values = []
+at = [[0, 2], [0, 3], [1, 4], [2, 4], [3, 4], [4, 3], [4, 2], [4, 1], [3, 1], [2, 1], [1, 1], [0, 1]]
+
+[[device]]
+name = "SteelSeries QcK Prism Neo Noir Edition"
+kind = "mousemat"
+vid = "1038"
+pid = "151C"
+interface = 0
+leds = 12
+values = []
+at = [[0, 2], [0, 3], [1, 4], [2, 4], [3, 4], [4, 3], [4, 2], [4, 1], [3, 1], [2, 1], [1, 1], [0, 1]]

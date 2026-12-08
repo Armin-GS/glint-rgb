@@ -1,0 +1,248 @@
+// Home page: what is showing now with a live preview
+// and the scenes to switch to, the background program's resources, the devices and any notice.
+// Search, Pause and the scene list in the top bar are left out: the chips pick a scene.
+import { Slider, Button } from "std-widgets.slint";
+import { Theme } from "../theme/steel.slint";
+import { Card, Chip, Playing, Performance } from "../components/basics.slint";
+import { LayoutState } from "layout.slint";
+import { SceneState } from "scenes.slint";
+
+// The page state the glue reads and writes (`apps/glint-ui`).
+export global HomeState {
+    // what shows now, and where it comes from
+    in property <string> now: "Your colours";
+    in property <string> now-detail;
+    in-out property <float> brightness: 100;
+    in property <string> memory;
+    in property <string> growth;
+    in property <bool> rising;
+    in property <string> cpu;
+    in property <string> fps;
+    // memory over the last hour, each sample scaled to 0..1 between the lowest and the highest
+    in property <[float]> history;
+    callback set-brightness(float);
+    callback lights-off();
+}
+
+component Link inherits Text {
+    callback clicked;
+    color: touch.has-hover ? Theme.accent-text : Theme.accent;
+    font-size: 13px;
+    accessible-role: button;
+    touch := TouchArea { clicked => { root.clicked(); } }
+}
+
+export component Stat inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <bool> warn;
+    spacing: 2px;
+    horizontal-stretch: 1;
+    Text { text: root.label; color: Theme.text-mid; font-size: 12px; }
+    Text { text: root.value; color: root.warn ? Theme.attention : Theme.text-high; font-size: 20px; font-family: "Cascadia Mono"; }
+}
+
+component DeviceRow inherits Rectangle {
+    in property <string> name;
+    in property <string> state;
+    in property <bool> ok;
+    height: 40px;
+    border-radius: 8px;
+    background: Theme.raised;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 12px;
+        Rectangle {
+            width: 10px;
+            height: 10px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 5px;
+            background: root.ok ? Theme.verified : Theme.attention;
+        }
+        Text { text: root.name; color: Theme.text-high; font-size: 14px; vertical-alignment: center; horizontal-stretch: 1; }
+        Text { text: root.state; color: root.ok ? Theme.text-mid : Theme.attention; font-size: 13px; vertical-alignment: center; }
+    }
+}
+
+export component HomePage inherits Rectangle {
+    // an output is turned on
+    in property <bool> devices-found;
+    // the names of the outputs turned on (at most four) and how many more there are
+    in property <[string]> lit-names;
+    in property <int> lit-more;
+    in property <string> problem;
+    // go to another page (indexes as in the navigation)
+    callback go(int);
+    property <float> brightness: HomeState.brightness;
+    changed brightness => { bright.value = self.brightness; }
+
+    VerticalLayout {
+        // ── Top bar ──────────────────────────────────────────────
+        Rectangle {
+            height: 56px;
+            HorizontalLayout {
+                padding-left: 24px;
+                padding-right: 20px;
+                spacing: 14px;
+                Text { text: "Home"; color: Theme.text-high; font-size: 24px; font-weight: 600; vertical-alignment: center; }
+                Rectangle { }
+                Text { text: "Brightness"; color: Theme.text-mid; font-size: 13px; vertical-alignment: center; }
+                bright := Slider {
+                    width: 160px;
+                    minimum: 0;
+                    maximum: 100;
+                    value: HomeState.brightness;
+                    changed(v) => { HomeState.set-brightness(v); }
+                }
+                Text { text: Math.round(bright.value) + "%"; width: 40px; color: Theme.text-high; font-size: 13px; vertical-alignment: center; font-family: "Cascadia Mono"; }
+                VerticalLayout {
+                    alignment: center;
+                    Button { text: "Lights off"; clicked => { HomeState.lights-off(); } }
+                }
+            }
+        }
+        Rectangle { height: 1px; background: Theme.line; }
+
+        // ── Cards ────────────────────────────────────────────────
+        GridLayout {
+            padding: 24px;
+            spacing: 20px;
+            Row {
+                Card {
+                    colspan: 2;
+                    horizontal-stretch: 2;
+                    min-width: 520px;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 12px;
+                        HorizontalLayout {
+                            VerticalLayout {
+                                spacing: 2px;
+                                horizontal-stretch: 1;
+                                Text { text: "Now: " + HomeState.now; color: Theme.text-high; font-size: 17px; font-weight: 600; overflow: elide; }
+                                if HomeState.now-detail != "": Text { text: HomeState.now-detail; color: Theme.text-mid; font-size: 13px; overflow: elide; }
+                            }
+                            Link { text: "Open layout"; clicked => { root.go(2); } }
+                        }
+                        Rectangle {
+                            min-height: 160px;
+                            vertical-stretch: 1;
+                            border-radius: 8px;
+                            background: Theme.window;
+                            clip: true;
+                            if LayoutState.previewing: Image {
+                                width: parent.width;
+                                height: parent.height;
+                                source: LayoutState.preview;
+                                image-fit: contain;
+                            }
+                            if !LayoutState.previewing: Text {
+                                text: root.devices-found ? "No effect or scene is running: each device shows the colours set on the Devices page." : "No device is turned on. Turn devices on on the Devices page.";
+                                color: Theme.text-low;
+                                font-size: 13px;
+                                wrap: word-wrap;
+                                horizontal-alignment: center;
+                                width: parent.width - 40px;
+                            }
+                        }
+                        Flickable {
+                            height: 30px;
+                            content-width: max(self.width, chips.preferred-width);
+                            chips := HorizontalLayout {
+                                spacing: 8px;
+                                alignment: start;
+                                for scene[i] in SceneState.scenes: Chip {
+                                    text: scene.name;
+                                    active: scene.name == SceneState.running;
+                                    clicked => {
+                                        if self.active { SceneState.stop(); } else { SceneState.run(i); }
+                                    }
+                                }
+                                Chip {
+                                    text: "+ New scene";
+                                    playable: false;
+                                    clicked => { SceneState.add(); SceneState.selected = SceneState.scenes.length - 1; root.go(3); }
+                                }
+                            }
+                        }
+                        Text {
+                            text: SceneState.running != "" ? "Click the running scene to stop it." : SceneState.scenes.length == 0 ? "No scenes yet: make one with New scene." : "Click a scene to run it.";
+                            color: Theme.text-low;
+                            font-size: 12px;
+                        }
+                    }
+                }
+                Card {
+                    min-width: 260px;
+                    horizontal-stretch: 1;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 12px;
+                        Text { text: "Resources"; color: Theme.text-high; font-size: 17px; font-weight: 600; }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            Stat { label: "Memory"; value: HomeState.memory == "" ? "..." : HomeState.memory; }
+                            Stat { label: "CPU"; value: HomeState.cpu == "" ? "..." : HomeState.cpu; }
+                        }
+                        HorizontalLayout {
+                            spacing: 12px;
+                            Stat { label: "Growth over the last hour"; value: HomeState.growth; warn: HomeState.rising && Performance.warn-growth; }
+                            Stat { label: "Frame rate"; value: HomeState.fps == "" ? "..." : HomeState.fps; horizontal-stretch: 0; }
+                        }
+                        Rectangle {
+                            height: 60px;
+                            border-radius: 6px;
+                            background: Theme.raised;
+                            HorizontalLayout {
+                                padding: 8px;
+                                spacing: 1px;
+                                alignment: end;
+                                for v in HomeState.history: Rectangle {
+                                    width: 3px;
+                                    VerticalLayout {
+                                        alignment: end;
+                                        Rectangle { height: 2px + v * 40px; background: HomeState.rising && Performance.warn-growth ? Theme.attention : Theme.accent; }
+                                    }
+                                }
+                            }
+                        }
+                        Text { text: "Memory over the last hour, background program only"; color: Theme.text-mid; font-size: 12px; wrap: word-wrap; }
+                        Rectangle { }
+                    }
+                }
+            }
+            Row {
+                Card {
+                    colspan: 2;
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 10px;
+                        alignment: start;
+                        HorizontalLayout {
+                            Text { text: "Devices"; color: Theme.text-high; font-size: 17px; font-weight: 600; horizontal-stretch: 1; }
+                            Link { text: "All devices"; clicked => { root.go(5); } }
+                        }
+                        for name in root.lit-names: DeviceRow { name: name; ok: true; state: LayoutState.previewing ? "Follows the canvas" : "Colours"; }
+                        if root.lit-more > 0: Text { text: "and " + root.lit-more + " more"; color: Theme.text-mid; font-size: 13px; }
+                        if root.lit-names.length == 0: DeviceRow { name: "No device turned on"; ok: false; state: "Devices page"; }
+                    }
+                }
+                Card {
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 10px;
+                        alignment: start;
+                        Text { text: "Notices"; color: Theme.text-high; font-size: 17px; font-weight: 600; }
+                        Text {
+                            text: root.problem != "" ? root.problem : "Nothing needs your attention.";
+                            color: root.problem != "" ? Theme.attention : Theme.text-mid;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

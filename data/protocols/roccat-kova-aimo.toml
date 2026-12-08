@@ -1,0 +1,24 @@
+# ROCCAT Kova AIMO. Feature reports. Start: 0E 06 01 01 00 FF (6 bytes). Each frame: one colour
+# report and a 1 ms rest. Volatile: DPI, polling rate, profiles and the save command are never sent.
+report = "feature"
+length = 8
+per_packet = 2
+rest_ms = 1
+values = []
+start = ["0E 06 01 01 00 FF"]
+start_report = "feature"
+start_length = 6
+before = []
+frame = "0A 08 {rgb 1 2} {rgb 0 1}"
+then = []
+
+[[device]]
+name = "ROCCAT Kova AIMO"
+kind = "mouse"
+vid = "1E7D"
+pid = "2CF1"
+interface = 0
+usage = "0000"
+leds = 2
+values = []
+at = [[1, 0], [1, 3]]

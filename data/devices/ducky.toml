@@ -1,0 +1,23 @@
+[[device]]
+name = "Ducky One 2 RGB TKL"
+kind = "keyboard"
+bus = "usb"
+family = "Ducky Keyboard"
+vid = "04D9"
+pid = "0356"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"
+
+[[device]]
+name = "Ducky Shine 7/Ducky One 2 RGB"
+kind = "keyboard"
+bus = "usb"
+family = "Ducky Keyboard"
+vid = "04D9"
+pid = "0348"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"

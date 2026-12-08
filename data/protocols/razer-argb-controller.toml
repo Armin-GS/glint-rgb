@@ -1,0 +1,50 @@
+# Razer Chroma addressable RGB controller: six ARGB channels of up to 80 LEDs each, set up by the
+# user. Start, on interface 0 (91-byte feature reports, XOR of bytes 3 to 88 at byte 89): software
+# mode (00 04 03), then the custom effect (0F 02 00 00 08 03 88). With writing to the device turned
+# on: full brightness for each channel (0F 04 01 1A to 1F FF) and 80 LEDs on each channel (0F 08),
+# which the controller stores. Each frame, on interface 1: one 321-byte feature report per lit
+# channel (04, or 84 for the sixth: channel twice, 00, LED count, colours).
+report = "feature"
+length = 321
+per_packet = 80
+values = []
+channels = 6
+second = [0, "000C", "0001"]
+start_on_second = true
+start_report = "feature"
+start_length = 91
+start = [
+    "00 00 1F 00 00 00 02 00 04 03 {at 89} {xor 3 88} 00",
+    "00 00 1F 00 00 00 06 0F 02 00 00 08 03 88 {at 89} {xor 3 88} 00",
+]
+save = [
+    "00 00 1F 00 00 00 03 0F 04 01 1A FF {at 89} {xor 3 88} 00",
+    "00 00 1F 00 00 00 03 0F 04 01 1B FF {at 89} {xor 3 88} 00",
+    "00 00 1F 00 00 00 03 0F 04 01 1C FF {at 89} {xor 3 88} 00",
+    "00 00 1F 00 00 00 03 0F 04 01 1D FF {at 89} {xor 3 88} 00",
+    "00 00 1F 00 00 00 03 0F 04 01 1E FF {at 89} {xor 3 88} 00",
+    "00 00 1F 00 00 00 03 0F 04 01 1F FF {at 89} {xor 3 88} 00",
+    "00 00 1F 00 00 00 0D 0F 08 06 01 50 19 50 19 50 19 50 19 50 19 50 19 {at 89} {xor 3 88} 00",
+]
+save_known = true
+before = []
+frame = [
+    "00 04 {channel} {channel} 00 {count} {rgb}",
+    "00 04 {channel} {channel} 00 {count} {rgb}",
+    "00 04 {channel} {channel} 00 {count} {rgb}",
+    "00 04 {channel} {channel} 00 {count} {rgb}",
+    "00 04 {channel} {channel} 00 {count} {rgb}",
+    "00 84 {channel} {channel} 00 {count} {rgb}",
+]
+then = []
+
+[[device]]
+name = "Razer Chroma Addressable RGB Controller"
+kind = "ledstrip"
+vid = "1532"
+pid = "0F1F"
+interface = 1
+usage_page = "000C"
+usage = "0001"
+leds = 80
+values = []

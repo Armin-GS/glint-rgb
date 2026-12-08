@@ -1,0 +1,35 @@
+# ASUS ROG Strix LC and Ryujin I liquid coolers: the pump cover's LEDs, through the Aura
+# commands. Output reports of 65 bytes with report ID EC: direct mode once at start (3B 00, then
+# FF on the Strix LC, E3 FF on the Ryujin), then each frame 40, the channel (80 with apply on the
+# Ryujin, 00 on the Strix LC), the first LED (00), the count and the colours. Volatile: pump and
+# fan settings and the save command are never sent.
+report = "output"
+length = 65
+per_packet = "count"
+values = ["mode1", "mode2", "channel", "count"]
+start = ["EC 3B 00 {mode1} {mode2}"]
+before = []
+frame = "EC 40 {channel} 00 {count} {rgb}"
+then = []
+
+[[device]]
+name = "ASUS ROG Strix LC"
+kind = "light"
+vid = "0B05"
+pid = "879E"
+usage = "0001"
+leds = 4
+values = [0xFF, 0x00, 0x00, 4]
+at = [[0, 2], [1, 2], [2, 2], [3, 2]]
+
+[[device]]
+name = "ASUS ROG Ryujin I"
+kind = "light"
+vid = "0B05"
+pid = "18AE"
+interface = 0
+usage_page = "FF72"
+usage = "00A1"
+leds = 5
+values = [0xE3, 0xFF, 0x80, 5]
+at = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]

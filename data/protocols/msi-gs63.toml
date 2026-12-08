@@ -1,0 +1,19 @@
+# MSI GS63 laptop keyboard: three zones. Feature reports 01 of 8 bytes: 02 40, the zone (01 to 07),
+# its colour and EC; zones 4 to 7 black. Volatile: the save command is never sent.
+report = "feature"
+length = 8
+per_packet = 3
+values = []
+start = []
+before = []
+frame = "01 02 40 01 {rgb 0 1} EC"
+then = ["01 02 40 02 {rgb 1 2} EC", "01 02 40 03 {rgb 2 3} EC", "01 02 40 04 00 00 00 EC", "01 02 40 05 00 00 00 EC", "01 02 40 06 00 00 00 EC", "01 02 40 07 00 00 00 EC"]
+
+[[device]]
+name = "MSI GS63 keyboard"
+kind = "laptop"
+vid = "1770"
+pid = "FF00"
+leds = 3
+values = []
+at = [[1, 0], [4, 0], [7, 0]]

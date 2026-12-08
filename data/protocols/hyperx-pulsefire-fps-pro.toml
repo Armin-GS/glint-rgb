@@ -1,0 +1,27 @@
+# HyperX Pulsefire FPS Pro: logo and wheel. Output reports: report ID 0, command D8 00 00 06,
+# the two colours, then 64 at byte 11. Volatile: profiles and the save command are never sent.
+report = "output"
+length = 65
+per_packet = 2
+values = []
+start = []
+frame = "00 D8 00 00 06 {rgb} {at 11} 64"
+then = []
+
+[[device]]
+name = "HyperX Pulsefire FPS Pro"
+kind = "mouse"
+vid = "0951"
+pid = "16D7"
+interface = 2
+leds = 2
+values = []
+
+[[device]]
+name = "HyperX Pulsefire FPS Pro"
+kind = "mouse"
+vid = "0951"
+pid = "1729"
+interface = 2
+leds = 2
+values = []

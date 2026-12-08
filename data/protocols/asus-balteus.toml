@@ -1,0 +1,30 @@
+# ASUS ROG Balteus and Balteus Qi mats: 15 LEDs around the edge. One output report of 65 bytes
+# per frame: report ID EE, C0 81 00 00, then each LED as 00 and its colour. Volatile: effects
+# and the save command are never sent.
+report = "output"
+length = 65
+per_packet = 15
+values = []
+start = []
+before = []
+frame = "EE C0 81 00 00 {00 rgb}"
+then = []
+
+[[device]]
+name = "ASUS ROG Balteus"
+kind = "mousemat"
+vid = "0B05"
+pid = "1891"
+leds = 15
+values = []
+at = [[1, 2], [1, 4], [1, 6], [1, 8], [1, 10], [3, 10], [5, 10], [7, 10], [7, 8], [7, 6], [7, 4], [7, 2], [7, 0], [5, 0], [3, 0]]
+
+[[device]]
+name = "ASUS ROG Balteus Qi"
+kind = "mousemat"
+vid = "0B05"
+pid = "1890"
+usage = "0001"
+leds = 15
+values = []
+at = [[1, 2], [1, 4], [1, 6], [1, 8], [1, 10], [3, 10], [5, 10], [7, 10], [7, 8], [7, 6], [7, 4], [7, 2], [7, 0], [5, 0], [3, 0]]

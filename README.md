@@ -1,0 +1,145 @@
+<p align="center">
+  <img src="ui/icons/glint.png" width="112" alt="Glint RGB icon">
+</p>
+
+<h1 align="center">Glint RGB</h1>
+
+<p align="center">
+  A lightweight RGB lighting controller for Windows that stays light after weeks of uptime.
+</p>
+
+<p align="center">
+  <a href="https://github.com/Armin-GS/glint-rgb/actions/workflows/ci.yml"><img src="https://github.com/Armin-GS/glint-rgb/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Armin-GS/glint-rgb/releases"><img src="https://img.shields.io/github/v/release/Armin-GS/glint-rgb?include_prereleases&sort=semver" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 and 11">
+  <img src="https://img.shields.io/badge/licence-MIT-2ea44f" alt="MIT licence">
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> ·
+  <a href="docs/compatibility/README.md">Devices</a> ·
+  <a href="docs/effects-sdk.md">Your own effects</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
+
+![The Home page: the scene running now, brightness, memory use and the devices](docs/images/home.png)
+
+## Why
+
+I wanted a lighting app that can stay on for weeks without its memory creeping up. Glint RGB's
+background program allocates its buffers once and keeps them; a release only counts as done once
+a 72-hour run shows its memory staying flat. It runs in about 10 MB of private memory.
+
+## Features
+
+| | |
+|---|---|
+| **One canvas** | Place, turn and stretch every device on a canvas, so an effect flows across the whole desk instead of playing on each device separately. |
+| **26 effects** | Twelve react to something: sound, the screen, processor or graphics load, typing, or a game. |
+| **Games** | Counter-Strike 2, Dota 2, League of Legends, Forza and Rocket League, from the data each game publishes for this purpose. Health, cooldowns, stuns, bombs and goals each get their own look, so a keyboard shows more than one colour wave. Game memory is never read. |
+| **Scenes** | Stack effects as layers; a layer's opacity can follow the music or a load. |
+| **Schedule and rules** | A weekly schedule, plus rules that switch the lighting when an app is in front, when you step away or when the PC is locked. |
+| **Your own effects** | Write effects in Rust (or anything that compiles to WebAssembly). They run in a sandbox with a memory cap and are reloaded as you rebuild them. |
+| **Control from anywhere** | A tray menu, global shortcuts and `glintctl` for scripts and stream decks. |
+
+![The Effects page with the Dota 2 effect's settings](docs/images/effects.png)
+
+## Devices
+
+Glint RGB drives more than 1,300 models and recognizes about 5,900, by brand in the
+[compatibility list](docs/compatibility/README.md). Among them:
+
+- Motherboard headers: Gigabyte, ASUS Aura, MSI Mystic Light, ASRock Polychrome.
+- Lighting hubs and coolers: NZXT, Corsair, Lian Li, Cooler Master, Thermaltake, Razer.
+- Memory over SMBus through [PawnIO](https://pawnio.eu): Corsair, Kingston Fury, G.Skill,
+  TeamGroup, XPG and GeIL (opt-in).
+- Keyboards, mice, headsets and mats from Razer, SteelSeries, HyperX, Logitech, Corsair, ASUS and
+  many more, plus QMK keyboards with an RGB matrix.
+- WLED devices on your network, Windows Dynamic Lighting devices, and anything a running
+  OpenRGB can light.
+
+Most devices are driven from documented protocols that have not been confirmed on the device
+itself yet. They show a "needs testing" mark and start turned off. If you own one, turning it
+on and [reporting how it went](https://github.com/Armin-GS/glint-rgb/issues/new?template=1-device-report.yml)
+helps more than anything else.
+
+![The Layout page: devices placed on the canvas](docs/images/layout.png)
+
+## Install
+
+Download from [Releases](https://github.com/Armin-GS/glint-rgb/releases): the installer
+(`Glint-RGB-<version>-setup.msi`) or the portable zip (`Glint-RGB-<version>-portable.zip`, unzip
+anywhere and start `glint-ui.exe`). Versions marked "Pre-release" (`-beta.N`, `-rc.N`) are test
+builds. Releases are not code-signed yet: on the first start Windows shows "Windows protected
+your PC"; choose "More info", then "Run anyway".
+
+1. Quit other lighting apps first. Glint RGB will not start next to most of them, and says which
+   one it found. Next to OpenRGB, it lights everything through OpenRGB's SDK server instead.
+2. Start Glint RGB, read the short notice, and press **Scan** on the Devices page.
+3. Turn devices on, and for motherboard headers and hubs say what is plugged in.
+
+The window is only the front end. The background program (`rgbd.exe`) owns the devices and keeps
+the lighting running after you close the window; its tray icon has scenes, effects, brightness,
+lights off and Quit. Settings live in `%APPDATA%\Glint RGB`, and Settings › Backup saves them to
+one file.
+
+```powershell
+glintctl scene Evening
+glintctl effect "Rainbow wave"
+glintctl brightness 40
+glintctl toggle
+```
+
+`glintctl` on its own lists every command; `glintctl list` shows your scene and effect names.
+
+![The Scenes page: a Dota 2 scene with its parts placed on the canvas](docs/images/scenes.png)
+
+## Safety
+
+Lighting software has bricked controllers and corrupted memory before, so Glint RGB keeps to a
+few rules:
+
+- It only talks to devices it has identified, and only sends packets that are known.
+- Effects never write to device memory. A device that can store its lighting has its own switch,
+  off by default.
+- No kernel driver of its own; memory is reached only through the signed PawnIO driver, opt-in.
+- It never touches fans, pumps, voltages or firmware.
+- Every device shows where its commands come from and how risky it is; experimental devices stay
+  off until you accept them.
+
+The full rules and how the code enforces them: [`docs/safety.md`](docs/safety.md).
+
+## Building from source
+
+You need Windows, Rust stable with the `x86_64-pc-windows-gnullvm` target, and
+[llvm-mingw](https://github.com/mstorsjo/llvm-mingw). No Visual Studio.
+
+```powershell
+cargo build -p rgbd
+cargo run -p glint-ui
+```
+
+| Command | What it does |
+|---|---|
+| `tools\package.ps1` | Release build into `dist\Glint RGB`, plus a zip (`-Msi` adds the installer, with WiX 5) |
+| `cargo test` | Every test; none of them touches a device |
+| `cargo run -p glint-ui --example screens` | Draws every page with demo data into `target/screens/`, without devices |
+| `tools\soak.ps1` | Watches the background program's memory and handles for 72 hours and reports the growth |
+
+How the code is organized: [`docs/structure.md`](docs/structure.md). All reference notes:
+[`docs/index.md`](docs/index.md).
+
+## Contributing
+
+Bug reports, device test reports and pull requests are welcome. Start with
+[`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Licence
+
+MIT, see [`LICENSE`](LICENSE). The PawnIO SMBus modules shipped with it are LGPL 2.1
+(`packaging/pawnio/`).
+
+## Acknowledgements
+
+Glint RGB was developed with the help of [Claude](https://claude.ai), Anthropic's AI assistant,
+which worked alongside me on the code, the device research and the documentation.

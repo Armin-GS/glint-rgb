@@ -1,0 +1,23 @@
+[[device]]
+name = "HYTE Mousemat"
+kind = "mousemat"
+bus = "usb"
+family = "HYTE Mousemat"
+vid = "3402"
+pid = "0B00"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"
+
+[[device]]
+name = "HYTE Mousemat"
+kind = "mousemat"
+bus = "usb"
+family = "HYTE Mousemat"
+vid = "3402"
+pid = "0B01"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "n/a"

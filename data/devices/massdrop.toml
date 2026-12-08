@@ -1,0 +1,8 @@
+[[device]]
+name = "Massdrop CTRL QMK Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Massdrop CTRL QMK Keyboard"
+vid = "04D8"
+pid = "EED2"
+tier = "read-only"

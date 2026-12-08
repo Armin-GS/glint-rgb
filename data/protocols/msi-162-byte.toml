@@ -1,0 +1,70 @@
+# MSI motherboards with the 162-byte lighting controller. One feature report of 162 bytes (52) sets
+# every zone to a static colour: the ten board zones, then JRGB1, JRGB2 and JRAINBOW1, one colour
+# each. The save flag (byte A1) stays 00. Before anything is sent, report 52 is read and must be 162
+# bytes; a board with another controller is not driven. Volatile.
+report = "feature"
+length = 162
+per_packet = 13
+rest_ms = 30
+values = []
+start = []
+before = []
+frame = "52 01 {rgb 10 11} 28 {rgb 10 11} 00 00 01 {rgb 12 13} 28 {rgb 12 13} 00 00 01 FF 00 00 28 FF 00 00 00 00 00 00 00 00 00 00 FF 00 80 00 01 {rgb 0 1} 28 {rgb 0 1} 00 00 01 {rgb 1 2} 28 {rgb 1 2} 00 00 01 {rgb 2 3} 28 {rgb 2 3} 00 00 01 {rgb 3 4} 28 {rgb 3 4} 00 00 01 {rgb 4 5} 28 {rgb 4 5} 00 00 01 {rgb 5 6} 28 {rgb 5 6} 00 00 01 {rgb 6 7} 28 {rgb 6 7} 00 00 01 {rgb 7 8} 28 {rgb 7 8} 00 00 01 {rgb 8 9} 28 {rgb 8 9} 00 00 01 {rgb 9 10} 28 {rgb 9 10} 00 00 00 00 00 00 28 00 FF 00 80 00 01 {rgb 11 12} 28 {rgb 11 12}"
+then = []
+check = [0x52, 162]
+risk = "lighting controllers of some MSI boards stopped working for good after other software set their effects. Glint RGB sets each zone to a static colour and never sends the save flag."
+
+[[device]]
+name = "MSI Mystic Light Controller (162 Byte)"
+kind = "motherboard"
+vid = "1462"
+pid = "1720"
+usage_page = "0001"
+usage = "0000"
+leds = 13
+values = []
+at = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0], [10, 0], [11, 0], [12, 0]]
+
+[[device]]
+name = "MSI Mystic Light Controller (162 Byte)"
+kind = "motherboard"
+vid = "1462"
+pid = "7B17"
+usage_page = "0001"
+usage = "0000"
+leds = 13
+values = []
+at = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0], [10, 0], [11, 0], [12, 0]]
+
+[[device]]
+name = "MSI Mystic Light Controller (162 Byte)"
+kind = "motherboard"
+vid = "1462"
+pid = "7B18"
+usage_page = "0001"
+usage = "0000"
+leds = 13
+values = []
+at = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0], [10, 0], [11, 0], [12, 0]]
+
+[[device]]
+name = "MSI B450 Gaming Pro Carbon AC (162 Byte)"
+kind = "motherboard"
+vid = "1462"
+pid = "7B85"
+usage_page = "0001"
+usage = "0000"
+leds = 13
+values = []
+at = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0], [10, 0], [11, 0], [12, 0]]
+
+[[device]]
+name = "MSI Mystic Light Controller (162 Byte)"
+kind = "motherboard"
+vid = "1462"
+pid = "B926"
+usage_page = "0001"
+usage = "0000"
+leds = 13
+values = []
+at = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0], [10, 0], [11, 0], [12, 0]]

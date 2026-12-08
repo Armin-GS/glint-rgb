@@ -1,0 +1,12 @@
+[package]
+name = "glint-inputs"
+description = "Input sources that effects react to: what Windows plays and shows, and the processor load"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+glint-effects = { path = "../../render/glint-effects" }
+serde_json = "1"
+windows = { version = "0.62", features = ["Wdk_Graphics_Direct3D", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Devices_FunctionDiscovery", "Win32_Graphics_Gdi", "Win32_Media_Audio", "Win32_Networking_WinHttp", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_Performance", "Win32_System_Threading", "Win32_System_Variant", "Win32_System_LibraryLoader", "Win32_UI_Input", "Win32_UI_Shell_PropertiesSystem", "Win32_UI_WindowsAndMessaging"] }

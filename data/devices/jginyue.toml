@@ -1,0 +1,23 @@
+[[device]]
+name = "JGINYUE Internal USB Controller"
+kind = "motherboard"
+bus = "usb"
+family = "JGINYUEInternalUSB"
+vid = "0416"
+pid = "A125"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"
+
+[[device]]
+name = "JGINYUE Internal USB ControllerV2"
+kind = "motherboard"
+bus = "usb"
+family = "JGINYUEInternalUSB"
+vid = "1A86"
+pid = "E30B"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

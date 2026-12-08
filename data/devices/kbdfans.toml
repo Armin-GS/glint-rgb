@@ -1,0 +1,8 @@
+[[device]]
+name = "KBDFans KBD67"
+kind = "keyboard"
+bus = "usb"
+family = "KBDFans KBD67"
+vid = "4B42"
+pid = "1225"
+tier = "read-only"

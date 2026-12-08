@@ -1,0 +1,11 @@
+[[device]]
+name = "Attack Shark K86 (USB Cable)"
+kind = "keyboard"
+bus = "usb"
+family = "Epomaker TH80 Pro"
+vid = "3151"
+pid = "4015"
+tier = "read-only"
+save = "automatic"
+direct = "n/a"
+effects = "yes"

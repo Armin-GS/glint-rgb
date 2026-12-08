@@ -1,0 +1,8 @@
+[[device]]
+name = "CoolerMaster SK650"
+kind = "keyboard"
+bus = "usb"
+family = "CoolerMaster SK650"
+vid = "2516"
+pid = "0123"
+tier = "read-only"

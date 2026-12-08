@@ -1,0 +1,42 @@
+# Corsair Scimitar, Corsair Scimitar Pro, Corsair Scimitar Elite. Output reports of 65 bytes on the
+# collection with usage page FFC2. Start: 00 07 05 02; 00 07 04 02. Each frame: 1 reports carrying
+# the colours. Volatile: DPI, profiles, hardware lighting and the save command are never sent.
+report = "output"
+length = 65
+per_packet = 5
+values = []
+start = ["00 07 05 02", "00 07 04 02"]
+start_gap_ms = 50
+before = []
+frame = "00 07 22 05 01 02 {rgb 0 1} 03 {rgb 1 2} 05 {rgb 2 3} 01 {rgb 3 4} 04 {rgb 4 5}"
+then = []
+
+[[device]]
+name = "Corsair Scimitar"
+kind = "mouse"
+vid = "1B1C"
+pid = "1B1E"
+usage_page = "FFC2"
+leds = 5
+values = []
+at = [[2, 2], [0, 0], [0, 1], [2, 0], [1, 0]]
+
+[[device]]
+name = "Corsair Scimitar Pro"
+kind = "mouse"
+vid = "1B1C"
+pid = "1B3E"
+usage_page = "FFC2"
+leds = 5
+values = []
+at = [[2, 2], [0, 0], [0, 1], [2, 0], [1, 0]]
+
+[[device]]
+name = "Corsair Scimitar Elite"
+kind = "mouse"
+vid = "1B1C"
+pid = "1B8B"
+usage_page = "FFC2"
+leds = 5
+values = []
+at = [[2, 2], [0, 0], [0, 1], [2, 0], [1, 0]]

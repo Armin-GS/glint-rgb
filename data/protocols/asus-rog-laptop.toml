@@ -1,0 +1,21 @@
+# ASUS ROG laptop (G513) keyboard. Output reports, report ID 5D, on the collection with usage 0079.
+# Start: the handshake 5D 41 and "ASUS Tech.Inc.", then 5D 05 20 31 00 1A. Each frame: zones in one
+# report (5D BC 01 01 04, then the colours). Volatile: no save command is sent.
+report = "output"
+length = 64
+per_packet = 10
+values = []
+start = ["5D 41 53 55 53 20 54 65 63 68 2E 49 6E 63 2E", "5D 05 20 31 00 1A"]
+before = []
+frame = "5D BC 01 01 04 00 00 00 {brg 0 4} 00 00 00 00 00 00 {brg 9 10} {brg 8 9} {brg 7 8} {brg 6 7} {brg 5 6} {brg 4 5}"
+then = []
+
+[[device]]
+name = "ASUS ROG laptop (G513)"
+kind = "laptop"
+vid = "0B05"
+pid = "1866"
+usage = "0079"
+leds = 10
+values = []
+at = [[1, 0], [2, 0], [3, 0], [4, 0], [0, 2], [0, 3], [2, 3], [3, 3], [5, 3], [5, 2]]

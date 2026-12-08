@@ -1,0 +1,23 @@
+# Logitech G213. Output reports 11 of 20 bytes: each of five zones as its number and colour, 10 ms
+# apart, then a commit. Volatile: effects stored on the device, profiles and the save command are
+# never sent.
+report = "output"
+length = 20
+per_packet = 5
+gap_ms = 10
+values = []
+start = []
+before = []
+frame = "11 FF 0C 3A 01 01 {rgb 0 1} 02"
+then = ["11 FF 0C 3A 02 01 {rgb 1 2} 02", "11 FF 0C 3A 03 01 {rgb 2 3} 02", "11 FF 0C 3A 04 01 {rgb 3 4} 02", "11 FF 0C 3A 05 01 {rgb 4 5} 02", "11 FF 03 3A"]
+
+[[device]]
+name = "Logitech G213"
+kind = "keyboard"
+vid = "046D"
+pid = "C336"
+interface = 1
+usage = "0602"
+leds = 5
+values = []
+at = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]

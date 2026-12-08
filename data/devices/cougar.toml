@@ -1,0 +1,23 @@
+[[device]]
+name = "Cougar 700K EVO Gaming Keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Cougar 700K Evo Keyboard"
+vid = "060B"
+pid = "7010"
+tier = "read-only"
+save = "yes"
+direct = "yes"
+effects = "yes"
+
+[[device]]
+name = "Cougar Revenger ST"
+kind = "mouse"
+bus = "usb"
+family = "Cougar Revenger ST"
+vid = "12CF"
+pid = "0412"
+tier = "read-only"
+save = "n/a"
+direct = "yes"
+effects = "yes"

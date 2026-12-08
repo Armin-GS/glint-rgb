@@ -1,0 +1,3 @@
+SmbusI801.bin and SmbusPIIX4.bin are signed PawnIO modules by namazso, licensed under the
+GNU Lesser General Public License 2.1. Source: https://github.com/namazso/PawnIO.Modules
+They load only into the PawnIO driver (https://pawnio.eu), which the user installs.

@@ -1,0 +1,29 @@
+# SteelSeries Rival 600: eight LEDs. Feature reports: report ID 0, command 05 00, the LED at
+# bytes 3 and 8, 55 00 91 00, the duration 10000 ms (10 27), the repeat flag at byte 25, 04 at
+# byte 30, the colour, FF, then FF at 39, 54 at 41, FF 54 at 44, the colour and 56. Volatile:
+# the mouse keeps a change only after its save command (09), which is never sent.
+report = "feature"
+length = 579
+per_packet = 1
+values = []
+start = []
+frame = "00 05 00 {row} 55 00 91 00 {row} 10 27 {at 25} 01 {at 30} 04 {rgb} FF {at 39} FF {at 41} 54 {at 44} FF 54 {rgb} 56"
+then = []
+
+[[device]]
+name = "SteelSeries Rival 600"
+kind = "mouse"
+vid = "1038"
+pid = "1724"
+interface = 0
+leds = 8
+values = []
+
+[[device]]
+name = "SteelSeries Rival 600 Dota 2 Edition"
+kind = "mouse"
+vid = "1038"
+pid = "172E"
+interface = 0
+leds = 8
+values = []

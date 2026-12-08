@@ -1,0 +1,21 @@
+# Creative Sound BlasterX Katana. Output report of 65 bytes, report ID 0, on HID interface 4:
+# 5A 3A 21 0A 00 03 01 02, then each LED as FF and its blue, green and red. Volatile: no mode is
+# stored.
+report = "output"
+length = 65
+per_packet = 7
+values = []
+start = []
+before = []
+frame = "00 5A 3A 21 0A 00 03 01 02 {FF bgr}"
+then = []
+
+[[device]]
+name = "Creative Sound BlasterX Katana"
+kind = "speaker"
+vid = "041E"
+pid = "3247"
+interface = 4
+leds = 7
+values = []
+at = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0]]

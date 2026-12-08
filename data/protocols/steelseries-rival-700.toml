@@ -1,0 +1,29 @@
+# SteelSeries Rival 700 and 710: two LEDs (0 logo, 1 wheel). Feature reports of 579 bytes:
+# report ID 0, command 05 00, the LED, the colour, then FF 32 C8 C8, 01 at byte 13 and the LED
+# again at byte 14. Volatile: the mouse keeps a change only after its save command (09), which
+# is never sent. The OLED screen and the vibration motor are not used.
+report = "feature"
+length = 579
+per_packet = 1
+values = []
+start = []
+frame = "00 05 00 {row} {rgb} FF 32 C8 C8 {at 13} 01 {row}"
+then = []
+
+[[device]]
+name = "SteelSeries Rival 700"
+kind = "mouse"
+vid = "1038"
+pid = "1700"
+interface = 0
+leds = 2
+values = []
+
+[[device]]
+name = "SteelSeries Rival 710"
+kind = "mouse"
+vid = "1038"
+pid = "1730"
+interface = 0
+leds = 2
+values = []
