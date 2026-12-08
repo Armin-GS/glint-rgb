@@ -17,4 +17,4 @@ glint-devices = { path = "../../crates/hardware/glint-devices" }
 glint-canvas = { path = "../../crates/render/glint-canvas" }
 glint-inputs = { path = "../../crates/inputs/glint-inputs" }
 glint-safety = { path = "../../crates/hardware/glint-safety" }
-windows-sys = { version = "0.61", features = ["Win32_System_LibraryLoader"] }
+windows-sys = { version = "0.101", features = ["Win32_System_LibraryLoader"] }
