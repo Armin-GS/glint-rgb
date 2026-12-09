@@ -71,7 +71,8 @@ Glint RGB drives more than 1,300 models and recognizes about 5,900, by brand in 
 Most devices are driven from documented protocols that have not been confirmed on the device
 itself yet. They show a "needs testing" mark and start turned off. If you own one, turning it
 on and [reporting how it went](https://github.com/Armin-GS/glint-rgb/issues/new?template=1-device-report.yml)
-helps more than anything else.
+helps more than anything else: the check mark and flag on its panel on the Devices page open the
+report form on GitHub with the device filled in.
 
 ![The Layout page: devices placed on the canvas](docs/images/layout.png)
 

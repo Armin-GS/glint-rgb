@@ -2418,6 +2418,60 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             ui.global::<FoundState>().set_note(note.into());
         }
     });
+    // Devices: reports on a device, opened on GitHub or copied, and its question hidden
+    let windows = match glint_platform::windows_build() {
+        Some(b) => format!("{} (build {b})", if b >= 22000 { 11 } else { 10 }),
+        None => "unknown".into(),
+    };
+    let found = ui.global::<FoundState>();
+    found.set_version(env!("CARGO_PKG_VERSION").into());
+    found.set_windows(windows.into());
+    let text = |s: &FoundState, h: &HeaderView, kind| {
+        report_text(h, kind, &s.get_version(), &s.get_windows())
+    };
+    let rw = ui.as_weak();
+    found.on_report_text(move |h, kind| {
+        rw.upgrade()
+            .map(|ui| text(&ui.global::<FoundState>(), &h, kind).into())
+            .unwrap_or_default()
+    });
+    let rw = ui.as_weak();
+    found.on_copy_report(move |h, kind| {
+        if let Some(ui) = rw.upgrade() {
+            glint_platform::copy_text(&text(&ui.global::<FoundState>(), &h, kind));
+        }
+    });
+    // hides a device's question (by output number) until the next start
+    let hide = {
+        let rw = ui.as_weak();
+        move |n: i32| {
+            let Some(ui) = rw.upgrade() else { return };
+            let headers = ui.get_headers();
+            let Some(i) = row_of(&headers, header_number(n)) else {
+                return;
+            };
+            if let Some(mut view) = headers.row_data(i) {
+                ANSWERED.with_borrow_mut(|a| a.insert(view.address.to_string()));
+                view.ask = false;
+                headers.set_row_data(i, view);
+            }
+        }
+    };
+    let (rw, h2) = (ui.as_weak(), hide.clone());
+    found.on_open_report(move |h, kind| {
+        let Some(ui) = rw.upgrade() else { return };
+        let s = ui.global::<FoundState>();
+        glint_platform::open_link(&report_link(&h, kind, &s.get_version(), &s.get_windows()));
+        h2(h.number);
+    });
+    found.on_hide_question(hide);
+    let rw = ui.as_weak();
+    found.on_request_device(move || {
+        if let Some(ui) = rw.upgrade() {
+            let s = ui.global::<FoundState>();
+            glint_platform::open_link(&request_link(&s.get_version(), &s.get_windows()));
+        }
+    });
     ui.on_export_backup(move || {
         let Some(path) = glint_platform::pick_file(true, "Glint RGB backup.toml", KIND) else {
             return;

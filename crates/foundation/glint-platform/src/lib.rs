@@ -106,6 +106,80 @@ pub fn app_name(app: &str) -> &str {
     }
 }
 
+/// Opens `url` in the default browser; false if Windows could not.
+pub fn open_link(url: &str) -> bool {
+    use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (verb, url) = (wide("open"), wide(url));
+    // SAFETY: null-terminated strings that live through the call
+    let done = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            verb.as_ptr(),
+            url.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            SW_SHOWNORMAL,
+        )
+    };
+    // values up to 32 are errors
+    done as isize > 32
+}
+
+/// Puts `text` on the clipboard; false if another program holds it.
+pub fn copy_text(text: &str) -> bool {
+    use windows_sys::Win32::{Foundation::GlobalFree, System::DataExchange::*, System::Memory::*};
+    const CF_UNICODETEXT: u32 = 13;
+    let wide: Vec<u16> = text.encode_utf16().chain([0]).collect();
+    // SAFETY: the clipboard is opened and closed here; the memory has room for `wide`, and the
+    // clipboard owns it once SetClipboardData succeeds, otherwise it is freed here
+    unsafe {
+        if OpenClipboard(std::ptr::null_mut()) == 0 {
+            return false;
+        }
+        EmptyClipboard();
+        let mem = GlobalAlloc(GMEM_MOVEABLE, wide.len() * 2);
+        let mut done = false;
+        if !mem.is_null() {
+            let to = GlobalLock(mem).cast::<u16>();
+            if !to.is_null() {
+                to.copy_from_nonoverlapping(wide.as_ptr(), wide.len());
+                GlobalUnlock(mem);
+                done = !SetClipboardData(CF_UNICODETEXT, mem).is_null();
+            }
+            if !done {
+                GlobalFree(mem);
+            }
+        }
+        CloseClipboard();
+        done
+    }
+}
+
+/// Windows' build number (22000 and up is Windows 11); none if the registry does not say.
+pub fn windows_build() -> Option<u32> {
+    use windows_sys::Win32::System::Registry::*;
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let mut text = [0u16; 16];
+    let mut size = (text.len() * 2) as u32;
+    // SAFETY: the buffer has the length passed
+    let read = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            wide(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion").as_ptr(),
+            wide("CurrentBuild").as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            text.as_mut_ptr().cast(),
+            &mut size,
+        )
+    };
+    let len = (size as usize / 2).saturating_sub(1);
+    (read == 0)
+        .then(|| String::from_utf16_lossy(&text[..len]).parse().ok())
+        .flatten()
+}
+
 /// Steam's own folder, from the path Steam keeps in the registry; none without Steam.
 pub fn steam_folder() -> Option<PathBuf> {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;

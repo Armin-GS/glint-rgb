@@ -26,27 +26,25 @@ body:
       placeholder: 1532:024E
     validations:
       required: true
-  - type: dropdown
+  - type: input
     id: mark
     attributes:
       label: How the Devices page marked it
-      multiple: true
-      options:
-        - Needs testing (flask)
-        - Experimental (orange or red dot)
-        - Warning triangle
-        - No mark
+      description: >-
+        Any of: Needs testing (flask), Experimental (orange or red dot), Warning triangle; or No
+        mark. Filled in when the report is opened from the device's panel.
+      placeholder: Needs testing (flask)
     validations:
       required: true
-  - type: dropdown
+  - type: input
     id: result
     attributes:
       label: Result
-      options:
-        - Works fully
-        - Works, but some LEDs are wrong (described below)
-        - Lights do not change
-        - Something else went wrong (described below)
+      description: >-
+        One of: Works fully; Works, but some LEDs are wrong; Lights do not change; Something else
+        went wrong. Describe what was wrong under Details. Filled in when the report is opened
+        from the device's panel.
+      placeholder: Works fully
     validations:
       required: true
   - type: textarea

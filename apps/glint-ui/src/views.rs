@@ -76,6 +76,14 @@ pub fn header_view(setup: &mut Setup, number: u8, blinking: &[[u16; 3]]) -> Head
         lamps: h.address.starts_with(glint_config::LAMPS),
         usb: h.address.starts_with(glint_config::USB),
         untested: h.untested,
+        ask: h.untested
+            && !ANSWERED.with_borrow(|a| {
+                a.contains(
+                    h.address
+                        .strip_prefix(glint_config::USB)
+                        .unwrap_or(&h.address),
+                )
+            }),
         risk: h.risk.clone().into(),
         accepted: h.accepted,
         // an ARGB header on a USB controller: "usb:VVVV:PPPP:n" ("...:board" and named parts are fixed)
@@ -159,6 +167,9 @@ pub fn filter_effects(s: &EffectState, favourites: &[Kind]) {
 }
 
 thread_local! {
+    /// Devices whose question on the Devices page (does it work?) was answered or hidden since
+    /// the start, by the address the page shows.
+    pub static ANSWERED: std::cell::RefCell<std::collections::HashSet<String>> = std::cell::RefCell::default();
     /// The effect whose settings the Effects page shows.
     static SHOWN: std::cell::Cell<Effect> = std::cell::Cell::new(Kind::ALL[0].defaults());
 }
@@ -1751,6 +1762,126 @@ pub fn device_report(version: &str, found: &[Found]) -> String {
     out
 }
 
+/// The results a report from the Devices page can give, by kind: 0 it works, 1 some LEDs are
+/// wrong, 2 the lights do not change, 3 it stopped answering, 4 something else. Each is one of
+/// the answers the device report form lists, except 3, which has a form of its own.
+const RESULTS: [&str; 5] = [
+    "Works fully",
+    "Works, but some LEDs are wrong",
+    "Lights do not change",
+    "Stopped answering",
+    "Something else went wrong",
+];
+
+/// A device report's fields, in the order the Devices page shows them: device, USB ID, the model
+/// it is driven as (when several share its ID), its marks, the result, and the versions.
+fn report_fields(
+    h: &HeaderView,
+    kind: i32,
+    version: &str,
+    windows: &str,
+) -> Vec<(&'static str, String)> {
+    let mut marks = Vec::new();
+    if h.untested {
+        marks.push("Needs testing (flask)");
+    }
+    if h.source >= 4 {
+        marks.push("Experimental (orange or red dot)");
+    }
+    if !h.risk.is_empty() {
+        marks.push("Warning triangle");
+    }
+    if marks.is_empty() {
+        marks.push("No mark");
+    }
+    let mut fields = vec![
+        ("Device", h.name.to_string()),
+        ("USB ID", h.address.to_string()),
+    ];
+    if h.models.row_count() > 1 {
+        let model = h.models.row_data(h.model as usize).unwrap_or_default();
+        fields.push(("Model", model.to_string()));
+    }
+    fields.push(("Marked", marks.join(", ")));
+    fields.push(("Result", RESULTS[kind.clamp(0, 4) as usize].into()));
+    fields.push(("Glint RGB", version.into()));
+    fields.push(("Windows", windows.into()));
+    fields
+}
+
+/// A device report as plain text, one field a line: what the Devices page shows before it is
+/// sent, and what Copy text copies.
+pub fn report_text(h: &HeaderView, kind: i32, version: &str, windows: &str) -> String {
+    report_fields(h, kind, version, windows)
+        .iter()
+        .map(|(k, v)| format!("{k}: {v}"))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The link that opens the device report form on GitHub with `report_text`'s fields filled in;
+/// a device that stopped answering gets the device problem form.
+pub fn report_link(h: &HeaderView, kind: i32, version: &str, windows: &str) -> String {
+    let fields = report_fields(h, kind, version, windows);
+    let get = |k: &str| {
+        fields
+            .iter()
+            .find(|f| f.0 == k)
+            .map_or("", |f| f.1.as_str())
+    };
+    let model = match get("Model") {
+        "" => String::new(),
+        m => format!("Driven as: {m}\n"),
+    };
+    let windows = format!("Windows: {}\n", get("Windows"));
+    let mut query = if kind == 3 {
+        vec![
+            ("template", "3-device-stopped-working.yml".to_string()),
+            ("title", format!("Device problem: {}", h.name)),
+            ("what", format!("{model}{windows}")),
+        ]
+    } else {
+        vec![
+            ("template", "1-device-report.yml".to_string()),
+            ("title", format!("Device report: {}", h.name)),
+            ("mark", get("Marked").into()),
+            ("result", get("Result").into()),
+            ("details", format!("{model}{windows}")),
+        ]
+    };
+    query.push(("device", h.name.to_string()));
+    query.push(("ids", h.address.to_string()));
+    query.push(("version", version.into()));
+    let query: Vec<String> = query
+        .iter()
+        .map(|(k, v)| format!("{k}={}", encode(v)))
+        .collect();
+    format!("{ISSUES}/new?{}", query.join("&"))
+}
+
+/// The issue form for a device Glint RGB does not know or lists wrongly.
+pub fn request_link(version: &str, windows: &str) -> String {
+    let more = format!("Glint RGB {version}, Windows {windows}");
+    format!(
+        "{ISSUES}/new?template=4-device-request.yml&more={}",
+        encode(&more)
+    )
+}
+
+const ISSUES: &str = "https://github.com/Armin-GS/glint-rgb/issues";
+
+/// `s` percent-encoded for a link's query.
+fn encode(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
 /// The name `glint_platform::hotkey` knows for a key the window reports as `text`; none for a
 /// modifier on its own or a key a hotkey cannot use.
 pub fn key_name(text: &str) -> Option<String> {
@@ -1978,4 +2109,50 @@ pub fn area_from(on: bool, x: f32, y: f32, w: f32, h: f32) -> Option<[f32; 4]> {
             h,
         ]
     })
+}
+
+#[cfg(test)]
+mod report_tests {
+    use super::*;
+
+    fn keyboard() -> HeaderView {
+        HeaderView {
+            name: "Alienware AW510K".into(),
+            address: "04F2:1830".into(),
+            untested: true,
+            source: 2,
+            models: slint::ModelRc::new(slint::VecModel::from(vec![
+                "AW410K".into(),
+                "AW510K".into(),
+            ])),
+            model: 1,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn reports_fill_the_forms_with_what_the_page_shows() {
+        let h = keyboard();
+        let text = report_text(&h, 0, "0.1.0-beta.1", "11 (build 28000)");
+        assert_eq!(
+            text,
+            "Device: Alienware AW510K\nUSB ID: 04F2:1830\nModel: AW510K\nMarked: Needs testing (flask)\nResult: Works fully\nGlint RGB: 0.1.0-beta.1\nWindows: 11 (build 28000)"
+        );
+        let works = report_link(&h, 0, "0.1.0-beta.1", "11 (build 28000)");
+        assert!(works.starts_with("https://github.com/Armin-GS/glint-rgb/issues/new?template=1-device-report.yml&title=Device%20report%3A%20Alienware%20AW510K&mark=Needs%20testing%20%28flask%29&result=Works%20fully&details=Driven%20as%3A%20AW510K%0AWindows%3A%2011%20%28build%2028000%29%0A&device="), "{works}");
+        assert!(
+            works.ends_with("&ids=04F2%3A1830&version=0.1.0-beta.1"),
+            "{works}"
+        );
+        let stopped = report_link(&h, 3, "0.1.0-beta.1", "11");
+        assert!(
+            stopped.contains("template=3-device-stopped-working.yml&title=Device%20problem"),
+            "{stopped}"
+        );
+        assert!(!stopped.contains("result="), "{stopped}");
+        let mut risky = keyboard();
+        risky.source = 4;
+        risky.risk = "x".into();
+        assert!(report_link(&risky, 1, "v", "w").contains("mark=Needs%20testing%20%28flask%29%2C%20Experimental%20%28orange%20or%20red%20dot%29%2C%20Warning%20triangle&result=Works%2C%20but%20some%20LEDs%20are%20wrong&"));
+    }
 }

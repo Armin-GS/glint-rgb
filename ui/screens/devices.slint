@@ -2,7 +2,7 @@
 // devices and their ARGB headers) with what is plugged into it, and the other lighting devices
 // plugged in (Other devices), with the device report.
 import { Theme } from "../theme/steel.slint";
-import { ListItem, Card, HoldButton, TimedButton } from "../components/basics.slint";
+import { ListItem, Card, HoldButton, TimedButton, IconButton, Chip } from "../components/basics.slint";
 import { ColourChoice } from "../components/colours.slint";
 import { LineEdit, SpinBox, ComboBox, Slider, Button, ScrollView, CheckBox } from "std-widgets.slint";
 
@@ -63,6 +63,8 @@ export struct HeaderView {
     // a USB device whose product ID several models share: their names and the one it is driven as
     models: [string],
     model: int,
+    // untested, and its question (does it work?) neither answered nor hidden since the start
+    ask: bool,
 }
 
 // A device plugged in that has or may have lighting.
@@ -87,6 +89,17 @@ export global FoundState {
     in property <string> note;
     callback detect();
     callback export-report();
+    // reports: the Glint RGB and Windows versions they give; a device report as sent (kind 0 it
+    // works, 1 wrong LEDs, 2 no change, 3 stopped answering, 4 something else), opened on
+    // GitHub or copied; hiding a device's question until the next start (by output number); and
+    // the form for a device Glint RGB does not know
+    in property <string> version;
+    in property <string> windows;
+    pure callback report-text(HeaderView, int) -> string;
+    callback open-report(HeaderView, int);
+    callback copy-report(HeaderView, int);
+    callback hide-question(int);
+    callback request-device();
 }
 
 // One device of Other devices: a filled dot when Glint RGB drives it, a ring otherwise.
@@ -117,6 +130,115 @@ component FoundRow inherits Rectangle {
             horizontal-stretch: 1;
             Text { text: root.item.name; color: Theme.text-high; font-size: 14px; overflow: elide; }
             Text { text: root.item.detail; color: Theme.text-mid; font-size: 12px; overflow: elide; }
+        }
+    }
+}
+
+// Reports on a device: a check (it works) and a flag (a problem), each opening a panel with the
+// report as it will be sent, to open on GitHub or copy. Setting `ask` to a kind opens it too.
+component ReportButtons inherits Rectangle {
+    in property <HeaderView> header;
+    in-out property <int> ask: -1;
+    property <int> kind;
+    property <bool> copied;
+    width: 72px;
+    height: 32px;
+    function open(k: int) {
+        root.kind = k;
+        root.copied = false;
+        popup.show();
+    }
+    changed ask => {
+        if self.ask >= 0 {
+            root.open(self.ask);
+            self.ask = -1;
+        }
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        IconButton {
+            label: "It works: report it";
+            commands: "M 3 8.5 L 6.5 12 L 13 4.5";
+            tint: Theme.verified;
+            clicked => { root.open(0); }
+        }
+        IconButton {
+            label: "Report a problem";
+            commands: "M 4 14.5 L 4 2 L 12.5 2 L 10.5 5 L 12.5 8 L 4 8";
+            tint: Theme.attention;
+            clicked => { root.open(root.kind == 0 ? 1 : root.kind); }
+        }
+    }
+    popup := PopupWindow {
+        close-policy: close-on-click-outside;
+        x: root.width - self.width;
+        y: root.height + 6px;
+        width: 420px;
+        height: panel.preferred-height;
+        Rectangle {
+            background: Theme.panel;
+            border-color: Theme.line;
+            border-width: 1px;
+            border-radius: Theme.card-radius;
+            drop-shadow-blur: 12px;
+            drop-shadow-color: #00000080;
+        }
+        panel := VerticalLayout {
+            padding: 16px;
+            spacing: 10px;
+            Text { text: root.kind == 0 ? "Report that it works" : "Report a problem"; color: Theme.text-high; font-size: 15px; font-weight: 600; }
+            if root.kind > 0: VerticalLayout {
+                spacing: 6px;
+                Text { text: "What happened"; color: Theme.text-mid; font-size: 12px; }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Chip { playable: false; text: "Wrong or missing LEDs"; active: root.kind == 1; clicked => { root.kind = 1; } }
+                    Chip { playable: false; text: "Lights do not change"; active: root.kind == 2; clicked => { root.kind = 2; } }
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    Chip { playable: false; text: "Device stopped answering"; active: root.kind == 3; clicked => { root.kind = 3; } }
+                    Chip { playable: false; text: "Something else"; active: root.kind == 4; clicked => { root.kind = 4; } }
+                }
+            }
+            Text { text: "Filled in for you"; color: Theme.text-mid; font-size: 12px; }
+            Rectangle {
+                background: Theme.window;
+                border-color: Theme.line;
+                border-width: 1px;
+                border-radius: Theme.radius;
+                VerticalLayout {
+                    padding: 10px;
+                    Text { text: FoundState.report-text(root.header, root.kind); color: Theme.text-high; font-size: 12px; wrap: word-wrap; }
+                }
+            }
+            Text {
+                text: "Never included: serial numbers, file paths, your user name or your setup. GitHub opens in your browser: read the report, add a photo if you like, and press Submit there. Submitting needs a free GitHub account.";
+                color: Theme.text-low;
+                font-size: 12px;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: end;
+                Button {
+                    text: root.copied ? "Copied" : "Copy text";
+                    clicked => {
+                        FoundState.copy-report(root.header, root.kind);
+                        root.copied = true;
+                    }
+                }
+                Button {
+                    text: "Open on GitHub";
+                    primary: true;
+                    clicked => {
+                        FoundState.open-report(root.header, root.kind);
+                        popup.close();
+                    }
+                }
+            }
         }
     }
 }
@@ -336,6 +458,8 @@ export component DevicesPage inherits Rectangle {
     // the last LED the LED finder reaches
     property <int> finder-max: 199;
     property <int> number: root.header.number;
+    // a kind of report to open on the device panel (ReportButtons), -1 for none
+    property <int> report-ask: -1;
     property <int> span: root.header.total > 0 ? root.header.total : 32;
 
     HorizontalLayout {
@@ -530,6 +654,10 @@ export component DevicesPage inherits Rectangle {
                         HorizontalLayout {
                             spacing: 12px;
                             alignment: end;
+                            if root.header.usb: ReportButtons {
+                                header: root.header;
+                                ask <=> root.report-ask;
+                            }
                             CheckBox {
                                 text: "On";
                                 checked: root.header.on;
@@ -550,6 +678,45 @@ export component DevicesPage inherits Rectangle {
                             level: root.header.brightness;
                             enabled: root.header.on;
                             set(v) => { root.set-output-brightness(root.number, v); }
+                        }
+                    }
+                }
+
+                // the question for a device that needs testing, once it is on
+                if root.header.ask && root.header.on: Card {
+                    HorizontalLayout {
+                        padding: 12px;
+                        padding-left: 16px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: center;
+                            Path {
+                                width: 16px;
+                                height: 16px;
+                                viewbox-width: 16;
+                                viewbox-height: 16;
+                                commands: "M 6 1.5 L 10 1.5 M 7 1.5 L 7 6 L 2.5 14.5 L 13.5 14.5 L 9 6 L 9 1.5 M 4.5 10.5 L 11.5 10.5";
+                                stroke: Theme.attention;
+                                stroke-width: 1.5px;
+                            }
+                        }
+                        Text {
+                            text: "Did every LED light the right colour? Your report helps mark this device as tested for everyone.";
+                            color: Theme.text-high;
+                            font-size: 13px;
+                            wrap: word-wrap;
+                            vertical-alignment: center;
+                            horizontal-stretch: 1;
+                        }
+                        VerticalLayout { alignment: center; Button { text: "Yes, it works"; primary: true; clicked => { root.report-ask = 0; } } }
+                        VerticalLayout { alignment: center; Button { text: "Something is wrong"; clicked => { root.report-ask = 1; } } }
+                        VerticalLayout {
+                            alignment: center;
+                            IconButton {
+                                label: "Hide until Glint RGB starts again";
+                                commands: "M 4 4 L 12 12 M 12 4 L 4 12";
+                                clicked => { FoundState.hide-question(root.number); }
+                            }
                         }
                     }
                 }
@@ -846,6 +1013,7 @@ export component DevicesPage inherits Rectangle {
                         Hint { text: "Lighting devices plugged in by USB, from the list Windows keeps. Glint RGB sends them nothing."; }
                     }
                     VerticalLayout { alignment: center; Button { text: "Scan again"; clicked => { FoundState.detect(); } } }
+                    VerticalLayout { alignment: center; Button { text: "Request a device"; clicked => { FoundState.request-device(); } } }
                     VerticalLayout { alignment: center; Button { text: "Export device report"; enabled: FoundState.scanned; clicked => { FoundState.export-report(); } } }
                 }
                 if FoundState.note != "": Hint { text: FoundState.note; }
