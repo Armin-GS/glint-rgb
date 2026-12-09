@@ -695,6 +695,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             ui.global::<EffectState>()
                 .set_live_for(if name == "effects" { 1 } else { -1 });
             ui.global::<Units>().set_inches(name == "layout-inches");
+            // General settings with RAM lighting just turned on and PawnIO missing
+            ui.global::<PawnState>()
+                .set_state(i32::from(name == "settings"));
             ui.set_settings_section(match name {
                 "settings-safety" => 1,
                 "settings-shortcuts" => 6,

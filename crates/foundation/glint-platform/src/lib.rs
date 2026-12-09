@@ -180,6 +180,33 @@ pub fn windows_build() -> Option<u32> {
         .flatten()
 }
 
+/// PawnIO's install folder: the `InstallLocation` its uninstall entry holds, else the fixed
+/// folder its installer uses.
+pub fn pawnio_folder() -> PathBuf {
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let key = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO";
+    let out = Command::new("reg")
+        .args(["query", key, "/v", "InstallLocation"])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output();
+    out.ok()
+        .and_then(|o| reg_text(&String::from_utf8_lossy(&o.stdout), "InstallLocation"))
+        .map_or_else(
+            || {
+                PathBuf::from(
+                    std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into()),
+                )
+                .join("PawnIO")
+            },
+            PathBuf::from,
+        )
+}
+
+/// Whether PawnIO is installed: its library is in its install folder.
+pub fn pawnio_installed() -> bool {
+    pawnio_folder().join("PawnIOLib.dll").exists()
+}
+
 /// Steam's own folder, from the path Steam keeps in the registry; none without Steam.
 pub fn steam_folder() -> Option<PathBuf> {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;

@@ -75,12 +75,12 @@ These are lit over the motherboard's SMBus, which needs PawnIO and administrator
   "I understand" under RAM lighting, because finding them moves them to new SMBus addresses,
   the step linked to boot failures of such memory with other software. Read the warning first.
 To light them:
-1. Install PawnIO from https://pawnio.eu and restart if it asks.
-2. In Glint RGB, Settings > General, tick Start at login. Windows asks once; from then on the
+1. In Glint RGB, Settings > General, tick Start at login. Windows asks once; from then on the
    background program runs with administrator rights, started at login or by the window.
-3. Quit Glint RGB from the tray icon and open it again, so it starts with those rights.
-4. Tick RAM lighting, then press Scan on the Devices page: the sticks appear as one device, each
-   stick an output.
+2. Quit Glint RGB from the tray icon and open it again, so it starts with those rights.
+3. Tick RAM lighting. If PawnIO (https://pawnio.eu) is not installed yet, press Install PawnIO
+   below it: Glint RGB includes PawnIO's signed installer, and Windows asks for permission once.
+4. Press Scan on the Devices page: the sticks appear as one device, each stick an output.
 
 Keeping memory safe (please read before turning RAM lighting on):
 - In the BIOS, keep SPD write protection on where the board has it (often "SPD Write Disable"

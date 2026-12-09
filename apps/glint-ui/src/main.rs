@@ -361,7 +361,49 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let a = api.clone();
     ui.on_all_off(move || a.send(Command::AllOff));
     let a = api.clone();
-    ui.on_set_ram_lighting(move |on| a.send(Command::RamLighting(on)));
+    // RAM lighting needs PawnIO: without it, turning it on offers PawnIO's installer instead
+    let weak = ui.as_weak();
+    ui.on_set_ram_lighting(move |on| {
+        let missing = on && !glint_platform::pawnio_installed();
+        if let Some(ui) = weak.upgrade() {
+            ui.global::<PawnState>().set_state(i32::from(missing));
+        }
+        if !missing {
+            a.send(Command::RamLighting(on));
+        }
+    });
+    let weak = ui.as_weak();
+    ui.global::<PawnState>().on_install(move || {
+        let Some(ui) = weak.upgrade() else { return };
+        ui.global::<PawnState>().set_state(2);
+        let weak = weak.clone();
+        std::thread::spawn(move || {
+            let setup = std::env::current_exe()
+                .map(|e| e.with_file_name("PawnIO_setup.exe"))
+                .unwrap_or_default();
+            let note = if !setup.exists() {
+                Some("PawnIO's installer is not in Glint RGB's folder. Install PawnIO from pawnio.eu, then turn RAM lighting on again.".to_string())
+            } else {
+                // 3010 asks for a restart, which the driver does not need to start
+                let done = glint_platform::run_elevated(&setup, "-install -silent");
+                (!glint_platform::pawnio_installed()).then(|| match done {
+                    Err(e) => format!("PawnIO was not installed ({e}). Try again, or install it from pawnio.eu."),
+                    Ok(()) => "PawnIO's installer finished, but PawnIO is not there. Restart Windows, then turn RAM lighting on again.".to_string(),
+                })
+            };
+            let _ = slint::invoke_from_event_loop(move || {
+                let Some(ui) = weak.upgrade() else { return };
+                let s = ui.global::<PawnState>();
+                match note {
+                    Some(note) => {
+                        s.set_note(note.into());
+                        s.set_state(3);
+                    }
+                    None => ui.invoke_set_ram_lighting(true),
+                }
+            });
+        });
+    });
     let a = api.clone();
     ui.on_set_ene_memory(move |on| a.send(Command::EneMemory(on)));
     // the logon task is made here, where Windows' prompt comes up in front of the window

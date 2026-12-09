@@ -30,6 +30,31 @@ try {
     }
     # the SMBus modules RAM lighting loads into PawnIO, with their licence
     Copy-Item (Join-Path $root "packaging\pawnio\*") $out -Force
+    # PawnIO's latest installer, which RAM lighting runs when PawnIO is missing; kept in
+    # target\pawnio, and shipped only when Windows confirms PawnIO's publisher signed it
+    $cache = Join-Path $root "target\pawnio"
+    New-Item -ItemType Directory -Force $cache | Out-Null
+    try {
+        # the workflow token on a build runner, whose shared address may be rate-limited
+        $headers = if ($env:GH_TOKEN) { @{ Authorization = "Bearer $env:GH_TOKEN" } } else { @{} }
+        $release = Invoke-RestMethod -Headers $headers "https://api.github.com/repos/namazso/PawnIO.Setup/releases/latest"
+        $setup = Join-Path $cache "PawnIO_setup-$($release.tag_name).exe"
+        if (-not (Test-Path $setup)) {
+            $asset = $release.assets | Where-Object name -eq "PawnIO_setup.exe"
+            Invoke-WebRequest -UseBasicParsing $asset.browser_download_url -OutFile $setup
+        }
+    } catch {
+        # offline: the newest one fetched before
+        $setup = Get-ChildItem $cache -Filter "PawnIO_setup-*.exe" | Sort-Object LastWriteTime | Select-Object -Last 1 -ExpandProperty FullName
+        if (-not $setup) { throw "Could not fetch PawnIO's installer: $_" }
+    }
+    $signature = Get-AuthenticodeSignature $setup
+    if ($signature.Status -ne "Valid" -or $signature.SignerCertificate.Subject -notmatch '(^|, )O=namazso(,|$)') {
+        Remove-Item $setup
+        throw "PawnIO's installer is not signed by its publisher; it was removed."
+    }
+    Copy-Item $setup (Join-Path $out "PawnIO_setup.exe")
+    Write-Host "PawnIO: $(Split-Path -Leaf $setup)"
     Copy-Item (Join-Path $root "LICENSE") $out -Force
     Copy-Item (Join-Path $root "packaging\Read me first.txt") $out -Force
     if ($Identity) {

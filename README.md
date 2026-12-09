@@ -113,7 +113,8 @@ few rules:
 - It only talks to devices it has identified, and only sends packets that are known.
 - Effects never write to device memory. A device that can store its lighting has its own switch,
   off by default.
-- No kernel driver of its own; memory is reached only through the signed PawnIO driver, opt-in.
+- No kernel driver of its own; memory is reached only through the signed PawnIO driver, whose
+  installer comes with Glint RGB and runs only when you turn on RAM lighting.
 - It never touches fans, pumps, voltages or firmware.
 - Every device shows where its commands come from and how risky it is; experimental devices stay
   off until you accept them.
@@ -147,8 +148,8 @@ Bug reports, device test reports and pull requests are welcome. Start with
 
 ## Licence
 
-MIT, see [`LICENSE`](LICENSE). The PawnIO SMBus modules shipped with it are LGPL 2.1
-(`packaging/pawnio/`).
+MIT, see [`LICENSE`](LICENSE). The packages also carry PawnIO's SMBus modules (LGPL 2.1) and its
+installer (GPL 2.0), unchanged; `packaging/pawnio/` says where their source is.
 
 ## Acknowledgements
 

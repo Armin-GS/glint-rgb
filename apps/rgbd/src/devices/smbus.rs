@@ -7,7 +7,7 @@ use glint_devices::vendors::{corsair::ram, ene::ram as ene, kingston::ram as fur
 use glint_platform::NamedMutex;
 use std::ffi::{c_char, c_void};
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// Whether RAM lighting is on (the user's choice, kept in the preferences).
@@ -178,32 +178,6 @@ fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }
 
-/// PawnIO's install folder: the `InstallLocation` its uninstall entry holds, else the fixed
-/// folder its installer uses.
-fn install_folder() -> PathBuf {
-    let out = std::process::Command::new("reg")
-        .args([
-            "query",
-            r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO",
-            "/v",
-            "InstallLocation",
-        ])
-        .output();
-    let from_reg = out.ok().and_then(|o| {
-        String::from_utf8_lossy(&o.stdout).lines().find_map(|l| {
-            let v = l.trim().strip_prefix("InstallLocation")?.trim_start();
-            Some(v.strip_prefix("REG_SZ")?.trim().to_string())
-        })
-    });
-    from_reg.filter(|p| !p.is_empty()).map_or_else(
-        || {
-            Path::new(&std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into()))
-                .join("PawnIO")
-        },
-        PathBuf::from,
-    )
-}
-
 fn push(modules: &mut Vec<Module>, address: u8, leds: u16, name: &'static str, family: Family) {
     modules.push(Module {
         address,
@@ -234,7 +208,7 @@ impl Ram {
     /// Loads PawnIO and the first SMBus module that starts on this PC.
     fn load(modules: &Path) -> io::Result<Self> {
         use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
-        let lib = install_folder().join("PawnIOLib.dll");
+        let lib = glint_platform::pawnio_folder().join("PawnIOLib.dll");
         // SAFETY: a NUL-terminated path; the library stays loaded for the process
         let module = unsafe { LoadLibraryW(wide(&lib.to_string_lossy()).as_ptr()) };
         if module.is_null() {
