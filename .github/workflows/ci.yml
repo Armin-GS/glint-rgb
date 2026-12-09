@@ -1,12 +1,14 @@
-# Checks every push to main and every pull request: build, tests, the UI renders,
-# lints, and the dependency policy (deny.toml). Uses the same toolchain as a local build: Rust
-# for x86_64-pc-windows-gnullvm with llvm-mingw's clang and lld.
+# Checks every push to main and every pull request that changes more than the website or the
+# docs: build, tests, the UI renders, lints, and the dependency policy (deny.toml). Uses the same
+# toolchain as a local build: Rust for x86_64-pc-windows-gnullvm with llvm-mingw's clang and lld.
 name: CI
 
 on:
   push:
     branches: [main]
+    paths-ignore: ["site/**", "docs/**", "**.md"]
   pull_request:
+    paths-ignore: ["site/**", "docs/**", "**.md"]
   workflow_dispatch:
 
 concurrency:
