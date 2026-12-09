@@ -25,6 +25,7 @@ p { margin: 0; }
 .section { padding-block: 96px 48px; display: flex; flex-direction: column; gap: 32px; }
 .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .row.center { justify-content: center; }
+.row.wide { align-items: stretch; }
 .row.wide > * { flex: 1 1 340px; }
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); margin: 0; padding: 0; list-style: none; }
 .muted { color: var(--mid); }
