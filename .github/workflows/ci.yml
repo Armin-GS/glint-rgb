@@ -72,7 +72,7 @@ jobs:
       - name: Compatibility list is current
         run: |
           cargo run -p glint-devices --example compatibility
-          git diff --exit-code -- docs/compatibility
+          git diff --exit-code -- docs/compatibility site/devices.json
 
       - name: Render every page
         run: cargo run -p glint-ui --example screens

@@ -1,5 +1,6 @@
 //! Writes `docs/compatibility/`: an index, one page per brand with every known model and its
-//! status, and one page for brands with few models. Run after changing `data/devices`,
+//! status, and one page for brands with few models; and `site/devices.json`, the same rows for
+//! the website's device search. Run after changing `data/devices`,
 //! `data/protocols` or a driver: `cargo run -p glint-devices --example compatibility`.
 
 use glint_devices::{VendorFile, protocols, vendors};
@@ -270,6 +271,21 @@ fn main() -> std::io::Result<()> {
     for r in rows {
         brands.entry(r.brand.clone()).or_default().push(r);
     }
+    // site/devices.json: [brand, model, kind, ID, status] rows, status 0 works, 1 needs testing,
+    // 2 recognized
+    let rows: Vec<String> = brands
+        .values()
+        .flatten()
+        .map(|r| {
+            let row = [&r.brand, &r.name, &r.kind, &r.id]
+                .map(|v| json(v))
+                .join(",");
+            format!("[{row},{}]", r.status as u8)
+        })
+        .collect();
+    let site = format!("[\n{}\n]\n", rows.join(",\n"));
+    std::fs::write(root.join("site/devices.json"), site)?;
+
     let dir = root.join("docs/compatibility");
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir)?;
@@ -367,6 +383,11 @@ fn slug(brand: &str) -> String {
         .chars()
         .map(|c| if c.is_ascii_alphanumeric() { c } else { '-' })
         .collect()
+}
+
+/// A JSON string.
+fn json(s: &str) -> String {
+    format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
 /// A model name safe inside a table cell.

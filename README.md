@@ -16,6 +16,7 @@
 </p>
 
 <p align="center">
+  <a href="https://armin-gs.github.io/glint-rgb/">Website</a> ·
   <a href="#install">Install</a> ·
   <a href="docs/compatibility/README.md">Devices</a> ·
   <a href="docs/effects-sdk.md">Your own effects</a> ·
