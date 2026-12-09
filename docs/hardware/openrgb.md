@@ -9,7 +9,7 @@ Glint RGB looks for OpenRGB every 5 s. When OpenRGB starts, Glint RGB lets go of
 mouse without writing to them and connects to the SDK server (started on OpenRGB's SDK Server tab),
 trying every 5 s until it answers. When OpenRGB quits, Glint RGB opens them again and shows what
 should be showing. The other lighting apps on the conflict list (SignalRGB, Armoury Crate,
-G-Helper, iCUE, NZXT CAM, MSI Center's Mystic Light service, MSI Dragon Center) make Glint RGB let go of the devices the same way until they quit; running when Glint
+G-Helper, iCUE, NZXT CAM, MSI Center's Mystic Light service, MSI Dragon Center, Alienware Command Center, AlienFX tools) make Glint RGB let go of the devices the same way until they quit; running when Glint
 RGB starts, they stop it from starting.
 
 ## Packets

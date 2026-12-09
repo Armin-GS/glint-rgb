@@ -24,7 +24,7 @@ use std::process::Command;
 
 /// Lighting apps that stop Glint RGB: they would fight it over the same devices (lower-case
 /// image names).
-pub const BLOCKING_APPS: [&str; 8] = [
+pub const BLOCKING_APPS: [&str; 11] = [
     "signalrgb.exe",
     "armourycrate",
     "ghelper.exe",
@@ -33,12 +33,15 @@ pub const BLOCKING_APPS: [&str; 8] = [
     "ledkeeper",
     "lightkeeperservice",
     "dcv2.exe",
+    "awcc",
+    "alienfx",
+    "alienrgb",
 ];
 /// While OpenRGB runs, Glint RGB opens no device itself and lights them through OpenRGB's SDK
 /// server.
 pub const OPENRGB: &str = "openrgb.exe";
 /// Every app that drives the same devices; the probe tools refuse to run beside any of them.
-pub const CONFLICTING_APPS: [&str; 9] = [
+pub const CONFLICTING_APPS: [&str; 12] = [
     OPENRGB,
     BLOCKING_APPS[0],
     BLOCKING_APPS[1],
@@ -48,6 +51,9 @@ pub const CONFLICTING_APPS: [&str; 9] = [
     BLOCKING_APPS[5],
     BLOCKING_APPS[6],
     BLOCKING_APPS[7],
+    BLOCKING_APPS[8],
+    BLOCKING_APPS[9],
+    BLOCKING_APPS[10],
 ];
 
 /// The first of `apps` (lower-case parts of image names) with a running process, from a snapshot
@@ -94,6 +100,8 @@ pub fn app_name(app: &str) -> &str {
         "nzxt cam" => "NZXT CAM",
         "ledkeeper" | "lightkeeperservice" => "MSI Center (Mystic Light)",
         "dcv2" => "MSI Dragon Center",
+        "awcc" => "Alienware Command Center",
+        "alienfx" | "alienrgb" => "AlienFX tools",
         other => other,
     }
 }

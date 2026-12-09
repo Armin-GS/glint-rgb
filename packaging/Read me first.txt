@@ -7,10 +7,11 @@ Starting it
 -----------
 1. Run the installer (Glint-RGB-x.y.z-setup.msi), or unzip the portable zip anywhere, for example in Documents.
 2. Quit other lighting apps first (Armoury Crate, G-Helper, SignalRGB, iCUE, Synapse,
-   SteelSeries GG, G HUB, RGB Fusion, MSI Center, Mystic Light, NZXT CAM, L-Connect or ASRock
-   Polychrome), also from the system tray. Glint RGB does not start while Armoury Crate,
-   G-Helper, SignalRGB, iCUE, NZXT CAM, MSI Dragon Center or MSI Center's Mystic Light service
-   (LEDKeeper, LightKeeperService) runs, and says which one it found; for MSI, uninstall Mystic
+   SteelSeries GG, G HUB, RGB Fusion, MSI Center, Mystic Light, NZXT CAM, L-Connect, ASRock
+   Polychrome, Alienware Command Center or AlienFX tools), also from the system tray. Glint RGB
+   does not start while Armoury Crate, G-Helper, SignalRGB, iCUE, NZXT CAM, MSI Dragon Center,
+   MSI Center's Mystic Light service (LEDKeeper, LightKeeperService), Alienware Command Center
+   (its background services too) or AlienFX tools runs, and says which one it found; for MSI, uninstall Mystic
    Light in MSI Center or stop its service. If OpenRGB runs, Glint RGB opens no device itself
    and lights everything through OpenRGB's SDK server instead.
 3. Start Glint RGB from the Start menu, or glint-ui.exe in the unzipped folder. If Windows warns
