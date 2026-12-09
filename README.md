@@ -27,22 +27,22 @@
 
 ## Why
 
-Glint RGB lights your whole setup from one app that you can leave running and forget about.
+Lighting software should be the lightest thing on a PC, and it often is not: some lighting apps
+grow by gigabytes after a few days of uptime, keep the processor busy for a handful of LEDs, or
+fight each other over the same controller. Glint RGB keeps four promises instead.
 
-- **Stable:** made to run for weeks. A device that stops answering is let go of without taking
-  the others with it.
-- **Light:** the background program uses about 10 MB of memory and little processor time, and
-  that use stays flat however long it runs.
-- **Feature-rich:** effects that react to sound, the screen, system load, typing and games;
-  scenes, a weekly schedule and rules.
-- **Customizable:** place each device on a shared canvas, stack effects as layers, and write
-  your own effects.
-- **Wide device support:** keyboards, mice, motherboards, RAM, fans, strips and network lights,
-  plus anything OpenRGB or Windows Dynamic Lighting can drive.
+- **Leave it running.** The background program uses about 10 MB of memory, and that number does
+  not climb after days or weeks of uptime.
+- **One device cannot take the rest down.** A device that stops answering is let go of on its
+  own, and every other device keeps its lighting.
+- **Your hardware comes first.** Untested devices start turned off, effects never write to a
+  device's memory, and fans, pumps and firmware are never touched.
+- **It stays yours.** Open source under the MIT licence, no account, and the app never connects
+  to the internet.
 
 ## Features
 
-| | |
+| Feature | What it does |
 |---|---|
 | **One canvas** | Place, turn and stretch every device on a canvas, so an effect flows across the whole desk instead of playing on each device separately. |
 | **26 effects** | Twelve react to something: sound, the screen, processor or graphics load, typing, or a game. |

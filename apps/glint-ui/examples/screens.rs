@@ -297,6 +297,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.global::<EffectState>()
         .set_thumbs(ModelRc::new(VecModel::from(views::effect_thumbs())));
     let (mut demo, mut small) = (demo_setup(), small_setup());
+    // the README's Scenes picture: the small desk's fans, pump and strip
+    let mut calm_desk = small_setup();
+    calm_desk.header.retain(|h| {
+        !h.address.starts_with(glint_config::LAMPS) && !h.address.starts_with(glint_config::OPENRGB)
+    });
     ui.set_status("Ready".into());
     ui.set_memory("18.4 MB".into());
     ui.set_start_at_login(true);
@@ -400,9 +405,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         ],
         ..Default::default()
     };
+    // twinkles that follow the bass over a rainbow wave
     let evening = glint_api::Scene {
         name: "Evening".into(),
-        layer: vec![glint_api::Layer::whole(glint_api::Kind::Fire.defaults())],
+        layer: vec![
+            glint_api::Layer {
+                blend: glint_api::Blend::Add,
+                opacity: 60,
+                follows: glint_api::Follows::Bass,
+                ..glint_api::Layer::whole(twinkle)
+            },
+            glint_api::Layer::whole(rainbow),
+        ],
         ..Default::default()
     };
     let scenes = glint_config::Scenes {
@@ -439,14 +453,25 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     views::show_diagnostics(&ui, &devices, 30);
     let scene_state = ui.global::<SceneState>();
     scene_state.set_running("Gaming".into());
-    scene_state.set_selected(0);
-    // the Gaming canvas: the desk's devices, the Abilities part picked
-    let picked = [glint_scenes::Item::Part(0, 2)];
-    let (boxes, pills) = views::scene_boxes(&scenes.scene[0], &picked);
+    // the Gaming canvas with the Abilities part picked, or Evening with nothing picked; the scene
+    // shown is listed first, as the scene box shows the first name until the window runs
+    let show_scene = |calm: bool| {
+        let mut shown = scenes.clone();
+        let picked = if calm {
+            shown.scene.swap(0, 1);
+            Vec::new()
+        } else {
+            vec![glint_scenes::Item::Part(0, 2)]
+        };
+        views::show_scenes(&ui, &shown);
+        let (boxes, pills) = views::scene_boxes(&shown.scene[0], &picked);
+        scene_state.set_selected(0);
+        scene_state.set_boxes(ModelRc::new(VecModel::from(boxes)));
+        scene_state.set_pills(ModelRc::new(VecModel::from(pills)));
+        scene_state.set_picked_count(picked.len() as i32);
+    };
     show_setup(&ui, &mut demo, &scenes.scene[0]);
-    scene_state.set_boxes(ModelRc::new(VecModel::from(boxes)));
-    scene_state.set_pills(ModelRc::new(VecModel::from(pills)));
-    scene_state.set_picked_count(1);
+    show_scene(false);
     // Home: an hour of steady memory, brightness and the running scene
     let history: Vec<f32> = (0..60).map(|i| 18.2 + (i % 7) as f32 * 0.03).collect();
     views::show_resources(&ui, 18.4, &history, Some(0.0), 0.3, 30.0, 212);
@@ -573,6 +598,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 let setup = if showing_small { &mut small } else { &mut demo };
                 show_setup(&ui, setup, &scenes.scene[0]);
             }
+            let calm = file == "readme-scenes";
+            if calm {
+                show_setup(&ui, &mut calm_desk, &scenes.scene[1]);
+            }
+            show_scene(calm);
             // the LED editor opens over the Layout page, on the pump
             let editing = name.starts_with("led-editor");
             let picks = if name == "led-editor-picked" {
@@ -645,12 +675,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 kind.defaults()
             };
             views::show_effect(&ui.global::<EffectState>(), &shown);
-            ui.global::<SceneState>()
-                .set_layer(if name == "scenes-dota" { 0 } else { 2 });
+            ui.global::<SceneState>().set_layer(match name {
+                "scenes-dota" => 0,
+                _ if calm => 0,
+                _ => 2,
+            });
             // Abilities, fifth of Dota 2's parts from the top
             ui.global::<SceneState>()
                 .set_part(if name == "scenes-dota" { 4 } else { -1 });
-            views::show_details(&ui, &scenes.scene[0]);
+            views::show_details(&ui, &scenes.scene[usize::from(calm)]);
             ui.global::<EffectState>()
                 .set_running(views::kind_index(kind));
             ui.global::<EffectState>()
@@ -739,6 +772,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                     .map_or(0, |i| i.parse().unwrap()),
             );
             let mut buf = vec![PremultipliedRgbaColor::default(); (w * h) as usize];
+            // runs the changed handlers (a combo box shows its new pick after them)
+            slint::platform::update_timers_and_animations();
             window.request_redraw();
             window.draw_if_needed(|r| {
                 r.render(&mut buf, w as usize);
