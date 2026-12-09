@@ -1,0 +1,211 @@
+# Alienware lighting controller (AW-ELC) in Aurora desktops and m-, x- and G-series laptops. One
+# product ID covers many models, so the user picks the model. Output reports of 34 bytes, report
+# ID 0. Before each frame the status input report is read until its third byte is no longer 22
+# (busy). Each frame: 03 21 00 04 FF FF and 03 21 00 01 FF FF (the unsaved animation, cleared and
+# begun); per light 03 27, its colour, 00 01 and its ID; then 03 21 00 03 FF FF (finished and
+# played, not saved). Power button and status lights are left out; no save, power, startup or
+# brightness command is sent.
+report = "output"
+length = 34
+per_packet = 1
+values = []
+source = 3
+ready = [2, 34]
+risk = "Some of these controllers stopped taking colours until the computer was shut down and unplugged. Glint RGB waits for the controller to be ready before each frame and never saves to it."
+before = ["00 03 21 00 04 FF FF", "00 03 21 00 01 FF FF"]
+frame = "00 03 27 {rgb} 00 01 {id 0}"
+then = ["00 03 21 00 03 FF FF"]
+
+[[device]]
+name = "Alienware Aurora R12"
+kind = "case"
+vid = "187C"
+pid = "0550"
+leds = 2
+values = []
+ids = [0, 1]
+
+[[device]]
+name = "Alienware m17R5"
+kind = "laptop"
+vid = "187C"
+pid = "0550"
+leds = 2
+values = []
+ids = [1, 2]
+
+[[device]]
+name = "Alienware m15R3/R4"
+kind = "laptop"
+vid = "187C"
+pid = "0550"
+leds = 3
+values = []
+ids = [0, 1, 3]
+
+[[device]]
+name = "Alienware Area-51m R1"
+kind = "laptop"
+vid = "187C"
+pid = "0550"
+leds = 4
+values = []
+ids = [0, 1, 3, 4]
+
+[[device]]
+name = "Alienware Area-51m R2/m17R3/R4"
+kind = "laptop"
+vid = "187C"
+pid = "0550"
+leds = 4
+values = []
+ids = [0, 1, 3, 4]
+at = [[1, 0], [1, 2], [0, 0], [0, 1]]
+
+[[device]]
+name = "Dell G5 5515"
+kind = "laptop"
+vid = "187C"
+pid = "0550"
+leds = 4
+values = []
+ids = [8, 9, 10, 11]
+
+[[device]]
+name = "Dell G7 7590"
+kind = "laptop"
+vid = "187C"
+pid = "0550"
+leds = 4
+values = []
+ids = [0, 1, 2, 3]
+at = [[0, 0], [3, 0], [6, 0], [9, 0]]
+
+[[device]]
+name = "Alienware m15R1"
+kind = "laptop"
+vid = "187C"
+pid = "0550"
+leds = 5
+values = []
+ids = [0, 2, 3, 4, 5]
+at = [[1, 0], [0, 1], [12, 1], [22, 1], [32, 1]]
+
+[[device]]
+name = "Alienware m15R6 4-zone"
+kind = "laptop"
+vid = "187C"
+pid = "0550"
+leds = 7
+values = []
+ids = [0, 1, 3, 4, 5, 6, 7]
+at = [[8, 4], [0, 4], [7, 0], [0, 1], [4, 1], [9, 1], [13, 1]]
+
+[[device]]
+name = "Dell G5 5500"
+kind = "laptop"
+vid = "187C"
+pid = "0550"
+leds = 16
+values = []
+ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+at = [[0, 0], [3, 0], [6, 0], [9, 0], [11, 2], [10, 2], [9, 2], [8, 2], [7, 2], [6, 2], [5, 2], [4, 2], [3, 2], [2, 2], [1, 2], [0, 2]]
+
+[[device]]
+name = "Alienware x17 R1"
+kind = "laptop"
+vid = "187C"
+pid = "0550"
+leds = 20
+values = []
+ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+at = [[0, 3], [1, 3], [0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [2, 0], [1, 0], [0, 1], [1, 2], [2, 2], [3, 2], [4, 2], [5, 1], [4, 0], [3, 0]]
+
+[[device]]
+name = "Alienware Aurora ACT1250"
+kind = "case"
+vid = "187C"
+pid = "0550"
+leds = 65
+values = []
+ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 63, 64, 65, 68, 69]
+at = [[3, 24], [3, 25], [3, 26], [3, 27], [3, 28], [2, 29], [3, 18], [3, 19], [3, 20], [3, 21], [3, 22], [3, 23], [1, 29], [0, 28], [0, 27], [0, 26], [0, 25], [0, 24], [3, 12], [3, 13], [3, 14], [3, 15], [3, 16], [3, 17], [0, 23], [0, 22], [0, 21], [0, 20], [0, 19], [0, 18], [3, 6], [3, 7], [3, 8], [3, 9], [3, 10], [3, 11], [0, 17], [0, 16], [0, 15], [0, 14], [0, 13], [0, 12], [2, 0], [3, 1], [3, 2], [3, 3], [3, 4], [3, 5], [0, 11], [0, 10], [0, 9], [0, 8], [0, 7], [0, 6], [0, 5], [0, 4], [0, 3], [0, 2], [0, 1], [1, 0], [5, 0], [5, 1], [5, 2], [5, 4], [5, 6]]
+
+[[device]]
+name = "Alienware Aurora R16"
+kind = "case"
+vid = "187C"
+pid = "0550"
+leds = 66
+values = []
+ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 63, 64, 65, 68, 69, 70]
+at = [[12, 26], [12, 27], [12, 28], [12, 29], [12, 30], [12, 31], [12, 20], [12, 21], [12, 22], [12, 23], [12, 24], [12, 25], [11, 31], [11, 30], [11, 29], [11, 28], [11, 27], [11, 26], [12, 14], [12, 15], [12, 16], [12, 17], [12, 18], [12, 19], [11, 25], [11, 24], [11, 23], [11, 22], [11, 21], [11, 20], [12, 8], [12, 9], [12, 10], [12, 11], [12, 12], [12, 13], [11, 19], [11, 18], [11, 17], [11, 16], [11, 15], [11, 14], [12, 2], [12, 3], [12, 4], [12, 5], [12, 6], [12, 7], [11, 13], [11, 12], [11, 11], [11, 10], [11, 9], [11, 8], [11, 7], [11, 6], [11, 5], [11, 4], [11, 3], [11, 2], [15, 6], [15, 5], [15, 4], [2, 7], [5, 7], [5, 8]]
+
+[[device]]
+name = "Alienware Aurora R15"
+kind = "case"
+vid = "187C"
+pid = "0550"
+leds = 75
+values = []
+ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 42, 43, 44, 45, 46, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76]
+
+[[device]]
+name = "Alienware m16R2 (US)"
+kind = "laptop"
+vid = "187C"
+pid = "0551"
+leds = 2
+values = []
+ids = [0, 2]
+at = [[7, 4], [7, 0]]
+
+[[device]]
+name = "Alienware m16R1"
+kind = "laptop"
+vid = "187C"
+pid = "0551"
+leds = 3
+values = []
+ids = [0, 1, 2]
+at = [[0, 4], [0, 3], [2, 1]]
+
+[[device]]
+name = "Alienware m16R1 (Brazil)"
+kind = "laptop"
+vid = "187C"
+pid = "0551"
+leds = 3
+values = []
+ids = [0, 1, 2]
+at = [[0, 4], [0, 3], [2, 1]]
+
+[[device]]
+name = "Alienware m18"
+kind = "laptop"
+vid = "187C"
+pid = "0551"
+leds = 3
+values = []
+ids = [0, 1, 2]
+
+[[device]]
+name = "Alienware m18R1"
+kind = "laptop"
+vid = "187C"
+pid = "0551"
+leds = 3
+values = []
+ids = [0, 1, 2]
+at = [[0, 4], [0, 3], [2, 1]]
+
+[[device]]
+name = "Alienware m18R2"
+kind = "laptop"
+vid = "187C"
+pid = "0551"
+leds = 5
+values = []
+ids = [0, 1, 2, 4, 5]
+at = [[0, 0], [1, 0], [0, 1], [0, 2], [1, 2]]
+

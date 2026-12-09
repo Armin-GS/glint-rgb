@@ -1843,6 +1843,7 @@ name = "glint-transport"
 version = "0.1.0-beta.1"
 dependencies = [
  "hidapi",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

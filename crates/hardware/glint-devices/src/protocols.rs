@@ -13,8 +13,8 @@ pub enum Part {
     /// The device value at this index plus the packet's index in the frame (zone IDs, one
     /// packet per zone).
     Each(u8),
-    /// The packet's index in the frame.
-    Row,
+    /// The packet's index in the frame, plus this.
+    Row(u8),
     /// Index of the packet's first LED in the frame.
     First,
     /// Number of LEDs in the packet, minus one.
@@ -33,6 +33,8 @@ pub enum Part {
     Colours([u8; 3]),
     /// As `Colours`, each LED's ID (the device's `ids`) before its three bytes.
     IdColours([u8; 3]),
+    /// The ID (the device's `ids`) of the packet's place at this index; 0 past the last place.
+    Id(u8),
     /// As `Colours`, this byte before each LED's three bytes.
     TagColours(u8, [u8; 3]),
     /// The places `from` to `to` (not included) after the packet's first, each as `width`
@@ -102,6 +104,9 @@ pub struct Protocol {
     /// The `then` packets' report kind (feature when set) and length, where it differs from the
     /// frame's.
     pub then_as: Option<(bool, u16)>,
+    /// The `before` packets go as feature reports (else as the frame's), followed by this wait
+    /// in milliseconds.
+    pub before_feature: Option<u8>,
     /// The `start` packets' report kind and length, where it differs from the frame's.
     pub start_as: Option<(bool, u16)>,
     /// A second HID collection of the device (interface, -1 for any; usage page; usage, none for
@@ -113,6 +118,9 @@ pub struct Protocol {
     /// driven only when it comes back that long, so a longer report of the same ID never gets a
     /// shorter one padded with zeros.
     pub check: Option<(u8, u16)>,
+    /// The status input report read before each frame until the byte at the first offset is no
+    /// longer the second value (busy); its report ID and length are the frame's.
+    pub ready: Option<(u8, u8)>,
     /// The Risky-tier warning (docs/safety.md rule 13) shown on the device; empty for most.
     pub risk: &'static str,
     /// Per cent of each colour channel sent (rounded down); 100 for most.
@@ -212,6 +220,7 @@ impl Driven {
     pub fn feature(&self, i: usize) -> bool {
         match self.protocol.then_as {
             Some((f, _)) if i >= self.packets() - self.protocol.then.len() => f,
+            _ if i < self.protocol.before.len() && self.protocol.before_feature.is_some() => true,
             _ => self.protocol.feature,
         }
     }
@@ -322,11 +331,12 @@ impl Driven {
         let mut nx = 0;
         for p in t {
             match *p {
-                Part::Row => b[at] = row as u8,
+                Part::Row(plus) => b[at] = (row + usize::from(plus)) as u8,
                 Part::Each(i) => b[at] = self.values[usize::from(i) + row],
                 Part::First => b[at] = first as u8,
                 Part::Last => b[at] = count.saturating_sub(1) as u8,
                 Part::Count => b[at] = count as u8,
+                Part::Id(n) => b[at] = self.ids.get(first + usize::from(n)).copied().unwrap_or(0),
                 Part::Packets => b[at] = self.places().div_ceil(self.per_packet()) as u8,
                 Part::Left(less) => {
                     let left = self.places().saturating_sub(first);
@@ -430,7 +440,7 @@ impl Driven {
                 *nx += 1;
             }
             Part::Each(_)
-            | Part::Row
+            | Part::Row(_)
             | Part::First
             | Part::Last
             | Part::Count
@@ -438,6 +448,7 @@ impl Driven {
             | Part::Left(_)
             | Part::Colours(_)
             | Part::IdColours(_)
+            | Part::Id(_)
             | Part::Places { .. }
             | Part::Bytes(..)
             | Part::Bytes565(..)
@@ -470,10 +481,12 @@ mod tests {
         start_gap_ms: 0,
         rest_ms: 0,
         then_as: None,
+        before_feature: None,
         start_as: None,
         second: None,
         second_for: (false, false),
         check: None,
+        ready: None,
         risk: "",
         scale: 100,
         floor: 0,
@@ -485,7 +498,7 @@ mod tests {
         frame: &[&[
             Part::Byte(0),
             Part::Value(0),
-            Part::Row,
+            Part::Row(0),
             Part::First,
             Part::Last,
             Part::Colours([1, 0, 2]),
@@ -758,6 +771,66 @@ mod tests {
         assert_eq!(out.len(), 2);
         assert_eq!(&out[0][..8], &[2, 0x4C, 2, 0, 4, 1, 2, 3]);
         assert_eq!(&out[1][..8], &[2, 0x4C, 1, 0, 4, 8, 7, 9]);
+    }
+
+    #[test]
+    fn alienware_frames_match_the_documented_reports() {
+        // AW-ELC: the unsaved animation cleared and begun, one report per light by ID, then played
+        let elc = driven(0x187C, 0x0550);
+        let act = elc
+            .iter()
+            .find(|d| d.name == "Alienware Aurora ACT1250")
+            .unwrap();
+        assert_eq!(act.protocol.ready, Some((2, 34)));
+        let mut out = Vec::new();
+        act.frame(&vec![[1, 2, 3]; 65], &mut out);
+        assert_eq!(out.len(), 2 + 65 + 1);
+        assert!(out.iter().all(|p| p.len() == 34));
+        assert_eq!(&out[0][..7], &[0, 3, 0x21, 0, 4, 0xFF, 0xFF]);
+        assert_eq!(&out[1][..7], &[0, 3, 0x21, 0, 1, 0xFF, 0xFF]);
+        assert_eq!(&out[62][..9], &[0, 3, 0x27, 1, 2, 3, 0, 1, 63]);
+        assert!(out[62][9..].iter().all(|&b| b == 0));
+        assert_eq!(&out[67][..7], &[0, 3, 0x21, 0, 3, 0xFF, 0xFF]);
+
+        // laptop keyboards: 15 keys a feature report, each ID (light + 1) before its colour
+        let kb = &driven(0x0D62, 0x1A1C)[0];
+        kb.frame(&vec![[4, 5, 6]; kb.leds.into()], &mut out);
+        assert_eq!(out.len(), 1 + usize::from(kb.leds).div_ceil(15) + 2);
+        assert_eq!(&out[0][..2], &[0xCC, 0x94]);
+        assert_eq!(&out[1][..12], &[0xCC, 0x8C, 2, 0, 1, 4, 5, 6, 2, 4, 5, 6]);
+        assert_eq!(out[1][63], 6, "the 15th key fills the report");
+        let n = out.len();
+        assert_eq!(
+            (&out[n - 2][..3], &out[n - 1][..4]),
+            (&[0xCC, 0x8C, 0x13][..], &[0xCC, 0x8B, 1, 0xFF][..])
+        );
+
+        let mouse = &driven(0x0461, 0x4EC0)[0];
+        mouse.frame(&[[7, 8, 9], [1, 1, 1]], &mut out);
+        assert_eq!(
+            &out[1][..11],
+            &[0, 0x40, 0x10, 0x0C, 0, 1, 0x64, 1, 1, 1, 1]
+        );
+
+        // AW410K and AW510K: the key count as a feature report, then four keys a report
+        let aw = &driven(0x04F2, 0x1830)[0];
+        aw.frame(&vec![[5, 6, 7]; 106], &mut out);
+        assert_eq!(out.len(), 1 + 27);
+        assert!(aw.feature(0) && !aw.feature(1));
+        assert_eq!(&out[0][..5], &[0, 0x0E, 106, 0, 1]);
+        assert_eq!(
+            &out[1][..21],
+            &[
+                0, 0x0E, 1, 0, 1, 0xB0, 0x81, 0, 0xA5, 0, 0x0A, 5, 6, 7, 0, 0, 0, 0, 1, 0, 0x98
+            ]
+        );
+        assert!(out.iter().all(|p| p.len() == 65));
+        assert_eq!(out[27][4], 27, "reports numbered from 1");
+        assert_eq!(
+            &out[27][50..59],
+            &[0, 0x81, 0, 0xA5, 0, 0x0A, 0, 0, 0],
+            "past the last key"
+        );
     }
 
     #[test]

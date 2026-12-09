@@ -72,3 +72,156 @@ tier = "read-only"
 save = "n/a"
 direct = "yes"
 effects = "yes"
+
+[[device]]
+name = "Alienware Area-51 R4"
+kind = "case"
+bus = "usb"
+family = "Alienware older lighting"
+vid = "187C"
+pid = "0526"
+tier = "read-only"
+
+[[device]]
+name = "Alienware 13"
+kind = "laptop"
+bus = "usb"
+family = "Alienware older lighting"
+vid = "187C"
+pid = "0527"
+tier = "read-only"
+
+[[device]]
+name = "Alienware 17 R3"
+kind = "laptop"
+bus = "usb"
+family = "Alienware older lighting"
+vid = "187C"
+pid = "0528"
+tier = "read-only"
+
+[[device]]
+name = "Alienware lighting controller (AW-ELC)"
+kind = "case"
+bus = "usb"
+family = "Alienware AW-ELC"
+vid = "187C"
+pid = "0550"
+tier = "read-only"
+
+[[device]]
+name = "Alienware lighting controller (AW-ELC)"
+kind = "laptop"
+bus = "usb"
+family = "Alienware AW-ELC"
+vid = "187C"
+pid = "0551"
+tier = "read-only"
+
+[[device]]
+name = "Alienware AW610M"
+kind = "mouse"
+bus = "usb"
+family = "Alienware AW610M"
+vid = "0461"
+pid = "4EC0"
+tier = "read-only"
+
+[[device]]
+name = "Alienware m15 R3/R4 keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Alienware laptop keyboard"
+vid = "0D62"
+pid = "0A1C"
+tier = "read-only"
+
+[[device]]
+name = "Alienware Area-51m R2, m17 R3/R4 keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Alienware laptop keyboard"
+vid = "0D62"
+pid = "1A1C"
+tier = "read-only"
+
+[[device]]
+name = "Alienware Area-51m R1 keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Alienware laptop keyboard"
+vid = "0D62"
+pid = "2A1C"
+tier = "read-only"
+
+[[device]]
+name = "Alienware m18 keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Alienware laptop keyboard"
+vid = "0D62"
+pid = "AAB0"
+tier = "read-only"
+
+[[device]]
+name = "Alienware m18 R2 keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Alienware laptop keyboard"
+vid = "0D62"
+pid = "AAB1"
+tier = "read-only"
+
+[[device]]
+name = "Alienware m18 R1 keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Alienware laptop keyboard"
+vid = "0D62"
+pid = "BAB0"
+tier = "read-only"
+
+[[device]]
+name = "Alienware x15/x17 keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Alienware laptop keyboard"
+vid = "0D62"
+pid = "CABC"
+tier = "read-only"
+
+[[device]]
+name = "Dell G16 7630 keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Alienware laptop keyboard"
+vid = "0D62"
+pid = "CCBC"
+tier = "read-only"
+
+[[device]]
+name = "Alienware m16 R1 keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Alienware laptop keyboard"
+vid = "0D62"
+pid = "D2B0"
+tier = "read-only"
+
+[[device]]
+name = "Alienware m16 R2 keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Alienware laptop keyboard"
+vid = "0D62"
+pid = "D2B1"
+tier = "read-only"
+
+[[device]]
+name = "Alienware m17 R5 keyboard"
+kind = "keyboard"
+bus = "usb"
+family = "Alienware laptop keyboard"
+vid = "0D62"
+pid = "DABC"
+tier = "read-only"

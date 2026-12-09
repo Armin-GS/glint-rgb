@@ -15,7 +15,7 @@ work without being listed here. A device you would like added: [ask for it](http
 | Brand | Models | Works | Needs testing | Recognized |
 |---|---|---|---|---|
 | [Airgoo](airgoo.md) | 5 | 0 | 0 | 5 |
-| [Alienware](alienware.md) | 7 | 0 | 3 | 4 |
+| [Alienware](alienware.md) | 24 | 0 | 19 | 5 |
 | [Anne](anne.md) | 5 | 0 | 3 | 2 |
 | [ASUS](asus.md) | 594 | 1 | 77 | 516 |
 | [Cherry](cherry.md) | 25 | 0 | 0 | 25 |
@@ -54,5 +54,5 @@ work without being listed here. A device you would like added: [ask for it](http
 | [YICO](yico.md) | 5 | 0 | 0 | 5 |
 | [ZET](zet.md) | 5 | 0 | 0 | 5 |
 | [ZOTAC](zotac.md) | 22 | 0 | 0 | 22 |
-| [Other brands](other.md) | 125 | 0 | 41 | 84 |
-| **All** | **5928** | **2** | **1371** | **4555** |
+| [Other brands](other.md) | 123 | 0 | 41 | 82 |
+| **All** | **5943** | **2** | **1387** | **4554** |

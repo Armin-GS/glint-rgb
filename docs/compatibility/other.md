@@ -36,8 +36,6 @@ Brands with fewer than 5 models. What each status means: [the index](README.md).
 | Das Keyboard | Das Keyboard Q4 RGB | Keyboard | `24F0:2037` | Recognized |
 | Das Keyboard | Das Keyboard Q5 RGB | Keyboard | `24F0:2020` | Recognized |
 | Das Keyboard | Das Keyboard Q5S RGB | Keyboard | `24F0:209A` | Recognized |
-| Dell | Dell G Series LED Controller | Keyboard | `187C:0550` | Recognized |
-| Dell | Dell G Series LED Controller | Keyboard | `187C:0551` | Recognized |
 | Ducky | Ducky One 2 RGB TKL | Keyboard | `04D9:0356` | Recognized |
 | Ducky | Ducky Shine 7/Ducky One 2 RGB | Keyboard | `04D9:0348` | Recognized |
 | EK | EK Loop Connect | LED strip | `0483:5750` | Recognized |

@@ -130,7 +130,8 @@ enum Tok {
     Xor(usize, usize),
 }
 
-/// Parses a template: hex bytes, `{value}`, `{row}`, `{first}`, `{last}`, `{count}`, `{left}`
+/// Parses a template: hex bytes, `{value}`, `{row}`, `{first}`, `{last}`, `{count}`, `{id N}` (the
+/// ID of the packet's place N), `{left}`
 /// (places from the packet's first to the frame's end; `{left N}`: less N), a colour
 /// order such as `{rgb}` (or `{ids rgb}`: each LED's ID first; `{81 rgb}`: that byte first),
 /// `{at N}`, `{xor A B}` (decimal offsets), and `{rgb A B}` or `{r A B}`: the colours or one
@@ -158,10 +159,12 @@ fn template(s: &str, values: &[String], what: &str) -> Vec<Tok> {
                 .unwrap_or_else(|_| panic!("{what}: {w:?} is not a number"))
         };
         toks.push(match words.as_slice() {
-            ["row"] => Tok::Fixed("Part::Row".into()),
+            ["row"] => Tok::Fixed("Part::Row(0)".into()),
+            ["row", n] => Tok::Fixed(format!("Part::Row({})", num(n))),
             ["first"] => Tok::Fixed("Part::First".into()),
             ["last"] => Tok::Fixed("Part::Last".into()),
             ["count"] => Tok::Fixed("Part::Count".into()),
+            ["id", n] => Tok::Fixed(format!("Part::Id({})", num(n))),
             ["channel"] => Tok::Fixed("Part::Channel(0)".into()),
             ["channel", n] => Tok::Fixed(format!("Part::Channel({})", num(n))),
             ["bit"] => Tok::Fixed("Part::Bit".into()),
@@ -398,14 +401,15 @@ fn protocols(dir: &Path) -> String {
                 format!("Some(({r}, {c}))")
             });
             let ids = ints("ids");
-            let by_id = frames
-                .iter()
-                .flatten()
-                .any(|t| matches!(t, Tok::IdColours(_)));
+            let by_id = frames.iter().flatten().any(|t| match t {
+                Tok::IdColours(_) => true,
+                Tok::Fixed(p) => p.starts_with("Part::Id("),
+                _ => false,
+            });
             assert_eq!(
                 ids.len(),
                 if by_id { places } else { 0 },
-                "{what}: one ID per LED, only with {{ids ...}}"
+                "{what}: one ID per LED, only with {{ids ...}} or {{id N}}"
             );
             let at = ints("at");
             assert!(
@@ -444,7 +448,7 @@ fn protocols(dir: &Path) -> String {
         }
         writeln!(
             out,
-            "static P{n}: Protocol = Protocol {{ id: {id:?}, feature: {}, answers: {}, save: {}, save_known: {}, gap_ms: {}, start_gap_ms: {}, rest_ms: {}, then_as: {}, start_as: {}, second: {}, second_for: ({}, {}), check: {}, risk: {:?}, scale: {}, floor: {}, channels: {}, length: {length}, per_packet: {per_packet}, start: {}, before: {}, frame: {frame_rust}, then: {}, end: {} }};",
+            "static P{n}: Protocol = Protocol {{ id: {id:?}, feature: {}, answers: {}, save: {}, save_known: {}, gap_ms: {}, start_gap_ms: {}, rest_ms: {}, then_as: {}, before_feature: {}, start_as: {}, second: {}, second_for: ({}, {}), check: {}, ready: {}, risk: {:?}, scale: {}, floor: {}, channels: {}, length: {length}, per_packet: {per_packet}, start: {}, before: {}, frame: {frame_rust}, then: {}, end: {} }};",
             text(&p, "report") == "feature",
             p.get("answers").and_then(|v| v.as_bool()).unwrap_or(false),
             fixed(&save, "save", len_of("start_length")),
@@ -460,6 +464,11 @@ fn protocols(dir: &Path) -> String {
                     }
                     format!("Some(({}, {l}))", r.as_str() == Some("feature"))
                 }
+                None => "None".into(),
+            },
+            match p.get("before_report").and_then(|v| v.as_str()) {
+                Some("feature") => format!("Some({})", p.get("before_gap_ms").map_or(0, |v| u8::try_from(v.as_integer().unwrap()).unwrap())),
+                Some(r) => panic!("{id}: before_report {r}"),
                 None => "None".into(),
             },
             match p.get("start_report") {
@@ -485,6 +494,10 @@ fn protocols(dir: &Path) -> String {
             p.get("then_on_second").and_then(|v| v.as_bool()).unwrap_or(false),
             match p.get("check").and_then(|v| v.as_array()) {
                 Some(c) => format!("Some(({}, {}))", c[0].as_integer().unwrap() as u8, c[1].as_integer().unwrap() as u16),
+                None => "None".into(),
+            },
+            match p.get("ready").and_then(|v| v.as_array()) {
+                Some(r) => format!("Some(({}, {}))", r[0].as_integer().unwrap() as u8, r[1].as_integer().unwrap() as u8),
                 None => "None".into(),
             },
             p.get("risk").and_then(|v| v.as_str()).unwrap_or(""),

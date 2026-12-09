@@ -958,10 +958,16 @@ fn stream<H: Hid>(d: &Driven, devs: &mut [H], mail: &Shared) -> io::Result<()> {
                     _ => d.on_channel(ch, c.len()),
                 };
                 d.frame(c, &mut out);
+                if let Some(busy) = d.protocol.ready {
+                    ready(&mut devs[0], &out[0], busy)?;
+                }
                 for (i, p) in out.iter().enumerate() {
                     let dev = &mut devs[if d.on_second(i) { second } else { 0 }];
                     send(&d, dev, p, d.feature(i))?;
-                    wait(d.protocol.gap_ms.into());
+                    wait(match d.protocol.before_feature {
+                        Some(ms) if i < d.protocol.before.len() => ms.into(),
+                        _ => d.protocol.gap_ms.into(),
+                    });
                 }
                 wait(d.protocol.rest_ms.into());
             }
@@ -1257,6 +1263,27 @@ fn stream_lianli(kind: lianli::Kind, dev: &mut impl Hid, mail: &Shared) -> io::R
 /// Reads skipped while waiting for a device's answer (unrelated input reports).
 const MAX_READS: usize = 10;
 
+/// Status reads, 20 ms apart, before a busy device's frame is given up.
+const READY_TRIES: usize = 50;
+
+/// Asks for the status input report shaped as `first` (the frame's first packet) until the byte
+/// at `at` is no longer `busy`.
+fn ready(dev: &mut impl Hid, first: &[u8], (at, busy): (u8, u8)) -> io::Result<()> {
+    let mut r = [0u8; 1024];
+    for _ in 0..READY_TRIES {
+        r[0] = first[0];
+        let n = dev.get_input(&mut r[..first.len()])?;
+        if n <= usize::from(at) || r[usize::from(at)] != busy {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    Err(io::Error::new(
+        io::ErrorKind::TimedOut,
+        "the device stayed busy",
+    ))
+}
+
 fn send(d: &Driven, dev: &mut impl Hid, packet: &[u8], feature: bool) -> io::Result<()> {
     if feature {
         dev.send_feature(packet)?;
@@ -1396,6 +1423,29 @@ mod tests {
             "one read per frame report, none at the start"
         );
         assert_eq!(dev.sent.len(), 3 + 12);
+    }
+
+    #[test]
+    fn a_busy_device_is_asked_until_ready_before_each_frame() {
+        let d = &protocols::driven(0x187C, 0x0550)[0];
+        let mail: Shared = Arc::default();
+        {
+            let mut m = mail.0.lock().unwrap();
+            let n = d.leds.into();
+            (m.colours, m.fresh, m.quit) = (vec![vec![[1, 2, 3]; n]], vec![true], true);
+        }
+        let busy = |s| vec![0, 0, s];
+        let mut dev = Record::default();
+        dev.replies = vec![busy(34), busy(34), busy(33)].into();
+        stream(d, std::slice::from_mut(&mut dev), &mail).unwrap();
+        assert!(dev.replies.is_empty(), "asked until no longer busy");
+        assert_eq!(dev.sent.len(), d.packets());
+
+        mail.0.lock().unwrap().fresh = vec![true];
+        let mut dev = Record::default();
+        dev.replies = vec![busy(34); READY_TRIES].into();
+        assert!(stream(d, std::slice::from_mut(&mut dev), &mail).is_err());
+        assert!(dev.sent.is_empty(), "nothing sent while busy");
     }
 
     #[test]

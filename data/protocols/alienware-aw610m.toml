@@ -1,0 +1,17 @@
+# Alienware AW610M mouse. Output reports of 65 bytes, report ID 0. Each frame: per light 40 10 0C
+# 00 01, full brightness (64), the light's ID and its colour.
+report = "output"
+length = 65
+per_packet = 1
+values = []
+source = 3
+frame = "00 40 10 0C 00 01 64 {id 0} {rgb}"
+
+[[device]]
+name = "Alienware AW610M"
+kind = "mouse"
+vid = "0461"
+pid = "4EC0"
+leds = 2
+values = []
+ids = [0, 1]
