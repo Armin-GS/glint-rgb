@@ -16,7 +16,8 @@ Glint RGB is a Windows lighting controller in Rust with a Slint UI. Pull request
   ([semantic versioning](https://semver.org)). Test builds carry a suffix and are published as
   pre-releases: `vX.Y.Z-beta.N` while features still change, `vX.Y.Z-rc.N` when only fixes
   remain. Pushing the tag builds the installer and the portable zip and publishes them; the notes
-  list every commit since the previous tag, with the issues each settles.
+  list the new features, fixes and speed-ups since the previous tag, taken from the commit
+  subjects, with the issues each settles.
 
 ## Build
 
@@ -68,5 +69,7 @@ Screens, theme and strings live in `ui/` and hold no logic; every UI action is a
 ## Style
 
 - Comments describe what the code does now, in plain English; Canadian spelling in prose.
-- Commit subjects: `` `module`: what it now does ``, or `fix:`, `refactor:`, `perf:`, `docs:`,
-  `test:`, followed by a few one-line bullets.
+- Commit subjects: `type(area): summary`, where type is `feat` (a new device or feature), `fix`
+  (something wrong now works), `perf`, `refactor`, `docs`, `test`, `ci`, `build` or `chore`. A
+  `feat`, `fix` or `perf` summary is written for users: the release notes list it as it is under
+  New, Fixes or Faster. The body has a few one-line bullets, and "Fixes #12" for the issue it settles.

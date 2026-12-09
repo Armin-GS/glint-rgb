@@ -74,16 +74,25 @@ jobs:
             "The packages are not code-signed yet: on the first start Windows shows ""Windows protected your PC""; choose ""More info"", then ""Run anyway"". Each file has a ``.sha256`` beside it.",
             ""
           )
-          # one line per commit since the previous tag, with the issues it settles
+          # the commits since the previous tag, grouped by the type their subject starts with
+          # (feat, fix, perf; untyped ones under other changes), each with the issues it settles;
+          # release, docs, test, ci, build, chore and refactor commits are left out
           $prev = git describe --tags --abbrev=0 "$tag^" 2>$null
           $range = if ($prev) { "$prev..$tag" } else { $tag }
-          $lines = foreach ($c in git log --no-merges --format=%H $range) {
+          $groups = [ordered]@{ "New" = @(); "Fixes" = @(); "Faster" = @(); "Other changes" = @() }
+          foreach ($c in git log --no-merges --format=%H $range) {
             $subject = git log -1 --format=%s $c
-            if ($subject -like "release:*") { continue }
+            $group, $text = "Other changes", $subject
+            if ($subject -match '^(\w+)(\([^)]*\))?!?: (.+)$') {
+              $text = $Matches[3]
+              $group = switch ($Matches[1]) { "feat" { "New" } "fix" { "Fixes" } "perf" { "Faster" } default { $null } }
+              if (-not $group) { continue }
+            }
             $refs = [regex]::Matches((git log -1 --format=%b $c) -join "`n", '(?i)\b(?:fixes|closes|resolves) (#\d+)') | ForEach-Object { $_.Groups[1].Value }
-            "- $subject" + $(if ($refs) { " ($($refs -join ', '))" })
+            $groups[$group] += "- $text" + $(if ($refs) { " ($($refs -join ', '))" })
           }
-          ($download + @("## Changes", "") + $lines) -join "`n" | Out-File notes.md -Encoding utf8
+          $lines = foreach ($g in $groups.Keys) { if ($groups[$g]) { "## $g"; ""; $groups[$g]; "" } }
+          ($download + $lines) -join "`n" | Out-File notes.md -Encoding utf8
           gh release create $tag (Get-ChildItem dist -File | ForEach-Object FullName) $pre --notes-file notes.md --generate-notes --title "Glint RGB $tag"
 
       - name: Keep the package (manual runs)
