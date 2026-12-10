@@ -1741,7 +1741,7 @@ dependencies = [
 
 [[package]]
 name = "glint-api"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "glint-config",
  "glint-effects",
@@ -1753,14 +1753,14 @@ dependencies = [
 
 [[package]]
 name = "glint-canvas"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "glint-config"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "glint-canvas",
  "glint-effects",
@@ -1771,7 +1771,7 @@ dependencies = [
 
 [[package]]
 name = "glint-devices"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "glint-diag",
  "glint-platform",
@@ -1783,11 +1783,11 @@ dependencies = [
 
 [[package]]
 name = "glint-diag"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 
 [[package]]
 name = "glint-effect-host"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "glint-canvas",
  "glint-diag",
@@ -1797,7 +1797,7 @@ dependencies = [
 
 [[package]]
 name = "glint-effects"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "glint-canvas",
  "glint-diag",
@@ -1810,7 +1810,7 @@ dependencies = [
 
 [[package]]
 name = "glint-inputs"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "glint-effects",
  "serde_json",
@@ -1819,18 +1819,18 @@ dependencies = [
 
 [[package]]
 name = "glint-platform"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "glint-safety"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 
 [[package]]
 name = "glint-scenes"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "glint-canvas",
  "glint-diag",
@@ -1840,7 +1840,7 @@ dependencies = [
 
 [[package]]
 name = "glint-transport"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "hidapi",
  "windows-sys 0.61.2",
@@ -1848,11 +1848,11 @@ dependencies = [
 
 [[package]]
 name = "glint-types"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 
 [[package]]
 name = "glint-ui"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "glint-api",
  "glint-canvas",
@@ -1867,7 +1867,7 @@ dependencies = [
 
 [[package]]
 name = "glintctl"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "glint-api",
  "glint-config",
@@ -4147,7 +4147,7 @@ dependencies = [
 
 [[package]]
 name = "rgbd"
-version = "0.1.0-beta.2"
+version = "0.1.0-beta.3"
 dependencies = [
  "glint-api",
  "glint-canvas",
