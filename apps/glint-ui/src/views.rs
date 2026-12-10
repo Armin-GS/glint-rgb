@@ -2023,7 +2023,8 @@ pub fn show_games_set_up(ui: &MainWindow, games: &[Kind]) {
 pub const DIAG_SECONDS: usize = 60;
 
 /// Fills Settings, Diagnostics from each device's counts (drawn, shown, failed) a second, oldest
-/// first, against `fps` frames a second for each device.
+/// first, against `fps` frames a second for each device; a device keeps up when it shows what
+/// was drawn for it (fewer frames are drawn while the lights stand still).
 pub fn show_diagnostics(
     ui: &MainWindow,
     devices: &[(String, std::collections::VecDeque<[u32; 3]>)],
@@ -2066,7 +2067,7 @@ pub fn show_diagnostics(
             let [drawn, shown, failed] = s.back().copied().unwrap_or_default();
             let state = if failed > 0 && shown == 0 {
                 2
-            } else if shown * 10 < fps * 9 {
+            } else if shown * 10 < drawn * 9 {
                 1
             } else {
                 0

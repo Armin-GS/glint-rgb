@@ -25,6 +25,10 @@ use std::time::{Duration, Instant};
 const SAVE_AFTER: Duration = Duration::from_secs(2);
 /// How long the worker waits with nothing to send.
 const IDLE: Duration = Duration::from_secs(3600);
+/// Once no light changed for `STILL`, frames are drawn every `STILL_GAP` (10 a second, the
+/// slowest rate Performance offers) until one changes again.
+const STILL: Duration = Duration::from_secs(1);
+const STILL_GAP: Duration = Duration::from_millis(100);
 
 /// One network device and its buffers, sized when its layout arrives.
 struct Light {
@@ -56,6 +60,8 @@ struct Light {
     drawn_at: Instant,
     scratch: Vec<[u8; 3]>,
     out: Vec<[u8; 3]>,
+    /// The frame before, to tell whether anything moves.
+    last: Vec<[u8; 3]>,
     failing: bool,
     /// Its frames, counted for Settings, Diagnostics (by address).
     meter: &'static super::Meter,
@@ -95,6 +101,7 @@ impl Light {
             drawn: Vec::new(),
             drawn_at: Instant::now(),
             scratch: Vec::new(),
+            last: Vec::new(),
             out: Vec::new(),
             failing: false,
             meter: super::meter(address),
@@ -386,7 +393,7 @@ pub fn run(
     let mut lights: Vec<Light> = Vec::new();
     let (mut canvas, mut buf, start) = (Canvas::default(), [0; wled::PACKET], Instant::now());
     let (mut paused, mut due, mut pending) = (false, Instant::now() + IDLE, None);
-    let mut frame = Instant::now();
+    let (mut frame, mut still_since) = (Instant::now(), None::<Instant>);
     loop {
         let (command, _done) = match super::next(&rx, &mut pending, due, |_, _| false) {
             Err(super::Quit) => break,
@@ -398,6 +405,8 @@ pub fn run(
                 if !early {
                     let gap = if paused || lights.is_empty() {
                         IDLE
+                    } else if still_since.is_some_and(|t| now - t >= STILL) {
+                        frame_gap().max(STILL_GAP)
                     } else {
                         frame_gap()
                     };
@@ -418,6 +427,7 @@ pub fn run(
                 if lights.iter().any(|l| l.follows.is_some() && !l.fixed) {
                     FRAMES[serves as usize].fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 }
+                let mut moved = false;
                 for l in &mut lights {
                     if let Some((layers, _)) = &l.follows {
                         super::listen(layers);
@@ -426,6 +436,10 @@ pub fn run(
                         l.draw(start.elapsed().as_secs_f64(), master, &mut canvas, now)
                     {
                         on_event(Event::Identifying { target, on: false });
+                    }
+                    if l.last != l.out {
+                        l.last.clone_from(&l.out);
+                        moved = true;
                     }
                     if let Some(k) = &mut link {
                         l.meter.count(k.send(&l.address, &l.out, &on_event));
@@ -468,6 +482,11 @@ pub fn run(
                     } else {
                         sent.is_ok().then_some(true)
                     }); // a full buffer held it back
+                }
+                if moved {
+                    still_since = None;
+                } else {
+                    still_since.get_or_insert(now);
                 }
                 continue;
             }
