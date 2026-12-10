@@ -18,9 +18,7 @@ pub use tray::{Item as TrayItem, Tray, TrayAction};
 use std::fs::File;
 use std::io;
 use std::os::windows::io::{AsRawHandle, FromRawHandle};
-use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
-use std::process::Command;
 
 /// Lighting apps that stop Glint RGB: they would fight it over the same devices (lower-case
 /// image names).
@@ -156,50 +154,67 @@ pub fn copy_text(text: &str) -> bool {
     }
 }
 
+/// The text value `name` under `key` of `root` (`HKEY_LOCAL_MACHINE` or `HKEY_CURRENT_USER`);
+/// none when it is missing or empty.
+fn reg_string(
+    root: windows_sys::Win32::System::Registry::HKEY,
+    key: &str,
+    name: &str,
+) -> Option<String> {
+    use windows_sys::Win32::System::Registry::{RRF_RT_REG_SZ, RegGetValueW};
+    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (key, name) = (wide(key), wide(name));
+    let mut text = vec![0u16; 260];
+    loop {
+        let mut size = (text.len() * 2) as u32;
+        // SAFETY: the buffer has the length passed
+        let read = unsafe {
+            RegGetValueW(
+                root,
+                key.as_ptr(),
+                name.as_ptr(),
+                RRF_RT_REG_SZ,
+                std::ptr::null_mut(),
+                text.as_mut_ptr().cast(),
+                &mut size,
+            )
+        };
+        match read {
+            0 => {
+                let len = (size as usize / 2).saturating_sub(1);
+                let value = String::from_utf16_lossy(&text[..len]);
+                return (!value.is_empty()).then_some(value);
+            }
+            // ERROR_MORE_DATA: `size` is the length it needs
+            234 => text.resize(size as usize / 2 + 1, 0),
+            _ => return None,
+        }
+    }
+}
+
 /// Windows' build number (22000 and up is Windows 11); none if the registry does not say.
 pub fn windows_build() -> Option<u32> {
-    use windows_sys::Win32::System::Registry::*;
-    let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    let mut text = [0u16; 16];
-    let mut size = (text.len() * 2) as u32;
-    // SAFETY: the buffer has the length passed
-    let read = unsafe {
-        RegGetValueW(
-            HKEY_LOCAL_MACHINE,
-            wide(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion").as_ptr(),
-            wide("CurrentBuild").as_ptr(),
-            RRF_RT_REG_SZ,
-            std::ptr::null_mut(),
-            text.as_mut_ptr().cast(),
-            &mut size,
-        )
-    };
-    let len = (size as usize / 2).saturating_sub(1);
-    (read == 0)
-        .then(|| String::from_utf16_lossy(&text[..len]).parse().ok())
-        .flatten()
+    use windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE;
+    let key = r"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+    reg_string(HKEY_LOCAL_MACHINE, key, "CurrentBuild")?
+        .parse()
+        .ok()
 }
 
 /// PawnIO's install folder: the `InstallLocation` its uninstall entry holds, else the fixed
 /// folder its installer uses.
 pub fn pawnio_folder() -> PathBuf {
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let key = r"HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO";
-    let out = Command::new("reg")
-        .args(["query", key, "/v", "InstallLocation"])
-        .creation_flags(CREATE_NO_WINDOW)
-        .output();
-    out.ok()
-        .and_then(|o| reg_text(&String::from_utf8_lossy(&o.stdout), "InstallLocation"))
-        .map_or_else(
-            || {
-                PathBuf::from(
-                    std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into()),
-                )
-                .join("PawnIO")
-            },
-            PathBuf::from,
-        )
+    use windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE;
+    let key = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO";
+    reg_string(HKEY_LOCAL_MACHINE, key, "InstallLocation").map_or_else(
+        || {
+            PathBuf::from(
+                std::env::var("ProgramFiles").unwrap_or_else(|_| r"C:\Program Files".into()),
+            )
+            .join("PawnIO")
+        },
+        PathBuf::from,
+    )
 }
 
 /// Whether PawnIO is installed: its library is in its install folder.
@@ -209,30 +224,8 @@ pub fn pawnio_installed() -> bool {
 
 /// Steam's own folder, from the path Steam keeps in the registry; none without Steam.
 pub fn steam_folder() -> Option<PathBuf> {
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let args = ["query", r"HKCU\Software\Valve\Steam", "/v", "SteamPath"];
-    let out = Command::new("reg")
-        .args(args)
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .ok()?;
-    reg_text(&String::from_utf8_lossy(&out.stdout), "SteamPath").map(PathBuf::from)
-}
-
-/// The text of value `name` in the output of `reg query`.
-fn reg_text(reg: &str, name: &str) -> Option<String> {
-    reg.lines()
-        .find_map(|l| {
-            Some(
-                l.trim()
-                    .strip_prefix(name)?
-                    .trim_start()
-                    .strip_prefix("REG_SZ")?
-                    .trim()
-                    .to_string(),
-            )
-        })
-        .filter(|v| !v.is_empty())
+    use windows_sys::Win32::System::Registry::HKEY_CURRENT_USER;
+    reg_string(HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath").map(PathBuf::from)
 }
 
 /// Whether Windows Dynamic Lighting drives the device whose instance path contains `device` (for
@@ -597,13 +590,16 @@ mod tests {
     }
 
     #[test]
-    fn steam_path_is_read_from_reg_query() {
-        let reg = "\r\nHKEY_CURRENT_USER\\Software\\Valve\\Steam\r\n    SteamPath    REG_SZ    c:/program files (x86)/steam\r\n\r\n";
+    fn registry_text_is_read_whole_and_missing_values_are_none() {
+        use windows_sys::Win32::System::Registry::HKEY_LOCAL_MACHINE;
+        assert!(super::windows_build().is_some_and(|b| b >= 10240));
+        let key = r"SOFTWARE\Microsoft\Windows\CurrentVersion";
+        let dir = super::reg_string(HKEY_LOCAL_MACHINE, key, "ProgramFilesDir");
+        assert!(dir.is_some_and(|d| d.ends_with("Program Files")));
         assert_eq!(
-            super::reg_text(reg, "SteamPath").as_deref(),
-            Some("c:/program files (x86)/steam")
+            super::reg_string(HKEY_LOCAL_MACHINE, key, "NoSuchValueHere"),
+            None
         );
-        assert_eq!(super::reg_text("", "SteamPath"), None);
     }
 
     #[test]
