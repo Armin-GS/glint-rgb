@@ -1080,23 +1080,41 @@ fn finish(mail: &Shared, result: io::Result<()>) {
     m.done = true;
 }
 
-/// Hands each new frame, one colour list per channel, to `send`, and the last one again after
-/// `REFRESH`, until the link quits. A channel holds `size(channel, n)` of the `n` colours handed
-/// over; dark (no colours) keeps its length, and a channel never handed colours stays empty.
+/// `pump_every` with an unchanged frame sent again after `REFRESH`.
 fn pump(
+    mail: &Shared,
+    channels: usize,
+    size: impl Fn(usize, usize) -> usize,
+    send: impl FnMut(&[Vec<[u8; 3]>]) -> io::Result<()>,
+) -> io::Result<()> {
+    pump_every(REFRESH, mail, channels, size, send)
+}
+
+/// Hands each new frame, one colour list per channel, to `send`, and the last one again after
+/// `repeat`, until the link quits. A channel holds `size(channel, n)` of the `n` colours handed
+/// over; dark (no colours) keeps its length, and a channel never handed colours stays empty. A
+/// device that does not answer (`NotConnected`: a wireless one asleep or off) is not failing: its
+/// frame counts as neither shown nor failed and goes again after `REFRESH` until it answers.
+fn pump_every(
+    repeat: Duration,
     mail: &Shared,
     channels: usize,
     size: impl Fn(usize, usize) -> usize,
     mut send: impl FnMut(&[Vec<[u8; 3]>]) -> io::Result<()>,
 ) -> io::Result<()> {
     let (lock, wake) = &**mail;
+    let mut asleep = false;
     let mut colours = vec![Vec::new(); channels];
     let (mut shown, mut sent_at) = (None::<Vec<Vec<[u8; 3]>>>, Instant::now());
     loop {
         {
             let mut m = lock.lock().unwrap();
-            while !m.fresh.contains(&true) && !m.quit && sent_at.elapsed() < REFRESH {
-                m = wake.wait_timeout(m, REFRESH).unwrap().0;
+            let after = if asleep { REFRESH } else { repeat };
+            while !m.fresh.contains(&true) && !m.quit && sent_at.elapsed() < after {
+                m = wake
+                    .wait_timeout(m, after.saturating_sub(sent_at.elapsed()))
+                    .unwrap()
+                    .0;
             }
             if m.fresh.contains(&true) {
                 let Mail {
@@ -1123,12 +1141,15 @@ fn pump(
                 continue;
             }
         }
-        if shown.as_ref() == Some(&colours) && sent_at.elapsed() < REFRESH {
+        if !asleep && shown.as_ref() == Some(&colours) && sent_at.elapsed() < repeat {
             continue;
         }
         let r = send(&colours);
-        lock.lock().unwrap().sent = Some(r.is_ok());
-        r?;
+        asleep = matches!(&r, Err(e) if e.kind() == io::ErrorKind::NotConnected);
+        lock.lock().unwrap().sent = (!asleep).then_some(r.is_ok());
+        if !asleep {
+            r?;
+        }
         match &mut shown {
             Some(s) => s.clone_from(&colours),
             None => shown = Some(colours.clone()),
@@ -1161,7 +1182,8 @@ fn stream<H: Hid>(d: &Driven, devs: &mut [H], mail: &Shared) -> io::Result<()> {
     }
     let (mut out, mut saved, end) = (Vec::new(), false, d.end());
     let hub = usize::from(d.protocol.channels);
-    pump(
+    pump_every(
+        Duration::from_secs(d.protocol.repeat_s.into()),
         mail,
         hub.max(1),
         |_, n| match hub {
@@ -1543,8 +1565,8 @@ fn send(d: &Driven, dev: &mut impl Hid, packet: &[u8], feature: bool) -> io::Res
         }
     }
     Err(io::Error::new(
-        io::ErrorKind::TimedOut,
-        "no answer from the device",
+        io::ErrorKind::NotConnected,
+        "no answer from the device (asleep or off)",
     ))
 }
 

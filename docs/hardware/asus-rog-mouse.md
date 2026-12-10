@@ -59,8 +59,13 @@ device).
 - Glint RGB never sends the save command (`50 03`) on its own. Streamed colours never
   save, so the mouse's memory is written only by an explicit "Save to device".
 - Through the Omni receiver, one report in flight (each command waits for the mouse's answer,
-  2 s at most). Colours go out when they change and once a second otherwise, at most at the
-  frame rate every device follows. Settings, Diagnostics shows the rate the mouse reaches.
+  2 s at most). Colours go out when they change and every 30 s otherwise (the mouse keeps its
+  colour), at most at the frame rate every device follows. A mouse that does not answer is
+  asleep or off: it is asked again each second and gets the current colour once it answers.
+  Settings, Diagnostics shows the rate the mouse reaches.
+- The receiver is asked once, when it is plugged in, which devices are paired (`01 A0 00 00`
+  on its usage page `FF02`); the mouse is named after its paired product ID, and a receiver
+  paired only with a keyboard shows no mouse.
 - The allowlist accepts only the rows marked allowed above; everything else is rejected before it
   reaches the device.
 

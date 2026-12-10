@@ -101,6 +101,9 @@ pub struct Protocol {
     pub start_gap_ms: u8,
     /// Milliseconds to wait after each frame's last packet (on a hub, after each channel's).
     pub rest_ms: u16,
+    /// Seconds before a frame that did not change is sent again (1 unless the file sets
+    /// `repeat_s`): longer for a device that keeps its colour and runs on a battery.
+    pub repeat_s: u16,
     /// The `then` packets' report kind (feature when set) and length, where it differs from the
     /// frame's.
     pub then_as: Option<(bool, u16)>,
@@ -480,6 +483,7 @@ mod tests {
         gap_ms: 0,
         start_gap_ms: 0,
         rest_ms: 0,
+        repeat_s: 1,
         then_as: None,
         before_feature: None,
         start_as: None,

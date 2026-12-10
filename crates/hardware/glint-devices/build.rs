@@ -448,7 +448,7 @@ fn protocols(dir: &Path) -> String {
         }
         writeln!(
             out,
-            "static P{n}: Protocol = Protocol {{ id: {id:?}, feature: {}, answers: {}, save: {}, save_known: {}, gap_ms: {}, start_gap_ms: {}, rest_ms: {}, then_as: {}, before_feature: {}, start_as: {}, second: {}, second_for: ({}, {}), check: {}, ready: {}, risk: {:?}, scale: {}, floor: {}, channels: {}, length: {length}, per_packet: {per_packet}, start: {}, before: {}, frame: {frame_rust}, then: {}, end: {} }};",
+            "static P{n}: Protocol = Protocol {{ id: {id:?}, feature: {}, answers: {}, save: {}, save_known: {}, gap_ms: {}, start_gap_ms: {}, rest_ms: {}, repeat_s: {}, then_as: {}, before_feature: {}, start_as: {}, second: {}, second_for: ({}, {}), check: {}, ready: {}, risk: {:?}, scale: {}, floor: {}, channels: {}, length: {length}, per_packet: {per_packet}, start: {}, before: {}, frame: {frame_rust}, then: {}, end: {} }};",
             text(&p, "report") == "feature",
             p.get("answers").and_then(|v| v.as_bool()).unwrap_or(false),
             fixed(&save, "save", len_of("start_length")),
@@ -456,6 +456,7 @@ fn protocols(dir: &Path) -> String {
             p.get("gap_ms").map_or(0, |v| u8::try_from(v.as_integer().unwrap()).unwrap()),
             p.get("start_gap_ms").map_or(0, |v| u8::try_from(v.as_integer().unwrap()).unwrap()),
             p.get("rest_ms").map_or(0, |v| u16::try_from(v.as_integer().unwrap()).unwrap()),
+            p.get("repeat_s").map_or(1, |v| u16::try_from(v.as_integer().unwrap()).unwrap()),
             match p.get("then_report") {
                 Some(r) => {
                     let l = p.get("then_length").and_then(|v| v.as_integer()).unwrap();
