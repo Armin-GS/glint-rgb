@@ -1,0 +1,217 @@
+# ASUS ROG and TUF keyboards lit in one colour: the static mode command with the colour, sent
+# for every frame. Output reports of 65 bytes on the vendor collection (usage page FF00): report
+# ID 0, command 51 2C, mode 0 (static), 00, speed 1E, brightness 64, colour mode 0, 00, 02, the
+# colour. Black would ask for random colours, so no colour channel goes below 1. Volatile: the
+# save command (50 55) is never sent.
+source = 3
+report = "output"
+length = 65
+per_packet = 1
+floor = 1
+values = []
+start = []
+frame = "00 51 2C 00 00 1E 64 00 00 02 {rgb}"
+then = []
+
+[[device]]
+name = "ASUS ROG Azoth Extreme"
+kind = "keyboard"
+vid = "0B05"
+pid = "1B3F"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Azoth Extreme SE"
+kind = "keyboard"
+vid = "0B05"
+pid = "1CEF"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Azoth X"
+kind = "keyboard"
+vid = "0B05"
+pid = "1C24"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Azoth X (wireless)"
+kind = "keyboard"
+vid = "0B05"
+pid = "1C25"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Falchion RX"
+kind = "keyboard"
+vid = "0B05"
+pid = "1B04"
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Falchion Ace HFX"
+kind = "keyboard"
+vid = "0B05"
+pid = "1B7E"
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Falchion Ace 75 HE"
+kind = "keyboard"
+vid = "0B05"
+pid = "1C7D"
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Falchion Ace"
+kind = "keyboard"
+vid = "0B05"
+pid = "1A64"
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Strix Scope II"
+kind = "keyboard"
+vid = "0B05"
+pid = "1AB3"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Strix Scope II RX"
+kind = "keyboard"
+vid = "0B05"
+pid = "1AB5"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Strix Scope II 96 (wireless)"
+kind = "keyboard"
+vid = "0B05"
+pid = "1AAE"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Strix Scope II 96 RX (wireless)"
+kind = "keyboard"
+vid = "0B05"
+pid = "1B78"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Strix Scope RX TKL (wireless)"
+kind = "keyboard"
+vid = "0B05"
+pid = "1A07"
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Strix Scope RX EVA Edition"
+kind = "keyboard"
+vid = "0B05"
+pid = "1A55"
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS ROG Strix Scope RX EVA-02 Edition"
+kind = "keyboard"
+vid = "0B05"
+pid = "1B12"
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS TUF Gaming K1"
+kind = "keyboard"
+vid = "0B05"
+pid = "1945"
+interface = 2
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS TUF Gaming K3"
+kind = "keyboard"
+vid = "0B05"
+pid = "194B"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS TUF Gaming K3 Gen II"
+kind = "keyboard"
+vid = "0B05"
+pid = "1B30"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS TUF Gaming K3 Gen II Miku Edition"
+kind = "keyboard"
+vid = "0B05"
+pid = "1C60"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS TUF Gaming K3 Gen II Miku Edition"
+kind = "keyboard"
+vid = "0B05"
+pid = "1C5E"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []
+
+[[device]]
+name = "ASUS TX 98"
+kind = "keyboard"
+vid = "0B05"
+pid = "1B3A"
+interface = 1
+usage_page = "FF00"
+leds = 1
+values = []

@@ -67,12 +67,14 @@ device).
 ## Other ASUS Aura mice
 
 Driven from `data/protocols/asus-aura-mouse-*.toml`, on the vendor collection each entry names
-(usage page 0xFF01), report ID 0, output reports of 65 bytes. All volatile:
+(usage page 0xFF01), report ID 0 (`EC` on the Bulwark Dock, `03` through the Harpe II Ace's
+receiver), output reports of 65 bytes (a mouse with 64-byte reports takes the first 64). All
+volatile:
 
 | Command | Bytes from 1 | Used for |
 |---|---|---|
 | `51 29` | LEDs in the packet (1 to 5), 0, first LED, colours | Mice with per-LED colours |
-| `51 28` | zone, 0, mode 0 (static), brightness (the model's maximum), colour, 0, 0, 0 | Older mice, one packet per zone (logo 0, scroll wheel 1, underglow 2) |
+| `51 28` | zone, 0, mode 0 (static), brightness (the model's maximum, 4 or 100), colour, 0, 0, 0 | Most mice and the Bulwark Dock, one packet per zone (logo 0, scroll wheel 1, underglow 2) |
 | `51 28 03 00 02 64 02`, then `51 29 FF 00 00` and every LED's colour | Sent once, then each frame | The Spatha X (`asus-aura-mouse-direct.toml`) |
 
 Nothing else is sent: no save, DPI or power command, and no reads.

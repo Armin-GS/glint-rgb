@@ -1,0 +1,48 @@
+# ASUS ROG headsets and their dock lit in one colour: the static mode command with the colour,
+# sent for every frame. Output reports (32 bytes, padded to the device's own length) with report
+# ID CC: 51 28 00 00, mode 01 (static), then each model's two settings bytes (full brightness, or
+# the mode's own byte) and the colour. Volatile: the save command (50 55) is never sent.
+source = 3
+report = "output"
+length = 32
+per_packet = 1
+values = ["b6"]
+start = []
+frame = "CC 51 28 00 00 01 {b6} {rgb}"
+then = []
+
+[[device]]
+name = "ASUS ROG Delta II"
+kind = "headset"
+vid = "0B05"
+pid = "1AFA"
+usage_page = "FF00"
+leds = 1
+values = [100]
+
+[[device]]
+name = "ASUS ROG Delta II KJP"
+kind = "headset"
+vid = "0B05"
+pid = "1D41"
+usage_page = "FF00"
+leds = 1
+values = [100]
+
+[[device]]
+name = "ASUS ROG Pelta"
+kind = "headset"
+vid = "0B05"
+pid = "1B84"
+usage_page = "FF00"
+leds = 1
+values = [100]
+
+[[device]]
+name = "ASUS ROG Cetra SpeedNova"
+kind = "headset"
+vid = "0B05"
+pid = "1AD3"
+usage_page = "FF00"
+leds = 1
+values = [1]

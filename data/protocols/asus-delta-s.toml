@@ -1,0 +1,24 @@
+# ASUS ROG Delta S: both earcups' LED controllers (I2C addresses CC and CE behind the headset's
+# bridge) in direct mode, then 16 LEDs a frame. Output reports of 64 bytes with report ID CC. Start:
+# pause the bridge (60 10 00 00 00), then for each controller write register 00 = 80 20, 01 = 01,
+# 00 = 80 2F, 01 = 01 (80 00, the controller, 00 01, the register, the length, the data). Each
+# frame: 60 20 00 00 and the LEDs as red, blue, green. Volatile: the controllers' own mode is
+# never saved.
+source = 3
+report = "output"
+length = 64
+per_packet = 16
+start_gap_ms = 20
+values = []
+start = ["CC 60 10 00 00 00", "CC 80 00 CC 00 01 00 02 80 20", "CC 80 00 CC 00 01 01 01 01", "CC 80 00 CC 00 01 00 02 80 2F", "CC 80 00 CC 00 01 01 01 01", "CC 80 00 CE 00 01 00 02 80 20", "CC 80 00 CE 00 01 01 01 01", "CC 80 00 CE 00 01 00 02 80 2F", "CC 80 00 CE 00 01 01 01 01"]
+frame = "CC 60 20 00 00 {rbg}"
+then = []
+
+[[device]]
+name = "ASUS ROG Delta S"
+kind = "headset"
+vid = "0B05"
+pid = "1943"
+usage_page = "FF00"
+leds = 16
+values = []

@@ -1,12 +1,14 @@
-# ASUS Aura mice lit one zone at a time. Output reports of 65 bytes: report ID 0, command 51 28,
-# the zone, 0, mode 0 (static), brightness, the colour, then direction, random and speed 0.
+# ASUS Aura mice and mouse docks lit one zone at a time. Output reports of 65 bytes (a device with
+# 64-byte reports takes the first 64): the report ID (0, EC on the dock, 3 through a receiver),
+# command 51 28, the zone, 0, mode 0 (static), brightness, the colour, then direction, random and
+# speed 0.
 # Volatile: the mouse keeps its stored lighting until a save, which is never sent.
 report = "output"
 length = 65
 per_packet = 1
-values = ["brightness", "zone1", "zone2", "zone3"]
+values = ["brightness", "zone1", "zone2", "zone3", "report"]
 start = []
-frame = "00 51 28 {each zone1} 00 00 {brightness} {rgb}"
+frame = "{report} 51 28 {each zone1} 00 00 {brightness} {rgb}"
 then = []
 
 [[device]]
@@ -17,7 +19,7 @@ pid = "1845"
 interface = 2
 usage_page = "FF01"
 leds = 3
-values = [4, 0, 1, 2]
+values = [4, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS ROG Pugio"
@@ -27,7 +29,7 @@ pid = "1846"
 interface = 2
 usage_page = "FF01"
 leds = 3
-values = [4, 0, 1, 2]
+values = [4, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS ROG Strix Impact"
@@ -37,7 +39,7 @@ pid = "1847"
 interface = 2
 usage_page = "FF01"
 leds = 1
-values = [4, 0, 0, 0]
+values = [4, 0, 0, 0, 0]
 
 [[device]]
 name = "ASUS ROG Gladius II Origin"
@@ -47,7 +49,7 @@ pid = "1877"
 interface = 2
 usage_page = "FF01"
 leds = 3
-values = [4, 0, 1, 2]
+values = [4, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS TUF Gaming M5"
@@ -57,7 +59,7 @@ pid = "1898"
 interface = 2
 usage_page = "FF01"
 leds = 1
-values = [4, 0, 0, 0]
+values = [4, 0, 0, 0, 0]
 
 [[device]]
 name = "ASUS ROG Gladius II Wireless"
@@ -67,7 +69,7 @@ pid = "189E"
 interface = 1
 usage_page = "FF13"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS ROG Gladius II Wireless"
@@ -77,7 +79,7 @@ pid = "18A0"
 interface = 2
 usage_page = "FF01"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS ROG Gladius II Origin COD"
@@ -87,7 +89,7 @@ pid = "18B1"
 interface = 2
 usage_page = "FF01"
 leds = 3
-values = [4, 0, 1, 2]
+values = [4, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS ROG Gladius II Core"
@@ -97,7 +99,7 @@ pid = "18DD"
 interface = 0
 usage_page = "FF01"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS ROG Strix Impact II"
@@ -107,7 +109,7 @@ pid = "18E1"
 interface = 0
 usage_page = "FF01"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS ROG Chakram (Wired)"
@@ -117,7 +119,7 @@ pid = "18E3"
 interface = 0
 usage_page = "FF01"
 leds = 3
-values = [4, 0, 1, 2]
+values = [4, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS ROG Chakram (Wireless)"
@@ -127,7 +129,7 @@ pid = "18E5"
 interface = 0
 usage_page = "FF01"
 leds = 3
-values = [4, 0, 1, 2]
+values = [4, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS ROG Pugio II (Wired)"
@@ -137,7 +139,7 @@ pid = "1906"
 interface = 0
 usage_page = "FF01"
 leds = 3
-values = [4, 0, 1, 2]
+values = [4, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS ROG Pugio II (Wireless)"
@@ -147,7 +149,7 @@ pid = "1908"
 interface = 0
 usage_page = "FF01"
 leds = 3
-values = [4, 0, 1, 2]
+values = [4, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS TUF Gaming M3"
@@ -157,7 +159,7 @@ pid = "1910"
 interface = 1
 usage_page = "FF01"
 leds = 1
-values = [4, 0, 0, 0]
+values = [4, 0, 0, 0, 0]
 
 [[device]]
 name = "ASUS ROG Strix Impact II Wireless USB"
@@ -167,7 +169,7 @@ pid = "1947"
 interface = 0
 usage_page = "FF01"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS ROG Strix Impact II Wireless 2.4 Ghz"
@@ -177,7 +179,7 @@ pid = "1949"
 interface = 0
 usage_page = "FF01"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS ROG Strix Impact II Electro Punk"
@@ -187,7 +189,7 @@ pid = "1956"
 interface = 0
 usage_page = "FF01"
 leds = 3
-values = [4, 0, 1, 2]
+values = [4, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS ROG Chakram Core"
@@ -197,7 +199,7 @@ pid = "1958"
 interface = 0
 usage_page = "FF01"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS ROG Keris"
@@ -207,7 +209,7 @@ pid = "195C"
 interface = 0
 usage_page = "FF01"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS ROG Keris Wireless USB"
@@ -217,7 +219,7 @@ pid = "195E"
 interface = 0
 usage_page = "FF01"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS ROG Keris Wireless 2.4Ghz"
@@ -227,7 +229,7 @@ pid = "1960"
 interface = 0
 usage_page = "FF01"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS ROG Keris EVA Edition"
@@ -237,7 +239,7 @@ pid = "1A59"
 interface = 0
 usage_page = "FF01"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS ROG Keris Wireless Bluetooth"
@@ -247,7 +249,7 @@ pid = "1962"
 interface = 0
 usage_page = "FF01"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS ROG Gladius III"
@@ -257,7 +259,7 @@ pid = "197B"
 interface = 0
 usage_page = "FF01"
 leds = 3
-values = [100, 0, 1, 2]
+values = [100, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS ROG Gladius III Wireless USB"
@@ -267,7 +269,7 @@ pid = "197D"
 interface = 0
 usage_page = "FF01"
 leds = 3
-values = [100, 0, 1, 2]
+values = [100, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS ROG Gladius III Wireless 2.4Ghz"
@@ -277,7 +279,7 @@ pid = "197F"
 interface = 0
 usage_page = "FF01"
 leds = 3
-values = [100, 0, 1, 2]
+values = [100, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS ROG Gladius III Wireless Bluetooth"
@@ -287,7 +289,7 @@ pid = "1981"
 interface = 0
 usage_page = "FF01"
 leds = 3
-values = [100, 0, 1, 2]
+values = [100, 0, 1, 2, 0]
 
 [[device]]
 name = "ASUS ROG Strix Impact II Moonlight White"
@@ -297,7 +299,7 @@ pid = "19D2"
 interface = 0
 usage_page = "FF01"
 leds = 2
-values = [4, 0, 1, 0]
+values = [4, 0, 1, 0, 0]
 
 [[device]]
 name = "ASUS TUF Gaming M3 Gen II"
@@ -307,7 +309,7 @@ pid = "1A9B"
 interface = 2
 usage_page = "FF01"
 leds = 1
-values = [100, 0, 0, 0]
+values = [100, 0, 0, 0, 0]
 
 [[device]]
 name = "ASUS ROG Gladius III Core"
@@ -317,4 +319,202 @@ pid = "1C8D"
 interface = 0
 usage_page = "FF01"
 leds = 2
-values = [100, 0, 1, 0]
+values = [100, 0, 1, 0, 0]
+
+[[device]]
+name = "ASUS ROG Bulwark Dock"
+kind = "mouse"
+vid = "0B05"
+pid = "1C7F"
+source = 3
+interface = 1
+usage_page = "FF01"
+leds = 1
+values = [100, 0, 0, 0, 236]
+
+[[device]]
+name = "ASUS ROG Gladius II PNK LTD"
+kind = "mouse"
+vid = "0B05"
+pid = "18CD"
+source = 3
+interface = 2
+usage_page = "FF01"
+leds = 2
+values = [4, 1, 2, 0, 0]
+
+[[device]]
+name = "ASUS ROG Gladius III Eva 2 (wireless)"
+kind = "mouse"
+vid = "0B05"
+pid = "1B0C"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = [100, 0, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Gladius III Eva 2"
+kind = "mouse"
+vid = "0B05"
+pid = "1B0A"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = [100, 0, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Harpe Ace Aim Lab Edition (wireless)"
+kind = "mouse"
+vid = "0B05"
+pid = "1A94"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = [100, 1, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Harpe Ace Aim Lab Edition"
+kind = "mouse"
+vid = "0B05"
+pid = "1A92"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = [100, 1, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Harpe Ace Extreme"
+kind = "mouse"
+vid = "0B05"
+pid = "1B67"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = [100, 1, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Harpe Ace Mini"
+kind = "mouse"
+vid = "0B05"
+pid = "1B63"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = [100, 1, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Harpe Mini Core"
+kind = "mouse"
+vid = "0B05"
+pid = "1C8F"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = [100, 1, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Harpe II Ace"
+kind = "mouse"
+vid = "0B05"
+pid = "1C69"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = [100, 1, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Harpe II Ace (wireless)"
+kind = "mouse"
+vid = "0B05"
+pid = "1AD0"
+source = 3
+interface = 2
+usage_page = "FF01"
+leds = 1
+values = [100, 1, 0, 0, 3]
+
+[[device]]
+name = "ASUS ROG Keris II Ace"
+kind = "mouse"
+vid = "0B05"
+pid = "1B16"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = [100, 0, 0, 0, 0]
+
+[[device]]
+name = "ASUS ROG Keris II Origin"
+kind = "mouse"
+vid = "0B05"
+pid = "1C0C"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 3
+values = [100, 0, 1, 2, 0]
+
+[[device]]
+name = "ASUS ROG Keris II Origin KJP"
+kind = "mouse"
+vid = "0B05"
+pid = "1D4C"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 3
+values = [100, 0, 1, 2, 0]
+
+[[device]]
+name = "ASUS ROG Keris EVA Edition"
+kind = "mouse"
+vid = "0B05"
+pid = "1A57"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 2
+values = [4, 0, 1, 0, 0]
+
+[[device]]
+name = "ASUS ROG Strix Evolve"
+kind = "mouse"
+vid = "0B05"
+pid = "185B"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = [4, 0, 0, 0, 0]
+
+[[device]]
+name = "ASUS TUF Gaming Mini Miku Edition (wireless)"
+kind = "mouse"
+vid = "0B05"
+pid = "1C57"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = [100, 0, 0, 0, 0]
+
+[[device]]
+name = "ASUS TUF Gaming Mini Miku Edition"
+kind = "mouse"
+vid = "0B05"
+pid = "1C56"
+source = 3
+interface = 0
+usage_page = "FF01"
+leds = 1
+values = [100, 0, 0, 0, 0]

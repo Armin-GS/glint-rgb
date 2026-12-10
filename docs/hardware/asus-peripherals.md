@@ -1,8 +1,8 @@
-# ASUS ROG keyboards, laptops, mats, stands, monitor and coolers (USB)
+# ASUS ROG keyboards, headsets, mats, stands, monitor and coolers (USB)
 
 Driven from `data/protocols/asus-keyboards*.toml`, `asus-claymore*.toml`, `asus-balteus.toml`, `asus-throne.toml`,
-`asus-pg43uq.toml`, `asus-coolers.toml`, `asus-strix-scar-2022.toml` and `asus-rog-laptop*.toml`. Mice are in `asus-rog-mouse.md`, motherboards and
-ARGB controllers in `asus-aura-usb.md`.
+`asus-headsets*.toml`, `asus-delta-s.toml`, `asus-pg43uq.toml` and `asus-coolers.toml`. Mice and the mouse dock are in
+`asus-rog-mouse.md`, motherboards and ARGB controllers in `asus-aura-usb.md`, laptops in `asus-laptops.md`.
 
 ## Commands
 
@@ -13,16 +13,17 @@ ARGB controllers in `asus-aura-usb.md`.
 | `C0 81` | Output report `EE` (65 bytes): `C0 81 00 00`, then 15 LEDs as `00` and the colour | Balteus, Balteus Qi | Colour of every LED | Volatile |
 | `C0 81` | Output report `00` (65 bytes): `C0 81`, the report's number, `00`, then 15 (then 3) LEDs as `00` and the colour | Throne, Throne Qi | Colour of every LED | Volatile |
 | `02 A1 80` | Feature report `03` (8 bytes): `20 01`, `30 01`, `A0 01`, then `00` with red, `01` with blue, `02` with green | PG43UQ | Colour of the light | Volatile |
+| `51 2C` | Output report `00` (65 bytes) on usage page `FF00`: `51 2C 00 00 1E 64 00 00 02` and the colour (static mode, normal speed, full brightness); no colour channel below 1, since black asks for random colours | Azoth Extreme, Extreme SE, X; Falchion RX, Ace, Ace HFX, Ace 75 HE; Strix Scope II, II RX, II 96, II 96 RX, RX TKL wireless, RX EVA, RX EVA-02; TUF Gaming K1, K3, K3 Gen II and Miku editions; TX 98 | Colour of the whole keyboard | Volatile |
+| `51 28` | Output report `CC` on usage page `FF00` (`FF53` on the Cetra RGB): `51 28 00 00 01` (static), then `64` (Delta II, Delta II KJP, Pelta), `01` (Cetra SpeedNova), or `00 04 00 00` (Clavis), `00 00 FF 00` (Cetra RGB), then the colour | Headsets and the Clavis | Colour of the light | Volatile |
+| `60 10`, `80 00`, `60 20` | Output report `CC` (64 bytes) on usage page `FF00`: once at start `60 10 00 00 00` (pause the LED bus), then for each earcup controller (`CC`, `CE`) `80 00`, the controller, `00 01`, register `00` = `80 20`, `01` = `01`, `00` = `80 2F`, `01` = `01`; each frame `60 20 00 00` and 16 LEDs as red, blue, green | Delta S | Direct mode, then the colour of each LED | Volatile |
 | `3B`, `40` | Output report `EC` (65 bytes): `3B 00 FF` (Strix LC) or `3B 00 E3 FF` (Ryujin I) once at start; then `40`, the channel (`00`, or `80` with apply on the Ryujin I), `00`, the count, the colours | Strix LC, Ryujin I | Direct mode, then the colour of each LED | Volatile |
-| `5D BC` | Feature report `5D` (64 bytes) on usage page `FF31`, usage `0079`: `BC 00 01 01 01`, the first LED, `10`, then 56 bytes of a colour buffer that holds each key's three bytes at its own offset (each report starts 64 bytes further into it) | ROG Strix Scar (2022) | Colour of every key, 11 reports | Volatile |
-| `5D 41`, `5D BC` | Output report `5D` on usage `0079`: the handshake `41` and "ASUS Tech.Inc.", then `05 20 31 00 1A`, once; per frame `BC 01 01 04` and the zones' colours (G513), or `BC 00 01 01 01`, the first key, the count, `00` and 16 keys per report (G533) | ROG laptops with product ID `1866`: G513 or G533, picked on the device's panel | Colour of each zone or key | Volatile |
 
 Nothing else is sent: no effect, profile, brightness, pump, fan or save command (the keyboards'
-`50 55`).
+and headsets' `50 55`).
 
 ## Not driven
 
-- Zephyrus laptops on product ID `1866`: no layout is known for them.
+- Keyboards paired with a ROG Omni receiver: the receiver is driven for its paired mouse.
 
 ## Tier
 
