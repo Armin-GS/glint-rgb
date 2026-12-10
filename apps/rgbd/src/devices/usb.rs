@@ -317,6 +317,8 @@ pub(super) struct Link {
     /// The RAM modules, once the bus was searched (once per start).
     ram: Option<Option<Arc<Board>>>,
     relist: Instant,
+    /// The device list being read on its own thread, so the frames do not wait for it.
+    listing: Option<std::sync::mpsc::Receiver<Vec<HidInfo>>>,
     /// The keys of the devices that write their memory (`Command::Writes`).
     pub writes: Vec<String>,
     /// The model each device with several is driven as (`Command::Models`).
@@ -434,6 +436,7 @@ impl Link {
             workers: Vec::new(),
             ram: None,
             relist: Instant::now(),
+            listing: None,
         }
     }
 
@@ -501,9 +504,22 @@ impl Link {
     /// Lists the devices again when it is time, and tells the UI when the list changed; returns
     /// when to look again.
     pub fn upkeep(&mut self, now: Instant, on_event: &impl Fn(Event)) -> Instant {
-        if now >= self.relist {
+        if now >= self.relist && self.listing.is_none() {
             self.relist = now + RELIST;
-            let list = glint_transport::hid_list().unwrap_or_default();
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || tx.send(glint_transport::hid_list().unwrap_or_default()));
+            self.listing = Some(rx);
+        }
+        let list = match self.listing.as_ref().map(|rx| rx.try_recv()) {
+            None => return self.relist,
+            Some(Err(std::sync::mpsc::TryRecvError::Empty)) => {
+                return now + Duration::from_millis(50);
+            }
+            Some(Err(_)) => None,
+            Some(Ok(list)) => Some(list),
+        };
+        self.listing = None;
+        if let Some(list) = list {
             let found = matching(&list, &self.models);
             let mut boards = self.boards_in(&list, on_event);
             boards.extend(self.ram(on_event));

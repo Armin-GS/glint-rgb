@@ -386,18 +386,24 @@ pub fn run(
     let mut lights: Vec<Light> = Vec::new();
     let (mut canvas, mut buf, start) = (Canvas::default(), [0; wled::PACKET], Instant::now());
     let (mut paused, mut due, mut pending) = (false, Instant::now() + IDLE, None);
+    let mut frame = Instant::now();
     loop {
         let (command, _done) = match super::next(&rx, &mut pending, due, |_, _| false) {
             Err(super::Quit) => break,
             Ok(Some(job)) => job,
             Ok(None) => {
                 let now = Instant::now();
-                due = now
-                    + if paused || lights.is_empty() {
+                // a wake for upkeep or saving before the frame is due draws nothing
+                let early = now < frame;
+                if !early {
+                    let gap = if paused || lights.is_empty() {
                         IDLE
                     } else {
                         frame_gap()
                     };
+                    frame = next_frame(frame, now, gap);
+                }
+                due = frame;
                 if save_due.is_some_and(|t| t <= now) {
                     save_due = None;
                     save(&colours_file, &mut saved, &lights, &on_event);
@@ -406,7 +412,7 @@ pub fn run(
                 if let Some(k) = &mut link {
                     due = due.min(k.upkeep(now, &on_event));
                 }
-                if paused {
+                if paused || early {
                     continue;
                 }
                 if lights.iter().any(|l| l.follows.is_some() && !l.fixed) {
@@ -645,7 +651,8 @@ pub fn run(
             l.follows = follows(&follow, l.number);
             l.use_layout(follow.layout());
         }
-        due = Instant::now();
+        // a command shows its result at once and starts the frame schedule from now
+        (due, frame) = (Instant::now(), Instant::now());
     }
     if save_due.is_some() {
         save(&colours_file, &mut saved, &lights, &on_event);
@@ -653,8 +660,31 @@ pub fn run(
     dark(&mut link, &lights, &on_event); // quitting
 }
 
+/// When the frame after one due at `frame` is due, drawn at `now`: a gap after it, so a wait
+/// that ends late (Windows ends waits in steps of about 15.6 ms) does not lower the frame rate,
+/// or a gap after `now` when a whole gap was missed.
+fn next_frame(frame: Instant, now: Instant, gap: Duration) -> Instant {
+    if frame + gap > now {
+        frame + gap
+    } else {
+        now + gap
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn frames_keep_their_schedule_when_waits_end_late() {
+        use std::time::{Duration, Instant};
+        let (gap, t0) = (Duration::from_millis(25), Instant::now());
+        let ms = |n| t0 + Duration::from_millis(n);
+        // waits end on 15.6 ms steps: the schedule stays 25 ms apart
+        assert_eq!(super::next_frame(ms(25), ms(31), gap), ms(50));
+        assert_eq!(super::next_frame(ms(50), ms(62), gap), ms(75));
+        // a whole gap missed: the next frame is a gap from now, not a burst to catch up
+        assert_eq!(super::next_frame(ms(0), ms(100), gap), ms(125));
+    }
+
     use super::*;
     use glint_api::{Effect, Kind};
 
