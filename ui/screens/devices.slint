@@ -134,8 +134,9 @@ component FoundRow inherits Rectangle {
     }
 }
 
-// Reports on a device: a check (it works) and a flag (a problem), each opening a panel with the
-// report as it will be sent, to open on GitHub or copy. Setting `ask` to a kind opens it too.
+// Reports on a device: a check (it works, on a device not yet verified) and a flag (a problem),
+// each opening a panel with the report as it will be sent, to open on GitHub or copy. Setting
+// `ask` to a kind opens it too.
 component ReportButtons inherits Rectangle {
     in property <HeaderView> header;
     in-out property <int> ask: -1;
@@ -156,7 +157,8 @@ component ReportButtons inherits Rectangle {
     }
     HorizontalLayout {
         spacing: 8px;
-        IconButton {
+        alignment: end;
+        if root.header.untested: IconButton {
             label: "It works: report it";
             commands: "M 3 8.5 L 6.5 12 L 13 4.5";
             tint: Theme.verified;
@@ -654,7 +656,7 @@ export component DevicesPage inherits Rectangle {
                         HorizontalLayout {
                             spacing: 12px;
                             alignment: end;
-                            if root.header.usb: ReportButtons {
+                            ReportButtons {
                                 header: root.header;
                                 ask <=> root.report-ask;
                             }

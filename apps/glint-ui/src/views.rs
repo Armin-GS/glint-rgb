@@ -1796,7 +1796,10 @@ fn report_fields(
     }
     let mut fields = vec![
         ("Device", h.name.to_string()),
-        ("USB ID", h.address.to_string()),
+        (
+            if h.usb { "USB ID" } else { "Address" },
+            h.address.to_string(),
+        ),
     ];
     if h.models.row_count() > 1 {
         let model = h.models.row_data(h.model as usize).unwrap_or_default();
@@ -2119,6 +2122,7 @@ mod report_tests {
         HeaderView {
             name: "Alienware AW510K".into(),
             address: "04F2:1830".into(),
+            usb: true,
             untested: true,
             source: 2,
             models: slint::ModelRc::new(slint::VecModel::from(vec![
