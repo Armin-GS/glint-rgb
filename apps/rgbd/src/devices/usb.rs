@@ -12,8 +12,8 @@ use glint_api::Event;
 use glint_devices::protocols::{self, Driven};
 use glint_devices::providers::lamparray;
 use glint_devices::vendors::{
-    asrock, asus::board as aura, asus_laptop as laptop, corsair, gigabyte_fusion2, lianli, msi,
-    nzxt,
+    asrock, asus::board as aura, asus::mouse, asus_laptop as laptop, corsair, gigabyte_fusion2,
+    lianli, msi, nzxt,
 };
 use glint_transport::{Hid, HidInfo};
 use std::io;
@@ -90,6 +90,8 @@ enum Family {
     Hub(&'static Driven),
     /// Lighting built into an ASUS laptop (keyboard, Slash, Matrix, rear light, dock).
     Laptop(laptop::Layout),
+    /// The keyboard paired to a ROG Omni receiver, lit in one colour on its own channel.
+    OmniKeyboard,
     /// Could not be read; not read again until it is plugged in again.
     Unread,
 }
@@ -221,6 +223,7 @@ impl Board {
             Family::LianLi(_) => vec![0; 4],
             Family::Hub(d) => vec![0; d.protocol.channels.into()],
             Family::Laptop(l) => l.outputs.iter().map(|o| o.leds).collect(),
+            Family::OmniKeyboard => vec![1],
             Family::Asrock(l) => std::iter::once(l.board_leds() as u16)
                 .filter(|&n| n > 0)
                 .chain(l.argb.iter().filter(|&&on| on).map(|_| 0))
@@ -516,7 +519,48 @@ impl Link {
                 })
             }));
         }
+        out.extend(self.omni_keyboard(list));
         out
+    }
+
+    /// The keyboard paired to a ROG Omni receiver in `list`, asked of the receiver once while it
+    /// stays plugged in. It goes by its own product ID, since the receiver's ID is the paired
+    /// mouse's (driven from its protocol file); a receiver without a keyboard is kept as unread.
+    fn omni_keyboard(&self, list: &[HidInfo]) -> Option<Arc<Board>> {
+        let (vid, pid) = (mouse::VID, mouse::OMNI_PID);
+        if !list
+            .iter()
+            .any(|h| (h.vid, h.pid, h.usage_page) == (vid, pid, mouse::OMNI_KEYBOARD_PAGE))
+        {
+            return None;
+        }
+        if let Some(b) = self
+            .boards
+            .iter()
+            .find(|b| matches!(b.family, Family::OmniKeyboard) || (b.vid, b.pid) == (vid, pid))
+        {
+            return Some(b.clone());
+        }
+        let keyboard = glint_transport::open_hid(vid, &[pid], mouse::OMNI_RECEIVER_PAGE, 1)
+            .and_then(|(mut r, _)| mouse::paired(&mut r))
+            .ok()
+            .and_then(|p| mouse::omni_keyboard(&p));
+        Some(Arc::new(match keyboard {
+            Some((pid, name)) => Board {
+                vid,
+                pid,
+                name,
+                fixed: vec![1],
+                family: Family::OmniKeyboard,
+            },
+            None => Board {
+                vid,
+                pid,
+                name: "ASUS ROG Omni receiver",
+                fixed: Vec::new(),
+                family: Family::Unread,
+            },
+        }))
     }
 
     /// The RAM lighting modules as one board while RAM lighting is on. The bus is opened and
@@ -610,7 +654,7 @@ impl Link {
                 let sources = self.found.iter().map(|d| (key(d), d.source));
                 let board_sources = self.boards.iter().flat_map(|b| {
                     let rank = match b.family {
-                        Family::Laptop(_) => 3,
+                        Family::Laptop(_) | Family::OmniKeyboard => 3,
                         _ => b.hub().map_or(2, |d| d.source),
                     };
                     b.outputs().map(move |o| (o.0, rank))
@@ -801,6 +845,21 @@ fn drive_board(b: &Board, mail: &Shared) {
         Family::Ram(r) => stream_ram(r, mail),
         Family::Hub(d) => open_driven(d).and_then(|mut devs| stream(d, &mut devs, mail)),
         Family::Laptop(l) => stream_laptop(b.pid, l, mail),
+        Family::OmniKeyboard => glint_transport::open_hid_match(
+            b.vid,
+            mouse::OMNI_PID,
+            None,
+            Some(mouse::OMNI_KEYBOARD_PAGE),
+            None,
+        )
+        .and_then(|mut dev| {
+            pump(
+                mail,
+                1,
+                |_, _| 1,
+                |c| dev.write(&mouse::omni_keyboard_colour(c[0][0])),
+            )
+        }),
         Family::Fusion2 {
             zones,
             orders,

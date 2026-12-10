@@ -50,6 +50,36 @@ pub mod mouse {
             .collect())
     }
 
+    /// The paired keyboard's channel on an Omni receiver (usage 1); its commands take report ID
+    /// 0x02.
+    pub const OMNI_KEYBOARD_PAGE: u16 = 0xFF00;
+
+    /// The keyboard among the product IDs paired to an Omni receiver: its ID and name.
+    pub fn omni_keyboard(paired: &[u16]) -> Option<(u16, &'static str)> {
+        paired.iter().find_map(|&p| {
+            let name = match p {
+                0x1A85 => "ASUS ROG Azoth",
+                0x1B42 => "ASUS ROG Azoth Extreme",
+                0x1CF1 => "ASUS ROG Azoth Extreme SE",
+                0x1AB0 => "ASUS ROG Strix Scope II 96 Wireless",
+                0x1B7A => "ASUS ROG Strix Scope II 96 RX Wireless",
+                0x1B06 => "ASUS ROG Falchion RX Low Profile",
+                _ => return None,
+            };
+            Some((p, name))
+        })
+    }
+
+    /// A paired keyboard's colour through the receiver: static mode (`51 2C 00 00`), normal
+    /// speed (1E), full brightness (64), colour mode 0, 00, 02, the colour. No channel goes below
+    /// 1, since black asks for random colours. Volatile: the save command (`50 55`) is never sent.
+    pub fn omni_keyboard_colour(c: [u8; 3]) -> [u8; LEN] {
+        let mut r = [0u8; LEN];
+        r[..10].copy_from_slice(&[0x02, 0x51, 0x2C, 0x00, 0x00, 0x1E, 0x64, 0x00, 0x00, 0x02]);
+        r[10..13].copy_from_slice(&c.map(|v| v.max(1)));
+        r
+    }
+
     /// Direct colours on, sent once before the first colour on the cable or the mouse's own
     /// dongle: every zone (`03`) to mode `02` at full brightness.
     pub const DIRECT_START: [u8; 7] = [0x51, 0x28, 0x03, 0x00, 0x02, 0x64, 0x02];
@@ -177,6 +207,21 @@ pub mod mouse {
             ]));
             assert_eq!(paired(&mut dev).unwrap(), vec![0x1A72]);
             assert_eq!(&dev.sent[0][..4], &[0x01, 0xA0, 0, 0]);
+        }
+
+        #[test]
+        fn a_paired_keyboard_takes_its_colour_on_report_2() {
+            assert_eq!(
+                omni_keyboard(&[0x1A72, 0x1B42]),
+                Some((0x1B42, "ASUS ROG Azoth Extreme"))
+            );
+            assert_eq!(omni_keyboard(&[0x1A72]), None);
+            let r = omni_keyboard_colour([0, 128, 255]);
+            assert_eq!(
+                r[..13],
+                [2, 0x51, 0x2C, 0, 0, 0x1E, 0x64, 0, 0, 2, 1, 128, 255]
+            );
+            assert!(r[13..].iter().all(|&b| b == 0));
         }
 
         #[test]

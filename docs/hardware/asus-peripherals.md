@@ -14,6 +14,7 @@ Driven from `data/protocols/asus-keyboards*.toml`, `asus-claymore*.toml`, `asus-
 | `C0 81` | Output report `00` (65 bytes): `C0 81`, the report's number, `00`, then 15 (then 3) LEDs as `00` and the colour | Throne, Throne Qi | Colour of every LED | Volatile |
 | `02 A1 80` | Feature report `03` (8 bytes): `20 01`, `30 01`, `A0 01`, then `00` with red, `01` with blue, `02` with green | PG43UQ | Colour of the light | Volatile |
 | `51 2C` | Output report `00` (65 bytes) on usage page `FF00`: `51 2C 00 00 1E 64 00 00 02` and the colour (static mode, normal speed, full brightness); no colour channel below 1, since black asks for random colours | Azoth Extreme, Extreme SE, X; Falchion RX, Ace, Ace HFX, Ace 75 HE; Strix Scope II, II RX, II 96, II 96 RX, RX TKL wireless, RX EVA, RX EVA-02; TUF Gaming K1, K3, K3 Gen II and Miku editions; TX 98 | Colour of the whole keyboard | Volatile |
+| `51 2C` through the ROG Omni receiver | Output report `02` (64 bytes) on the receiver's usage page `FF00`, the same bytes as above. The receiver names its paired keyboard: output report `01 A0 00 00` on its usage page `FF02`, then from byte 5 one product ID per 4 bytes (`1A85` Azoth, `1B42` Azoth Extreme, `1CF1` Azoth Extreme SE, `1AB0` Strix Scope II 96, `1B7A` Strix Scope II 96 RX, `1B06` Falchion RX Low Profile), read once while the receiver stays plugged in | Keyboards paired to the receiver | Colour of the whole keyboard | Volatile |
 | `51 28` | Output report `CC` on usage page `FF00` (`FF53` on the Cetra RGB): `51 28 00 00 01` (static), then `64` (Delta II, Delta II KJP, Pelta), `01` (Cetra SpeedNova), or `00 04 00 00` (Clavis), `00 00 FF 00` (Cetra RGB), then the colour | Headsets and the Clavis | Colour of the light | Volatile |
 | `60 10`, `80 00`, `60 20` | Output report `CC` (64 bytes) on usage page `FF00`: once at start `60 10 00 00 00` (pause the LED bus), then for each earcup controller (`CC`, `CE`) `80 00`, the controller, `00 01`, register `00` = `80 20`, `01` = `01`, `00` = `80 2F`, `01` = `01`; each frame `60 20 00 00` and 16 LEDs as red, blue, green | Delta S | Direct mode, then the colour of each LED | Volatile |
 | `3B`, `40` | Output report `EC` (65 bytes): `3B 00 FF` (Strix LC) or `3B 00 E3 FF` (Ryujin I) once at start; then `40`, the channel (`00`, or `80` with apply on the Ryujin I), `00`, the count, the colours | Strix LC, Ryujin I | Direct mode, then the colour of each LED | Volatile |
@@ -21,9 +22,6 @@ Driven from `data/protocols/asus-keyboards*.toml`, `asus-claymore*.toml`, `asus-
 Nothing else is sent: no effect, profile, brightness, pump, fan or save command (the keyboards'
 and headsets' `50 55`).
 
-## Not driven
-
-- Keyboards paired with a ROG Omni receiver: the receiver is driven for its paired mouse.
 
 ## Tier
 
