@@ -478,6 +478,16 @@ component PartRow inherits Rectangle {
     }
 }
 
+// The scene picker. Its label follows the selected scene's name also when the list changes
+// under it (rename, delete, import), where the index alone stays the same.
+component ScenePicker inherits ComboBox {
+    property <string> shown: SceneState.selected >= 0 && SceneState.selected < SceneState.names.length ? SceneState.names[SceneState.selected] : "";
+    changed shown => { self.current-value = self.shown; }
+    model: SceneState.names;
+    current-index: SceneState.selected;
+    selected => { SceneState.selected = self.current-index; }
+}
+
 export component ScenesPage inherits Rectangle {
     // an output is turned on
     in property <bool> devices-found;
@@ -508,12 +518,9 @@ export component ScenesPage inherits Rectangle {
             padding-right: 20px;
             spacing: 8px;
             Text { text: "Scene"; color: Theme.text-mid; font-size: 14px; vertical-alignment: center; }
-            if !root.renaming: ComboBox {
+            if !root.renaming: ScenePicker {
                 width: 180px;
                 enabled: SceneState.names.length > 0;
-                model: SceneState.names;
-                current-index: SceneState.selected;
-                selected => { SceneState.selected = self.current-index; }
             }
             if root.renaming: LineEdit {
                 width: 180px;
