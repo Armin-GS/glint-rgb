@@ -22,7 +22,7 @@ pid = "005E"
 tier = "read-only"
 
 [[device]]
-name = "ASUS AniMe Matrix"
+name = "ASUS AniMe Matrix or Slash lighting"
 kind = "accessory"
 bus = "usb"
 family = "ASUS laptop lid lighting"
@@ -79,7 +79,7 @@ direct = "yes"
 effects = "yes"
 
 [[device]]
-name = "ASUS Aura Core"
+name = "ASUS laptop keyboard"
 kind = "keyboard"
 bus = "usb"
 family = "Asus AURA Core"
@@ -91,7 +91,7 @@ direct = "problematic"
 effects = "yes"
 
 [[device]]
-name = "ASUS Aura Core"
+name = "ASUS laptop keyboard"
 kind = "keyboard"
 bus = "usb"
 family = "Asus AURA Core"
@@ -103,7 +103,7 @@ direct = "problematic"
 effects = "yes"
 
 [[device]]
-name = "ASUS Aura Core"
+name = "ASUS laptop keyboard"
 kind = "keyboard"
 bus = "usb"
 family = "Asus AURA Core"
@@ -4139,7 +4139,7 @@ spid = "875A"
 tier = "read-only"
 
 [[device]]
-name = "ASUS ROG Strix SCAR 15"
+name = "ASUS laptop keyboard"
 kind = "keyboard"
 bus = "usb"
 family = "AsusAuraCoreLaptop"

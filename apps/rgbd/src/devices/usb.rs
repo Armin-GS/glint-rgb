@@ -12,7 +12,8 @@ use glint_api::Event;
 use glint_devices::protocols::{self, Driven};
 use glint_devices::providers::lamparray;
 use glint_devices::vendors::{
-    asrock, asus::board as aura, corsair, gigabyte_fusion2, lianli, msi, nzxt,
+    asrock, asus::board as aura, asus_laptop as laptop, corsair, gigabyte_fusion2, lianli, msi,
+    nzxt,
 };
 use glint_transport::{Hid, HidInfo};
 use std::io;
@@ -87,6 +88,8 @@ enum Family {
     Ram(Arc<super::smbus::Ram>),
     /// A hub a protocol file drives, its channels set up by the user.
     Hub(&'static Driven),
+    /// Lighting built into an ASUS laptop (keyboard, Slash, Matrix, rear light, dock).
+    Laptop(laptop::Layout),
     /// Could not be read; not read again until it is plugged in again.
     Unread,
 }
@@ -111,8 +114,21 @@ fn motherboard() -> &'static str {
     })
 }
 
+/// The laptop's model as the firmware names it, read once.
+fn model() -> &'static laptop::Model {
+    static MODEL: OnceLock<laptop::Model> = OnceLock::new();
+    MODEL.get_or_init(|| {
+        glint_platform::firmware()
+            .map(|f| laptop::Model::new(&f.product, &f.board))
+            .unwrap_or_default()
+    })
+}
+
 /// The name of the board `h` is a collection of, when one is driven here.
 fn board_name(h: &HidInfo) -> Option<&'static str> {
+    if let Some(name) = laptop::product(h.vid, h.pid, model()) {
+        return Some(name);
+    }
     if let Some((name, _)) = aura::product(h.vid, h.pid, h.usage_page, h.usage) {
         return Some(name);
     }
@@ -152,6 +168,9 @@ impl Board {
     fn read(h: &HidInfo, name: &'static str, on_event: &impl Fn(Event)) -> Self {
         let open = |page, usage| glint_transport::open_hid_match(h.vid, h.pid, None, page, usage);
         let family = match aura::product(h.vid, h.pid, h.usage_page, h.usage) {
+            _ if laptop::product(h.vid, h.pid, model()).is_some() => {
+                Ok(Family::Laptop(read_laptop(h.pid)))
+            }
             Some((_, kind)) => {
                 let (page, usage) = aura::collection(h.pid);
                 open(page, usage)
@@ -201,6 +220,7 @@ impl Board {
             Family::LianLi(lianli::Kind::Strimer) => vec![lianli::STRIMER_24_PIN as u16, 0],
             Family::LianLi(_) => vec![0; 4],
             Family::Hub(d) => vec![0; d.protocol.channels.into()],
+            Family::Laptop(l) => l.outputs.iter().map(|o| o.leds).collect(),
             Family::Asrock(l) => std::iter::once(l.board_leds() as u16)
                 .filter(|&n| n > 0)
                 .chain(l.argb.iter().filter(|&&on| on).map(|_| 0))
@@ -251,6 +271,13 @@ impl Board {
                     format!("{}, {}", self.name, z.name),
                 )
             }),
+            Family::Laptop(l) => l.outputs.get(ch).map(|o| {
+                let name = match l.outputs.len() {
+                    1 => self.name.to_string(),
+                    _ => format!("{}, {}", self.name, o.name),
+                };
+                (o.key.to_string(), name)
+            }),
             Family::Ram(r) => r.modules.get(ch).map(|m| {
                 (
                     format!("stick{}", ch + 1),
@@ -277,6 +304,18 @@ impl Board {
             };
             (format!("{}:{part}", self.key()), name, fixed)
         })
+    }
+
+    /// The places of output `ch`'s LEDs in mm, where the board knows them (empty: a strip).
+    fn spots(&self, ch: usize) -> Vec<[f32; 2]> {
+        match &self.family {
+            Family::Laptop(l) => l
+                .outputs
+                .get(ch)
+                .map(|o| o.spots.clone())
+                .unwrap_or_default(),
+            _ => Vec::new(),
+        }
     }
 
     /// The outputs in the Risky tier, with their warnings: (key, warning).
@@ -462,6 +501,21 @@ impl Link {
             };
             out.push(b);
         }
+        // a TUF keyboard takes its colour through ASUS's ACPI interface, not USB
+        if model().tuf() && acpi_present() {
+            let key = (laptop::VID, laptop::ACPI_PID);
+            let b = self.boards.iter().find(|b| (b.vid, b.pid) == key).cloned();
+            out.push(b.unwrap_or_else(|| {
+                let l = read_laptop(laptop::ACPI_PID);
+                Arc::new(Board {
+                    vid: key.0,
+                    pid: key.1,
+                    name: "ASUS TUF keyboard",
+                    fixed: l.outputs.iter().map(|o| o.leds).collect(),
+                    family: Family::Laptop(l),
+                })
+            }));
+        }
         out
     }
 
@@ -539,11 +593,11 @@ impl Link {
                     .found
                     .iter()
                     .map(|d| (key(d), d.name.to_string(), d.leds, spots(d)));
-                let boards = self
-                    .boards
-                    .iter()
-                    .flat_map(|b| b.outputs())
-                    .map(|(k, n, l)| (k, n, l, Vec::new()));
+                let boards = self.boards.iter().flat_map(|b| {
+                    b.outputs()
+                        .enumerate()
+                        .map(|(ch, (k, n, l))| (k, n, l, b.spots(ch)))
+                });
                 let untested = self.found.iter().filter(|d| !d.tested).map(|d| key(d));
                 let untested_boards = self.boards.iter().flat_map(|b| {
                     b.outputs()
@@ -551,11 +605,14 @@ impl Link {
                         .filter(|(ch, _)| !b.tested(*ch))
                         .map(|(_, o)| o.0)
                 });
-                // every board and hub family follows an established lighting app; a hub file
-                // gives its own rank
+                // board and hub families follow an established lighting app, laptops another
+                // working SDK; a hub file gives its own rank
                 let sources = self.found.iter().map(|d| (key(d), d.source));
                 let board_sources = self.boards.iter().flat_map(|b| {
-                    let rank = b.hub().map_or(2, |d| d.source);
+                    let rank = match b.family {
+                        Family::Laptop(_) => 3,
+                        _ => b.hub().map_or(2, |d| d.source),
+                    };
                     b.outputs().map(move |o| (o.0, rank))
                 });
                 let hub_saves = self.boards.iter().flat_map(|b| {
@@ -743,6 +800,7 @@ fn drive_board(b: &Board, mail: &Shared) {
         }
         Family::Ram(r) => stream_ram(r, mail),
         Family::Hub(d) => open_driven(d).and_then(|mut devs| stream(d, &mut devs, mail)),
+        Family::Laptop(l) => stream_laptop(b.pid, l, mail),
         Family::Fusion2 {
             zones,
             orders,
@@ -758,6 +816,98 @@ fn drive_board(b: &Board, mail: &Shared) {
         Family::Unread => Ok(()),
     };
     finish(mail, result);
+}
+
+/// Whether ASUS's ACPI interface is there, looked at once.
+fn acpi_present() -> bool {
+    static THERE: OnceLock<bool> = OnceLock::new();
+    *THERE.get_or_init(|| laptop::Acpi::open().is_ok())
+}
+
+/// Opens collection `spec` (feature report ID, shortest, longest) of laptop device `pid`.
+fn open_laptop(
+    pid: u16,
+    spec: Option<(u8, usize, usize)>,
+) -> io::Result<Option<(glint_transport::HidPort, usize)>> {
+    spec.map(|(id, lo, hi)| glint_transport::open_hid_feature(laptop::VID, pid, None, id, lo, hi))
+        .transpose()
+}
+
+/// What laptop device `pid` lights: the keyboard's answer to the backlight query, its lamp
+/// array and the wide collection decide it. A collection that cannot be opened is left out.
+fn read_laptop(pid: u16) -> laptop::Layout {
+    let (aura, wide, lamps) = laptop::collections(pid, model());
+    let probe = open_laptop(pid, aura)
+        .ok()
+        .flatten()
+        .filter(|_| laptop::KEYBOARD_PIDS.contains(&pid))
+        .and_then(|(mut dev, len)| laptop::probe(&mut dev, len));
+    let array = lamps
+        .then(|| {
+            glint_transport::open_hid_match(
+                laptop::VID,
+                pid,
+                None,
+                Some(laptop::LIGHTING_PAGE),
+                None,
+            )
+            .ok()
+        })
+        .flatten()
+        .and_then(|mut dev| {
+            let len = dev.feature_reports().ok()?.iter().map(|r| r.1).max()?;
+            laptop::read_lamps(&mut dev, len).map(|(base, places)| (base, len, places))
+        });
+    let wide = open_laptop(pid, wide).ok().flatten().map(|w| w.1);
+    laptop::Layout::new(
+        pid,
+        model(),
+        probe,
+        array.as_ref().map(|(b, l, p)| (*b, *l, p.as_slice())),
+        wide,
+    )
+}
+
+/// Opens what laptop device `pid` needs, takes its lighting from the firmware and sends each
+/// frame until the link quits.
+fn stream_laptop(pid: u16, l: &laptop::Layout, mail: &Shared) -> io::Result<()> {
+    let (aura, wide, _) = laptop::collections(pid, model());
+    let lamps = matches!(l.keyboard, Some(laptop::Keyboard::Lamps { .. }));
+    let needs_aura = (l.keyboard.is_some() && !lamps)
+        || l.outputs.iter().any(|o| o.part == laptop::Part::RearLight);
+    let aura = match open_laptop(pid, aura) {
+        Err(e) if needs_aura => return Err(e),
+        r => r.ok().flatten(),
+    };
+    let array = lamps
+        .then(|| {
+            glint_transport::open_hid_match(
+                laptop::VID,
+                pid,
+                None,
+                Some(laptop::LIGHTING_PAGE),
+                None,
+            )
+        })
+        .transpose()?;
+    let wide = match l.slash.is_some()
+        || l.matrix.is_some()
+        || l.outputs.iter().any(|o| o.part == laptop::Part::Dock)
+    {
+        true => open_laptop(pid, wide)?,
+        false => None,
+    };
+    let acpi = (pid == laptop::ACPI_PID)
+        .then(laptop::Acpi::open)
+        .transpose()?;
+    let mut d = laptop::Driver::new(l.clone(), aura, array, wide, acpi);
+    d.start()?;
+    pump(
+        mail,
+        l.outputs.len(),
+        |ch, _| usize::from(l.outputs[ch].leds),
+        |colours| d.frame(colours).map(drop),
+    )
 }
 
 /// Why a Gigabyte board is left alone while Windows drives it, and what to do; it is taken over

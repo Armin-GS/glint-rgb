@@ -2,17 +2,19 @@
 //! lighting interface, which arbitrates between apps (`docs/hardware/windows-dynamic-lighting.md`).
 //! Colours go to each lamp by index; nothing is ever written to device memory.
 
-use crate::vendors::gigabyte_fusion2 as fusion2;
+use crate::vendors::{asus_laptop, gigabyte_fusion2 as fusion2};
 use windows::Devices::Enumeration::DeviceInformation;
 use windows::Devices::Lights::LampArray;
 use windows::UI::Color;
 use windows::core::{HSTRING, Result};
 
 /// Whether Glint RGB takes the device (`vid`, `pid`) from Windows Dynamic Lighting and drives it
-/// itself, turning its Dynamic Lighting mode off (Gigabyte RGB Fusion 2 boards); Windows does not
-/// get it twice. Any other device with a Dynamic Lighting collection is left to Windows.
+/// itself: Gigabyte RGB Fusion 2 boards (their Dynamic Lighting mode turned off) and ASUS laptop
+/// keyboards (their lamp array driven directly); Windows does not get them twice. Any other
+/// device with a Dynamic Lighting collection is left to Windows.
 pub fn driven_directly(vid: u16, pid: u16) -> bool {
-    vid == fusion2::VID && fusion2::PIDS.contains(&pid)
+    (vid == fusion2::VID && fusion2::PIDS.contains(&pid))
+        || (vid == asus_laptop::VID && asus_laptop::KEYBOARD_PIDS.contains(&pid))
 }
 
 /// Keys for arrays by vendor and product ("048D:5711"), a second of the same product "#2".
@@ -165,6 +167,7 @@ mod tests {
     #[test]
     fn devices_glint_drives_itself_are_left_to_it() {
         assert!(driven_directly(fusion2::VID, fusion2::PIDS[0]));
+        assert!(driven_directly(0x0B05, 0x19B6), "an ASUS laptop keyboard");
         assert!(!driven_directly(0x0B05, 0x1A70));
     }
 

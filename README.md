@@ -56,13 +56,15 @@ fight each other over the same controller. Glint RGB keeps four promises instead
 
 ## Devices
 
-Glint RGB drives more than 1,300 models and recognizes about 5,900, by brand in the
+Glint RGB drives more than 1,400 models and recognizes about 5,900, by brand in the
 [compatibility list](docs/compatibility/README.md). Among them:
 
 - Motherboard headers: Gigabyte, ASUS Aura, MSI Mystic Light, ASRock Polychrome.
 - Lighting hubs and coolers: NZXT, Corsair, Lian Li, Cooler Master, Thermaltake, Razer.
 - Memory over SMBus through [PawnIO](https://pawnio.eu): Corsair, Kingston Fury, G.Skill,
   TeamGroup, XPG and GeIL (opt-in).
+- ASUS laptops: the keyboard (per key, zones or one colour, with its lightbar, logo and rear
+  strip), the Slash bar, the AniMe Matrix, the rear light, the XG Mobile light and TUF keyboards.
 - Keyboards, mice, headsets and mats from Razer, SteelSeries, HyperX, Logitech, Corsair, ASUS and
   many more, plus QMK keyboards with an RGB matrix.
 - WLED devices on your network, Windows Dynamic Lighting devices, and anything a running
@@ -71,8 +73,8 @@ Glint RGB drives more than 1,300 models and recognizes about 5,900, by brand in 
 Most devices are driven from documented protocols that have not been confirmed on the device
 itself yet. They show a "needs testing" mark and start turned off. If you own one, turning it
 on and [reporting how it went](https://github.com/Armin-GS/glint-rgb/issues/new?template=1-device-report.yml)
-helps more than anything else: the check mark and flag on its panel on the Devices page open the
-report form on GitHub with the device filled in.
+helps more than anything else: the check mark (on devices not yet verified) and the flag on its
+panel on the Devices page open the report form on GitHub with the device filled in.
 
 ![The Layout page: devices placed on the canvas](docs/images/layout.png)
 

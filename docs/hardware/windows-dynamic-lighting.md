@@ -4,7 +4,8 @@ Windows 11 drives HID LampArray devices (keyboards, mice and other parts that de
 to Windows) itself, and lets apps light them through its `Windows.Devices.Lights` interface. While
 Glint RGB drives the devices itself (no other lighting app runs), it lights every lamp array
 Windows lists, except the Gigabyte RGB Fusion 2 controllers, which it takes from Windows and
-drives directly (turning their Dynamic Lighting mode off), so they never get colours twice. Every
+drives directly (turning their Dynamic Lighting mode off), and ASUS laptop keyboards, whose lamp
+array it writes itself (`asus-laptops.md`), so they never get colours twice. Every
 other device with a lamp array is lit through Windows. While another app owns the devices (OpenRGB, or an app on the conflict
 list), Glint RGB lets go of the arrays after turning them dark.
 

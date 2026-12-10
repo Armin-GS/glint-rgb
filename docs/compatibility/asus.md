@@ -1,34 +1,91 @@
 # ASUS
 
-594 models: 1 work, 77 need testing, 516 recognized. What each status means: [the index](README.md).
+594 models: 1 work, 152 need testing, 441 recognized. What each status means: [the index](README.md).
 
 | Model | Kind | ID | Status |
 |---|---|---|---|
 | ASUS ROG Omni Receiver | Accessory | `0B05:1ACE` | Works |
+| ASUS AniMe Matrix or Slash lighting | Accessory | `0B05:193B` | Needs testing |
+| ASUS ROG XG Mobile | Accessory | `0B05:1970` | Needs testing |
+| ASUS ROG XG Mobile | Accessory | `0B05:1A9A` | Needs testing |
+| ASUS ROG XG Mobile | Accessory | `0B05:1BC1` | Needs testing |
+| ASUS ROG XG Mobile | Accessory | `0B05:1C28` | Needs testing |
+| ASUS ROG XG Mobile | Accessory | `0B05:1C29` | Needs testing |
+| ASUS laptop rear light | Accessory | `0B05:18C6` | Needs testing |
 | ASUS ROG Ryujin AIO | Cooler or fan | `0B05:18AE` | Needs testing |
 | ASUS ROG Strix LC | Cooler or fan | `0B05:879E` | Needs testing |
 | ASUS ROG Strix LC III | Cooler or fan | `0B05:1B29` | Needs testing |
+| ASUS ROG Ally | Gamepad | `0B05:1ABE` | Needs testing |
+| ASUS ROG Ally X | Gamepad | `0B05:1B4C` | Needs testing |
+| ASUS ROG Cetra RGB | Headset | `0B05:1965` | Needs testing |
+| ASUS ROG Cetra SpeedNova | Headset | `0B05:1AD3` | Needs testing |
+| ASUS ROG Clavis | Headset | `0B05:195B` | Needs testing |
+| ASUS ROG Delta II | Headset | `0B05:1AFA` | Needs testing |
+| ASUS ROG Delta II KJP | Headset | `0B05:1D41` | Needs testing |
+| ASUS ROG Delta S | Headset | `0B05:1943` | Needs testing |
+| ASUS ROG Pelta | Headset | `0B05:1B84` | Needs testing |
 | ASUS ROG Throne | Headset stand | `0B05:18D9` | Needs testing |
 | ASUS ROG Throne QI | Headset stand | `0B05:18C5` | Needs testing |
-| ASUS Aura Core | Keyboard | `0B05:1866` | Needs testing |
 | ASUS ROG Azoth 2.4GHz | Keyboard | `0B05:1A85` | Needs testing |
+| ASUS ROG Azoth Extreme | Keyboard | `0B05:1B3F` | Needs testing |
+| ASUS ROG Azoth Extreme SE | Keyboard | `0B05:1CEF` | Needs testing |
 | ASUS ROG Azoth USB | Keyboard | `0B05:1A83` | Needs testing |
+| ASUS ROG Azoth X | Keyboard | `0B05:1C24` | Needs testing |
+| ASUS ROG Azoth X (Wireless) | Keyboard | `0B05:1C25` | Needs testing |
 | ASUS ROG Claymore | Keyboard | `0B05:184D` | Needs testing |
 | ASUS ROG Claymore II | Keyboard | `0B05:196B` | Needs testing |
 | ASUS ROG Falchion (Wired) | Keyboard | `0B05:193C` | Needs testing |
 | ASUS ROG Falchion (Wireless) | Keyboard | `0B05:193E` | Needs testing |
+| ASUS ROG Falchion Ace | Keyboard | `0B05:1A64` | Needs testing |
+| ASUS ROG Falchion Ace 75 HE | Keyboard | `0B05:1C7D` | Needs testing |
+| ASUS ROG Falchion Ace HFX | Keyboard | `0B05:1B7E` | Needs testing |
+| ASUS ROG Falchion RX | Keyboard | `0B05:1B04` | Needs testing |
 | ASUS ROG Strix Flare | Keyboard | `0B05:1875` | Needs testing |
 | ASUS ROG Strix Flare CoD Black Ops 4 Edition | Keyboard | `0B05:18AF` | Needs testing |
 | ASUS ROG Strix Flare II | Keyboard | `0B05:19FE` | Needs testing |
 | ASUS ROG Strix Flare II Animate | Keyboard | `0B05:19FC` | Needs testing |
 | ASUS ROG Strix Flare PNK LTD | Keyboard | `0B05:18CF` | Needs testing |
-| ASUS ROG Strix SCAR 15 | Keyboard | `0B05:19B6` | Needs testing |
 | ASUS ROG Strix Scope | Keyboard | `0B05:18F8` | Needs testing |
+| ASUS ROG Strix Scope II | Keyboard | `0B05:1AB3` | Needs testing |
+| ASUS ROG Strix Scope II 96 RX Wireless USB | Keyboard | `0B05:1B78` | Needs testing |
+| ASUS ROG Strix Scope II 96 Wireless USB | Keyboard | `0B05:1AAE` | Needs testing |
+| ASUS ROG Strix Scope II RX | Keyboard | `0B05:1AB5` | Needs testing |
 | ASUS ROG Strix Scope NX TKL Moonlight White | Keyboard | `0B05:19D0` | Needs testing |
 | ASUS ROG Strix Scope RX | Keyboard | `0B05:1951` | Needs testing |
+| ASUS ROG Strix Scope RX EVA Edition | Keyboard | `0B05:1A55` | Needs testing |
+| ASUS ROG Strix Scope RX EVA-02 Edition | Keyboard | `0B05:1B12` | Needs testing |
+| ASUS ROG Strix Scope RX TKL | Keyboard | `0B05:1A07` | Needs testing |
 | ASUS ROG Strix Scope RX TKL Wireless Deluxe | Keyboard | `0B05:1A05` | Needs testing |
 | ASUS ROG Strix Scope TKL | Keyboard | `0B05:190C` | Needs testing |
 | ASUS ROG Strix Scope TKL PNK LTD | Keyboard | `0B05:1954` | Needs testing |
+| ASUS TUF GAMING K3 (Gen II) Miku Edition | Keyboard | `0B05:1C60` | Needs testing |
+| ASUS TUF Gaming K1 | Keyboard | `0B05:1945` | Needs testing |
+| ASUS TUF Gaming K3 | Keyboard | `0B05:194B` | Needs testing |
+| ASUS TUF Gaming K3 GEN II | Keyboard | `0B05:1B30` | Needs testing |
+| ASUS TUF Gaming K3 GEN II MIKU EDITION | Keyboard | `0B05:1C5E` | Needs testing |
+| ASUS TX 98 | Keyboard | `0B05:1B3A` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1854` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1866` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1869` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:19B6` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:17E0` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1807` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1822` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1837` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:183D` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:184A` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1A30` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1B2C` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1B6E` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1BF2` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1BF3` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1CD7` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1CD8` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1CE6` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:1CE7` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:4B42` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:8502` | Needs testing |
+| ASUS laptop keyboard | Keyboard | `0B05:8854` | Needs testing |
 | ASUS PG43UQ | Monitor | `0B05:1931` | Needs testing |
 | ASUS Aura Addressable | Motherboard | `0B05:1867` | Needs testing |
 | ASUS Aura Addressable | Motherboard | `0B05:1872` | Needs testing |
@@ -40,22 +97,37 @@
 | ASUS Aura Motherboard | Motherboard | `0B05:1AA6` | Needs testing |
 | ASUS Aura Motherboard | Motherboard | `0B05:1BED` | Needs testing |
 | ASUS ROG AURA Terminal | Motherboard | `0B05:1889` | Needs testing |
+| ASUS Harpe Ace Mini (Wired) | Mouse | `0B05:1B63` | Needs testing |
+| ASUS ROG Bulwark Dock | Mouse | `0B05:1C7F` | Needs testing |
 | ASUS ROG Chakram (Wireless) | Mouse | `0B05:18E5` | Needs testing |
 | ASUS ROG Gladius II | Mouse | `0B05:1845` | Needs testing |
 | ASUS ROG Gladius II Core | Mouse | `0B05:18DD` | Needs testing |
 | ASUS ROG Gladius II Origin | Mouse | `0B05:1877` | Needs testing |
 | ASUS ROG Gladius II Origin COD | Mouse | `0B05:18B1` | Needs testing |
+| ASUS ROG Gladius II Origin PNK LTD | Mouse | `0B05:18CD` | Needs testing |
 | ASUS ROG Gladius II Wireless | Mouse | `0B05:189E` | Needs testing |
 | ASUS ROG Gladius II Wireless | Mouse | `0B05:18A0` | Needs testing |
 | ASUS ROG Gladius III | Mouse | `0B05:197B` | Needs testing |
 | ASUS ROG Gladius III Core | Mouse | `0B05:1C8D` | Needs testing |
+| ASUS ROG Gladius III Eva 2 (Wired) | Mouse | `0B05:1B0A` | Needs testing |
+| ASUS ROG Gladius III Eva 2 (Wireless) | Mouse | `0B05:1B0C` | Needs testing |
 | ASUS ROG Gladius III Wireless 2.4Ghz | Mouse | `0B05:197F` | Needs testing |
 | ASUS ROG Gladius III Wireless AimPoint 2.4Ghz | Mouse | `0B05:1A72` | Needs testing |
 | ASUS ROG Gladius III Wireless AimPoint USB | Mouse | `0B05:1A70` | Needs testing |
 | ASUS ROG Gladius III Wireless Bluetooth | Mouse | `0B05:1981` | Needs testing |
 | ASUS ROG Gladius III Wireless USB | Mouse | `0B05:197D` | Needs testing |
+| ASUS ROG HARPE II ACE (Wired) | Mouse | `0B05:1C69` | Needs testing |
+| ASUS ROG HARPE II ACE (Wireless) | Mouse | `0B05:1AD0` | Needs testing |
+| ASUS ROG Harpe Ace Aim Lab Edition (Wired) | Mouse | `0B05:1A92` | Needs testing |
+| ASUS ROG Harpe Ace Aim Lab Edition (Wireless) | Mouse | `0B05:1A94` | Needs testing |
+| ASUS ROG Harpe Ace Extreme (Wired) | Mouse | `0B05:1B67` | Needs testing |
+| ASUS ROG Harpe Mini Core | Mouse | `0B05:1C8F` | Needs testing |
 | ASUS ROG Keris | Mouse | `0B05:195C` | Needs testing |
 | ASUS ROG Keris EVA Edition | Mouse | `0B05:1A59` | Needs testing |
+| ASUS ROG Keris EVA Edition (Wired) | Mouse | `0B05:1A57` | Needs testing |
+| ASUS ROG Keris II Ace (Wired) | Mouse | `0B05:1B16` | Needs testing |
+| ASUS ROG Keris II Origin (Wired) | Mouse | `0B05:1C0C` | Needs testing |
+| ASUS ROG Keris II Origin KJP (Wired) | Mouse | `0B05:1D4C` | Needs testing |
 | ASUS ROG Keris Wireless 2.4Ghz | Mouse | `0B05:1960` | Needs testing |
 | ASUS ROG Keris Wireless AimPoint 2.4Ghz | Mouse | `0B05:1A68` | Needs testing |
 | ASUS ROG Keris Wireless AimPoint USB | Mouse | `0B05:1A66` | Needs testing |
@@ -64,6 +136,7 @@
 | ASUS ROG Pugio | Mouse | `0B05:1846` | Needs testing |
 | ASUS ROG Pugio II (Wired) | Mouse | `0B05:1906` | Needs testing |
 | ASUS ROG Pugio II (Wireless) | Mouse | `0B05:1908` | Needs testing |
+| ASUS ROG Strix Evolve | Mouse | `0B05:185B` | Needs testing |
 | ASUS ROG Strix Impact | Mouse | `0B05:1847` | Needs testing |
 | ASUS ROG Strix Impact II | Mouse | `0B05:18E1` | Needs testing |
 | ASUS ROG Strix Impact II Electro Punk | Mouse | `0B05:1956` | Needs testing |
@@ -71,6 +144,8 @@
 | ASUS ROG Strix Impact II Wireless 2.4 Ghz | Mouse | `0B05:1949` | Needs testing |
 | ASUS ROG Strix Impact II Wireless USB | Mouse | `0B05:1947` | Needs testing |
 | ASUS ROG Strix Impact III | Mouse | `0B05:1A88` | Needs testing |
+| ASUS TUF GAMING Mini Miku Edition (Wired) | Mouse | `0B05:1C56` | Needs testing |
+| ASUS TUF GAMING Mini Miku Edition (Wireless) | Mouse | `0B05:1C57` | Needs testing |
 | ASUS TUF Gaming M3 | Mouse | `0B05:1910` | Needs testing |
 | ASUS TUF Gaming M3 Gen II | Mouse | `0B05:1A9B` | Needs testing |
 | ASUS TUF Gaming M5 | Mouse | `0B05:1898` | Needs testing |
@@ -83,22 +158,13 @@
 | ASUS ROG Balteus | Mouse pad | `0B05:1891` | Needs testing |
 | ASUS ROG Balteus Qi | Mouse pad | `0B05:1890` | Needs testing |
 | ASUS AniMe Matrix | Accessory | `0B05:005E` | Recognized |
-| ASUS AniMe Matrix | Accessory | `0B05:193B` | Recognized |
 | ASUS ROG PG32UQ | Accessory | `0B05:19B9` | Recognized |
 | ASUS ROG Strix XG279Q | Accessory | `0B05:1919` | Recognized |
 | ASUS ROG Strix XG27AQ | Accessory | `0B05:198C` | Recognized |
 | ASUS ROG Strix XG27AQM | Accessory | `0B05:19BB` | Recognized |
 | ASUS ROG Strix XG27W | Accessory | `0B05:1933` | Recognized |
 | ASUS ROG Strix XG32VC | Accessory | `0B05:1968` | Recognized |
-| ASUS ROG XG Mobile | Accessory | `0B05:1970` | Recognized |
-| ASUS ROG XG Mobile | Accessory | `0B05:1A9A` | Recognized |
-| ASUS ROG XG Mobile | Accessory | `0B05:1BC1` | Recognized |
-| ASUS ROG XG Mobile | Accessory | `0B05:1C28` | Recognized |
-| ASUS ROG XG Mobile | Accessory | `0B05:1C29` | Recognized |
-| ASUS laptop rear light | Accessory | `0B05:18C6` | Recognized |
 | ASUS ROG Ryuo AIO | Cooler or fan | `0B05:1887` | Recognized |
-| ASUS ROG Ally | Gamepad | `0B05:1ABE` | Recognized |
-| ASUS ROG Ally X | Gamepad | `0B05:1B4C` | Recognized |
 | ASUS AREZ STRIX Radeon RX Vega 56 Gaming OC | Graphics card | `1002:687F (1043:0555)` | Recognized |
 | ASUS GTX 1050Ti Strix Gaming OC | Graphics card | `10DE:1C82 (1043:85D1)` | Recognized |
 | ASUS GTX 1060 Strix | Graphics card | `10DE:1C03 (1043:85AC)` | Recognized |
@@ -505,96 +571,30 @@
 | Asus TUF RTX 4080 Gaming OC | Graphics card | `10DE:2704 (1043:88CA)` | Recognized |
 | Asus TUF RTX 4090 Gaming | Graphics card | `10DE:2684 (1043:889A)` | Recognized |
 | Asus TUF RTX 4090 Gaming | Graphics card | `10DE:2684 (1043:889B)` | Recognized |
-| ASUS ROG Cetra RGB | Headset | `0B05:1965` | Recognized |
-| ASUS ROG Cetra SpeedNova | Headset | `0B05:1AD3` | Recognized |
-| ASUS ROG Clavis | Headset | `0B05:195B` | Recognized |
-| ASUS ROG Delta II | Headset | `0B05:1AFA` | Recognized |
-| ASUS ROG Delta II KJP | Headset | `0B05:1D41` | Recognized |
-| ASUS ROG Delta S | Headset | `0B05:1943` | Recognized |
-| ASUS ROG Pelta | Headset | `0B05:1B84` | Recognized |
 | ASUS ROG Strix Go 2.4 | Headset | `0B05:18D6` | Recognized |
 | ASUS ROG Throne QI GUNDAM | Headset stand | `0B05:1994` | Recognized |
-| ASUS Aura Core | Keyboard | `0B05:1854` | Recognized |
-| ASUS Aura Core | Keyboard | `0B05:1869` | Recognized |
 | ASUS Cerberus Mech | Keyboard | `195D:2047` | Recognized |
-| ASUS ROG Azoth Extreme | Keyboard | `0B05:1B3F` | Recognized |
-| ASUS ROG Azoth Extreme SE | Keyboard | `0B05:1CEF` | Recognized |
-| ASUS ROG Azoth X | Keyboard | `0B05:1C24` | Recognized |
-| ASUS ROG Azoth X (Wireless) | Keyboard | `0B05:1C25` | Recognized |
-| ASUS ROG Falchion Ace | Keyboard | `0B05:1A64` | Recognized |
-| ASUS ROG Falchion Ace 75 HE | Keyboard | `0B05:1C7D` | Recognized |
-| ASUS ROG Falchion Ace HFX | Keyboard | `0B05:1B7E` | Recognized |
-| ASUS ROG Falchion RX | Keyboard | `0B05:1B04` | Recognized |
-| ASUS ROG Strix Scope II | Keyboard | `0B05:1AB3` | Recognized |
-| ASUS ROG Strix Scope II 96 RX Wireless USB | Keyboard | `0B05:1B78` | Recognized |
-| ASUS ROG Strix Scope II 96 Wireless USB | Keyboard | `0B05:1AAE` | Recognized |
-| ASUS ROG Strix Scope II RX | Keyboard | `0B05:1AB5` | Recognized |
 | ASUS ROG Strix Scope NX Wireless Deluxe 2.4GHz | Keyboard | `0B05:19F8` | Recognized |
 | ASUS ROG Strix Scope NX Wireless Deluxe USB | Keyboard | `0B05:19F6` | Recognized |
-| ASUS ROG Strix Scope RX EVA Edition | Keyboard | `0B05:1A55` | Recognized |
-| ASUS ROG Strix Scope RX EVA-02 Edition | Keyboard | `0B05:1B12` | Recognized |
-| ASUS ROG Strix Scope RX TKL | Keyboard | `0B05:1A07` | Recognized |
 | ASUS Sagaris GK1100 | Keyboard | `0B05:1835` | Recognized |
-| ASUS TUF GAMING K3 (Gen II) Miku Edition | Keyboard | `0B05:1C60` | Recognized |
-| ASUS TUF Gaming K1 | Keyboard | `0B05:1945` | Recognized |
-| ASUS TUF Gaming K3 | Keyboard | `0B05:194B` | Recognized |
-| ASUS TUF Gaming K3 GEN II | Keyboard | `0B05:1B30` | Recognized |
-| ASUS TUF Gaming K3 GEN II MIKU EDITION | Keyboard | `0B05:1C5E` | Recognized |
 | ASUS TUF Gaming K5 | Keyboard | `0B05:1899` | Recognized |
 | ASUS TUF Gaming K7 | Keyboard | `0B05:18AA` | Recognized |
-| ASUS TX 98 | Keyboard | `0B05:1B3A` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:17E0` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:1807` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:1822` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:1837` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:183D` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:184A` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:1A30` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:1B2C` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:1B6E` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:1BF2` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:1BF3` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:1CD7` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:1CD8` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:1CE6` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:1CE7` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:4B42` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:8502` | Recognized |
-| ASUS laptop keyboard | Keyboard | `0B05:8854` | Recognized |
 | Asus ROG STRIX PG32UCDM | Monitor | `0B05:1B2B` | Recognized |
 | Asus ROG STRIX XG27AQDMG | Monitor | `0B05:1BA3` | Recognized |
 | Asus ROG STRIX XG27UCG | Monitor | `0B05:1BB4` | Recognized |
-| ASUS Harpe Ace Mini (Wired) | Mouse | `0B05:1B63` | Recognized |
 | ASUS Mouse MD200 | Mouse | `0B05:1A24` | Recognized |
 | ASUS ProArt Mouse MD301 (Wired) | Mouse | `0B05:1CD5` | Recognized |
 | ASUS ProArt Mouse MD301 (Wireless) | Mouse | `0B05:1CD3` | Recognized |
 | ASUS ROG Balteus Qi | Mouse | `0B05:00EE` | Recognized |
-| ASUS ROG Bulwark Dock | Mouse | `0B05:1C7F` | Recognized |
 | ASUS ROG GX860 Buzzard Mouse | Mouse | `0B05:1816` | Recognized |
-| ASUS ROG Gladius II Origin PNK LTD | Mouse | `0B05:18CD` | Recognized |
-| ASUS ROG Gladius III Eva 2 (Wired) | Mouse | `0B05:1B0A` | Recognized |
-| ASUS ROG Gladius III Eva 2 (Wireless) | Mouse | `0B05:1B0C` | Recognized |
-| ASUS ROG HARPE II ACE (Wired) | Mouse | `0B05:1C69` | Recognized |
-| ASUS ROG HARPE II ACE (Wireless) | Mouse | `0B05:1AD0` | Recognized |
-| ASUS ROG Harpe Ace Aim Lab Edition (Wired) | Mouse | `0B05:1A92` | Recognized |
-| ASUS ROG Harpe Ace Aim Lab Edition (Wireless) | Mouse | `0B05:1A94` | Recognized |
-| ASUS ROG Harpe Ace Extreme (Wired) | Mouse | `0B05:1B67` | Recognized |
-| ASUS ROG Harpe Mini Core | Mouse | `0B05:1C8F` | Recognized |
-| ASUS ROG Keris EVA Edition (Wired) | Mouse | `0B05:1A57` | Recognized |
-| ASUS ROG Keris II Ace (Wired) | Mouse | `0B05:1B16` | Recognized |
-| ASUS ROG Keris II Origin (Wired) | Mouse | `0B05:1C0C` | Recognized |
-| ASUS ROG Keris II Origin KJP (Wired) | Mouse | `0B05:1D4C` | Recognized |
 | ASUS ROG Spatha Wired | Mouse | `0B05:181C` | Recognized |
 | ASUS ROG Spatha Wireless | Mouse | `0B05:1824` | Recognized |
 | ASUS ROG Strix Arion | Mouse | `0B05:0000` | Recognized |
 | ASUS ROG Strix Carry (Wireless) | Mouse | `0B05:18B4` | Recognized |
 | ASUS ROG Strix Claw | Mouse | `195D:1016` | Recognized |
-| ASUS ROG Strix Evolve | Mouse | `0B05:185B` | Recognized |
 | ASUS ROG Strix Impact III Wireless | Mouse | `0B05:1AD7` | Recognized |
 | ASUS TUF GAMING M4 (Wireless) | Mouse | `0B05:19F4` | Recognized |
 | ASUS TUF GAMING M4 Air | Mouse | `0B05:1A03` | Recognized |
-| ASUS TUF GAMING Mini Miku Edition (Wired) | Mouse | `0B05:1C56` | Recognized |
-| ASUS TUF GAMING Mini Miku Edition (Wireless) | Mouse | `0B05:1C57` | Recognized |
 | ASUS TX GAMING MOUSE (Wireless) | Mouse | `0B05:1A8D` | Recognized |
 | ASUS TX GAMING MOUSE Mini (Wired) | Mouse | `0B05:1AF3` | Recognized |
 | ASUS TX GAMING MOUSE Mini (Wireless) | Mouse | `0B05:1AF5` | Recognized |

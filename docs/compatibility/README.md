@@ -17,7 +17,7 @@ work without being listed here. A device you would like added: [ask for it](http
 | [Airgoo](airgoo.md) | 5 | 0 | 0 | 5 |
 | [Alienware](alienware.md) | 24 | 0 | 19 | 5 |
 | [Anne](anne.md) | 5 | 0 | 3 | 2 |
-| [ASUS](asus.md) | 594 | 1 | 77 | 516 |
+| [ASUS](asus.md) | 594 | 1 | 152 | 441 |
 | [Cherry](cherry.md) | 25 | 0 | 0 | 25 |
 | [Cooler Master](cooler-master.md) | 38 | 0 | 20 | 18 |
 | [Corsair](corsair.md) | 255 | 0 | 92 | 163 |
@@ -55,4 +55,4 @@ work without being listed here. A device you would like added: [ask for it](http
 | [ZET](zet.md) | 5 | 0 | 0 | 5 |
 | [ZOTAC](zotac.md) | 22 | 0 | 0 | 22 |
 | [Other brands](other.md) | 123 | 0 | 41 | 82 |
-| **All** | **5943** | **2** | **1387** | **4554** |
+| **All** | **5943** | **2** | **1462** | **4479** |

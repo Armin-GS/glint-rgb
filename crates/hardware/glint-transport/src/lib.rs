@@ -256,3 +256,97 @@ pub fn open_hid_match(
         input: None,
     })
 }
+
+impl HidPort {
+    /// The collection's feature reports as (report ID, bytes with the ID), from its report
+    /// descriptor.
+    pub fn feature_reports(&self) -> io::Result<Vec<(u8, usize)>> {
+        let mut buf = vec![0u8; 4096];
+        let n = self
+            .dev
+            .get_report_descriptor(&mut buf)
+            .map_err(io::Error::other)?;
+        Ok(feature_reports(&buf[..n]))
+    }
+}
+
+/// The feature reports a HID report descriptor declares, as (report ID, bytes with the ID).
+pub fn feature_reports(desc: &[u8]) -> Vec<(u8, usize)> {
+    let (mut id, mut size, mut count) = (0u8, 0usize, 0usize);
+    let mut bits: Vec<(u8, usize)> = Vec::new();
+    let mut i = 0;
+    while i < desc.len() {
+        let prefix = desc[i];
+        let len = [0, 1, 2, 4][usize::from(prefix & 3)];
+        let data = desc.get(i + 1..i + 1 + len).unwrap_or_default();
+        let value = data
+            .iter()
+            .rev()
+            .fold(0usize, |v, &b| (v << 8) | usize::from(b));
+        match prefix & 0xFC {
+            0x84 => id = value as u8,
+            0x74 => size = value,
+            0x94 => count = value,
+            0xB0 => match bits.iter_mut().find(|b| b.0 == id) {
+                Some(b) => b.1 += size * count,
+                None => bits.push((id, size * count)),
+            },
+            _ => {}
+        }
+        i += 1 + len;
+    }
+    bits.into_iter()
+        .map(|(id, b)| (id, b.div_ceil(8) + 1))
+        .collect()
+}
+
+/// Opens the first collection with these IDs (and usage page, where given) that has feature
+/// report `id` of `min` to `max` bytes; returns it and its longest feature report.
+pub fn open_hid_feature(
+    vid: u16,
+    pid: u16,
+    usage_page: Option<u16>,
+    id: u8,
+    min: usize,
+    max: usize,
+) -> io::Result<(HidPort, usize)> {
+    let api = hidapi::HidApi::new().map_err(io::Error::other)?;
+    for info in api.device_list().filter(|d| {
+        (d.vendor_id(), d.product_id()) == (vid, pid)
+            && usage_page.is_none_or(|u| d.usage_page() == u)
+    }) {
+        let Ok(dev) = info.open_device(&api) else {
+            continue;
+        };
+        let port = HidPort {
+            dev,
+            path: info.path().to_owned(),
+            input: None,
+        };
+        let reports = port.feature_reports().unwrap_or_default();
+        if reports
+            .iter()
+            .any(|r| r.0 == id && (min..=max).contains(&r.1))
+        {
+            let longest = reports.iter().map(|r| r.1).max().unwrap_or(min);
+            return Ok((port, longest));
+        }
+    }
+    Err(io::Error::new(
+        io::ErrorKind::NotFound,
+        "no HID collection with that feature report",
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn feature_reports_add_up_each_ids_fields() {
+        // report 5D: 63 bytes; report 5A: 8 bits x 15; an input report is left out
+        let desc = [
+            0x06, 0x31, 0xFF, 0x09, 0x79, 0xA1, 0x01, 0x85, 0x5D, 0x75, 0x08, 0x95, 0x3F, 0xB1,
+            0x02, 0x85, 0x5A, 0x95, 0x0F, 0xB1, 0x02, 0x95, 0x03, 0x81, 0x02, 0xC0,
+        ];
+        assert_eq!(super::feature_reports(&desc), [(0x5D, 64), (0x5A, 16)]);
+    }
+}

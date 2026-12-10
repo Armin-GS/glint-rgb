@@ -44,6 +44,14 @@ fn status(vid: u16, pid: u16) -> Status {
         || vendors::nzxt::product(vid, pid).is_some()
         || vendors::corsair::product(vid, pid).is_some()
         || vendors::lianli::product(vid, pid).is_some()
+        || (vid == vendors::asus_laptop::VID
+            && (vendors::asus_laptop::KEYBOARD_PIDS.contains(&pid)
+                || vendors::asus_laptop::XGM_PIDS.contains(&pid)
+                || [
+                    vendors::asus_laptop::MATRIX_PID,
+                    vendors::asus_laptop::REAR_PID,
+                ]
+                .contains(&pid)))
     {
         Status::NeedsTesting
     } else {

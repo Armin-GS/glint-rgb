@@ -49,12 +49,14 @@ pub const DDR5: u8 = 0x22;
 
 /// What the firmware's SMBIOS table lists: the memory modules (type 17, empty slots left out)
 /// with their memory type and part number, the memory slots (every type 17 structure), and the
-/// motherboard's product name (type 2).
+/// motherboard's product name (type 2) and the system's (type 1).
 #[derive(Debug, Default, PartialEq)]
 pub struct Firmware {
     pub memory: Vec<(u8, String)>,
     pub slots: usize,
     pub board: String,
+    /// The system's product name (a laptop's model).
+    pub product: String,
 }
 
 /// Reads the firmware's SMBIOS table.
@@ -102,6 +104,9 @@ fn firmware_in(mut table: &[u8]) -> Firmware {
             if size != 0 {
                 out.memory.push((table[0x12], text(table[0x1A])));
             }
+        }
+        if kind == 1 && len > 0x05 {
+            out.product = text(table[0x05]);
         }
         if kind == 2 && len > 0x05 {
             out.board = text(table[0x05]);
