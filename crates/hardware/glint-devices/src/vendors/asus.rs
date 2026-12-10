@@ -70,6 +70,22 @@ pub mod mouse {
         })
     }
 
+    /// The mouse among the product IDs paired to an Omni receiver, by name.
+    pub fn omni_mouse(paired: &[u16]) -> Option<&'static str> {
+        paired.iter().find_map(|p| match p {
+            0x1A72 => Some("ASUS ROG Gladius III Wireless AimPoint"),
+            0x1A68 | 0x1A6A => Some("ASUS ROG Keris Wireless AimPoint"),
+            0x1A94 => Some("ASUS ROG Harpe Ace Aim Lab Edition"),
+            0x1B68 | 0x1B69 => Some("ASUS ROG Harpe Ace Extreme"),
+            0x1B65 => Some("ASUS ROG Harpe Ace Mini"),
+            0x1B1A | 0x1B18 => Some("ASUS ROG Keris II Ace"),
+            0x1C0E => Some("ASUS ROG Keris II Origin"),
+            0x1D4E => Some("ASUS ROG Keris II Origin KJP"),
+            0x1AD7 => Some("ASUS ROG Strix Impact III Wireless"),
+            _ => None,
+        })
+    }
+
     /// A paired keyboard's colour through the receiver: static mode (`51 2C 00 00`), normal
     /// speed (1E), full brightness (64), colour mode 0, 00, 02, the colour. No channel goes below
     /// 1, since black asks for random colours. Volatile: the save command (`50 55`) is never sent.
@@ -216,6 +232,10 @@ pub mod mouse {
                 Some((0x1B42, "ASUS ROG Azoth Extreme"))
             );
             assert_eq!(omni_keyboard(&[0x1A72]), None);
+            assert_eq!(
+                omni_mouse(&[0x1B42, 0x1C0E]),
+                Some("ASUS ROG Keris II Origin")
+            );
             let r = omni_keyboard_colour([0, 128, 255]);
             assert_eq!(
                 r[..13],

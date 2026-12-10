@@ -354,6 +354,9 @@ impl Board {
 
 pub(super) struct Link {
     found: Vec<&'static Driven>,
+    /// Product IDs paired to the ROG Omni receiver, asked once while it stays plugged in (empty
+    /// when it did not answer).
+    omni: Option<Vec<u16>>,
     boards: Vec<Arc<Board>>,
     workers: Vec<Worker>,
     /// The RAM modules, once the bus was searched (once per start).
@@ -474,6 +477,7 @@ impl Link {
             writes,
             models: Vec::new(),
             found: Vec::new(),
+            omni: None,
             boards: Vec::new(),
             workers: Vec::new(),
             ram: None,
@@ -519,48 +523,37 @@ impl Link {
                 })
             }));
         }
-        out.extend(self.omni_keyboard(list));
+        out.extend(self.omni_keyboard());
         out
     }
 
-    /// The keyboard paired to a ROG Omni receiver in `list`, asked of the receiver once while it
-    /// stays plugged in. It goes by its own product ID, since the receiver's ID is the paired
-    /// mouse's (driven from its protocol file); a receiver without a keyboard is kept as unread.
-    fn omni_keyboard(&self, list: &[HidInfo]) -> Option<Arc<Board>> {
-        let (vid, pid) = (mouse::VID, mouse::OMNI_PID);
-        if !list
-            .iter()
-            .any(|h| (h.vid, h.pid, h.usage_page) == (vid, pid, mouse::OMNI_KEYBOARD_PAGE))
-        {
-            return None;
-        }
-        if let Some(b) = self
+    /// The keyboard paired to the ROG Omni receiver. It goes by its own product ID, since the
+    /// receiver's ID is the paired mouse's (driven from its protocol file).
+    fn omni_keyboard(&self) -> Option<Arc<Board>> {
+        let (pid, name) = mouse::omni_keyboard(self.omni.as_deref()?)?;
+        let known = self
             .boards
             .iter()
-            .find(|b| matches!(b.family, Family::OmniKeyboard) || (b.vid, b.pid) == (vid, pid))
-        {
-            return Some(b.clone());
-        }
-        let keyboard = glint_transport::open_hid(vid, &[pid], mouse::OMNI_RECEIVER_PAGE, 1)
-            .and_then(|(mut r, _)| mouse::paired(&mut r))
-            .ok()
-            .and_then(|p| mouse::omni_keyboard(&p));
-        Some(Arc::new(match keyboard {
-            Some((pid, name)) => Board {
-                vid,
+            .find(|b| (b.vid, b.pid) == (mouse::VID, pid));
+        Some(known.cloned().unwrap_or_else(|| {
+            Arc::new(Board {
+                vid: mouse::VID,
                 pid,
                 name,
                 fixed: vec![1],
                 family: Family::OmniKeyboard,
-            },
-            None => Board {
-                vid,
-                pid,
-                name: "ASUS ROG Omni receiver",
-                fixed: Vec::new(),
-                family: Family::Unread,
-            },
+            })
         }))
+    }
+
+    /// A protocol device's name: through the ROG Omni receiver, its paired mouse's.
+    fn name(&self, d: &Driven) -> String {
+        match self.omni.as_deref().and_then(mouse::omni_mouse) {
+            Some(m) if (d.vid, d.pid) == (mouse::VID, mouse::OMNI_PID) => {
+                format!("{m} (Omni receiver)")
+            }
+            _ => d.name.to_string(),
+        }
     }
 
     /// The RAM lighting modules as one board while RAM lighting is on. The bus is opened and
@@ -618,7 +611,22 @@ impl Link {
         };
         self.listing = None;
         if let Some(list) = list {
-            let found = matching(&list, &self.models);
+            let (vid, pid) = (mouse::VID, mouse::OMNI_PID);
+            if !list.iter().any(|h| (h.vid, h.pid) == (vid, pid)) {
+                self.omni = None;
+            } else if self.omni.is_none() {
+                let paired = glint_transport::open_hid(vid, &[pid], mouse::OMNI_RECEIVER_PAGE, 1)
+                    .and_then(|(mut r, _)| mouse::paired(&mut r));
+                self.omni = Some(paired.unwrap_or_default());
+            }
+            let mut found = matching(&list, &self.models);
+            // a receiver paired only with a keyboard has no mouse to light
+            if let Some(p) = &self.omni
+                && !p.is_empty()
+                && p.iter().all(|&k| mouse::omni_keyboard(&[k]).is_some())
+            {
+                found.retain(|d| (d.vid, d.pid) != (vid, pid));
+            }
             let mut boards = self.boards_in(&list, on_event);
             boards.extend(self.ram(on_event));
             let same_files = found.len() == self.found.len()
@@ -636,7 +644,7 @@ impl Link {
                 let files = self
                     .found
                     .iter()
-                    .map(|d| (key(d), d.name.to_string(), d.leds, spots(d)));
+                    .map(|d| (key(d), self.name(d), d.leds, spots(d)));
                 let boards = self.boards.iter().flat_map(|b| {
                     b.outputs()
                         .enumerate()
