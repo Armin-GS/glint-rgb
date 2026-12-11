@@ -222,7 +222,11 @@ fn demo_setup() -> Setup {
     )];
     s.add_zones(glint_config::USB, &slash);
     s.set_mono(&[("usb:0B05:193B:slash".into(), true)]);
-    if let Some(h) = s.header.iter_mut().find(|h| h.address == "usb:0B05:193B:slash") {
+    if let Some(h) = s
+        .header
+        .iter_mut()
+        .find(|h| h.address == "usb:0B05:193B:slash")
+    {
         h.kept.battery = Some(true);
     }
     // a second saved layout, so the picker has a choice
