@@ -433,8 +433,9 @@ impl Layout {
             return;
         }
         let (kind, mut feat1, feat2) = probe.unwrap_or((0, 0, 0));
-        // white only, by model or by the one-zone red effect bit: one brightness, static mode
-        let white = model.white() || (kind != 0 && feat2 & ONE_ZONE_RED != 0);
+        // white only, by model or by the one-zone red effect bit of a known kind (four zones,
+        // per key, one zone): one brightness, static mode
+        let white = model.white() || (matches!(kind, 2..=4) && feat2 & ONE_ZONE_RED != 0);
         if model.no_direct() || white {
             self.keyboard = Some(Keyboard::Static { white });
             self.outputs.push(keys(1, Vec::new()));
@@ -1204,9 +1205,10 @@ mod tests {
         assert!(l.mono(0) && l.outputs.len() == 1);
         // the one-zone red effect bit marks any model white
         let ga402 = Model::new("ROG Zephyrus G14 GA402RJ", "GA402RJ");
-        let l = Layout::new(0x19B6, &ga402, Some((1, 0, 0x10)), None, None);
+        let l = Layout::new(0x19B6, &ga402, Some((4, 0, 0x10)), None, None);
         assert_eq!(l.keyboard, Some(Keyboard::Static { white: true }));
-        let l = Layout::new(0x19B6, &ga402, Some((1, 0, 0)), None, None);
+        // not on a kind the query does not name
+        let l = Layout::new(0x19B6, &ga402, Some((1, 0, 0x10)), None, None);
         assert_eq!(l.keyboard, Some(Keyboard::Single));
         assert!(!l.mono(0));
     }

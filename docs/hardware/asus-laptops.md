@@ -26,8 +26,8 @@ itself; nothing is sent to it.
 The keyboard answers a backlight query (output reports `5D B9`, `5D` "ASUS Tech.Inc.",
 `5D 05 20 31 00 20`, then feature report `5D` read back): byte 9 is its kind (`02` four zones,
 `03` per key, `04` or `00` one colour), byte 13 its parts (`01` logo, `02` lightbar, `80` rear
-strip), byte 14 more parts (`10` one-zone red effect: a white keyboard, when the kind is not
-`00`). A Strix or Scar keyboard that reports no parts has a logo and lightbar. Then:
+strip), byte 14 more parts (`10` one-zone red effect: a white keyboard, when the kind is
+`02`, `03` or `04`). A Strix or Scar keyboard that reports no parts has a logo and lightbar. Then:
 
 - Lamp array models with a lamp array: the lamp array.
 - `GA503`, `GU502`, the Slash models without one, and white keyboards (`GA401`, `FX517Z`,
