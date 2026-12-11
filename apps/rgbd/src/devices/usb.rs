@@ -34,6 +34,14 @@ const RAM_FRAME_MS: u64 = 80;
 /// Spacing of LEDs laid out on a grid, in mm.
 const PITCH: f32 = 19.0;
 
+/// Set when the PC wakes: the ROG Omni receiver is asked again which devices are paired.
+static WOKE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Called when the PC wakes.
+pub fn woke() {
+    WOKE.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
 /// What a device thread and the link share.
 #[derive(Default)]
 struct Mail {
@@ -50,6 +58,8 @@ struct Mail {
     write: bool,
     /// Settings a Slash bar keeps, sent before the next frame (`Command::Slash`).
     once: Vec<laptop::Kept>,
+    /// The device answered again after it did not (a wireless one woke).
+    woke: bool,
 }
 
 type Shared = Arc<(Mutex<Mail>, Condvar)>;
@@ -356,9 +366,11 @@ impl Board {
 
 pub(super) struct Link {
     found: Vec<&'static Driven>,
-    /// Product IDs paired to the ROG Omni receiver, asked once while it stays plugged in (empty
-    /// when it did not answer).
+    /// Product IDs paired to the ROG Omni receiver (empty when it never answered); asked when it
+    /// is plugged in, and again when the device list changes, the PC wakes or its mouse wakes.
     omni: Option<Vec<u16>>,
+    /// The devices plugged in at the last look, by IDs.
+    plugged: Vec<(u16, u16)>,
     boards: Vec<Arc<Board>>,
     workers: Vec<Worker>,
     /// The RAM modules, once the bus was searched (once per start).
@@ -484,6 +496,7 @@ impl Link {
             kept: Vec::new(),
             found: Vec::new(),
             omni: None,
+            plugged: Vec::new(),
             boards: Vec::new(),
             workers: Vec::new(),
             ram: None,
@@ -623,13 +636,30 @@ impl Link {
         self.listing = None;
         if let Some(list) = list {
             let (vid, pid) = (mouse::VID, mouse::OMNI_PID);
+            let mut plugged: Vec<_> = list.iter().map(|h| (h.vid, h.pid)).collect();
+            plugged.sort_unstable();
+            plugged.dedup();
+            let mouse_woke = self.workers.iter().any(|w| {
+                w.key == format!("{vid:04X}:{pid:04X}")
+                    && std::mem::take(&mut w.mail.0.lock().unwrap().woke)
+            });
+            let ask = plugged != self.plugged
+                || WOKE.swap(false, std::sync::atomic::Ordering::Relaxed)
+                || mouse_woke;
+            self.plugged = plugged;
+            let before = self.omni.clone();
             if !list.iter().any(|h| (h.vid, h.pid) == (vid, pid)) {
                 self.omni = None;
-            } else if self.omni.is_none() {
+            } else if self.omni.is_none() || ask {
                 let paired = glint_transport::open_hid(vid, &[pid], mouse::OMNI_RECEIVER_PAGE, 1)
                     .and_then(|(mut r, _)| mouse::paired(&mut r));
-                self.omni = Some(paired.unwrap_or_default());
+                // no answer keeps what the receiver said before
+                match paired {
+                    Ok(p) => self.omni = Some(p),
+                    Err(_) => _ = self.omni.get_or_insert_default(),
+                }
             }
+            let renamed = self.omni != before;
             let mut found = matching(&list, &self.models);
             // a receiver paired only with a keyboard has no mouse to light
             if let Some(p) = &self.omni
@@ -650,7 +680,7 @@ impl Link {
                     .iter()
                     .zip(&self.boards)
                     .all(|(a, b)| Arc::ptr_eq(a, b));
-            if !same_files || !same_boards {
+            if !same_files || !same_boards || renamed {
                 (self.found, self.boards) = (found, boards);
                 let files = self
                     .found
@@ -1183,8 +1213,13 @@ fn pump_every(
             continue;
         }
         let r = send(&colours);
+        let was = asleep;
         asleep = matches!(&r, Err(e) if e.kind() == io::ErrorKind::NotConnected);
-        lock.lock().unwrap().sent = (!asleep).then_some(r.is_ok());
+        {
+            let mut m = lock.lock().unwrap();
+            m.sent = (!asleep).then_some(r.is_ok());
+            m.woke |= was && !asleep;
+        }
         if !asleep {
             r?;
         }
@@ -1612,6 +1647,33 @@ fn send(d: &Driven, dev: &mut impl Hid, packet: &[u8], feature: bool) -> io::Res
 mod tests {
     use super::*;
     use glint_transport::Record;
+
+    #[test]
+    fn a_device_that_answers_again_is_marked_woke() {
+        let mail: Shared = Arc::default();
+        {
+            let mut m = mail.0.lock().unwrap();
+            m.colours = vec![vec![[1, 2, 3]]];
+            m.fresh = vec![true];
+        }
+        let mut calls = 0;
+        pump(
+            &mail,
+            1,
+            |_, n| n,
+            |_| {
+                calls += 1;
+                if calls == 1 {
+                    return Err(io::ErrorKind::NotConnected.into());
+                }
+                mail.0.lock().unwrap().quit = true;
+                Ok(())
+            },
+        )
+        .unwrap();
+        let m = mail.0.lock().unwrap();
+        assert!(m.woke && m.sent == Some(true));
+    }
 
     #[test]
     fn a_shared_product_id_is_driven_as_the_model_picked() {

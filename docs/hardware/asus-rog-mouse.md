@@ -63,9 +63,10 @@ device).
   colour), at most at the frame rate every device follows. A mouse that does not answer is
   asleep or off: it is asked again each second and gets the current colour once it answers.
   Settings, Diagnostics shows the rate the mouse reaches.
-- The receiver is asked once, when it is plugged in, which devices are paired (`01 A0 00 00`
-  on its usage page `FF02`); the mouse is named after its paired product ID, and a receiver
-  paired only with a keyboard shows no mouse.
+- The receiver is asked which devices are paired (`01 A0 00 00` on its usage page `FF02`)
+  when it is plugged in, and again when the device list changes, the PC wakes or its mouse
+  answers again after sleeping; with no answer it keeps what it said before. The mouse is named
+  after its paired product ID, and a receiver paired only with a keyboard shows no mouse.
 - The allowlist accepts only the rows marked allowed above; everything else is rejected before it
   reaches the device.
 

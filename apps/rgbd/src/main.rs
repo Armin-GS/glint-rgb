@@ -286,6 +286,7 @@ fn run() -> std::io::Result<()> {
                     let _ = all_done.recv_timeout(Duration::from_secs(3));
                 } else {
                     devices::smbus::woke();
+                    devices::usb::woke();
                     let _ = to_schedule.send(ScheduleMsg::Check); // a period may have begun during sleep
                 }
                 return true;

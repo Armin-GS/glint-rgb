@@ -708,8 +708,9 @@ impl Setup {
     /// Adds an output for each OpenRGB zone, Dynamic Lighting array or USB device (key, name, LEDs,
     /// spots), by its address `prefix` (`OPENRGB`, `LAMPS` or `USB`), not in the setup yet, holding
     /// one component of its LEDs: a strip, or laid out on its spots when their places are known
-    /// (a grid in OpenRGB or on a USB device, the lamp positions an array reports); returns
-    /// whether any was added. A USB device starts turned off. Outputs past each range's maximum
+    /// (a grid in OpenRGB or on a USB device, the lamp positions an array reports); one already
+    /// there takes its new name. Returns whether any was added or renamed. A USB device starts
+    /// turned off. Outputs past each range's maximum
     /// are left out. A zone that is gone keeps its output, so its place returns with it. A
     /// Gigabyte board's ARGB header n (key "048D:PPPP:n") takes over output n below
     /// `FIRST_NETWORK` with what is plugged into it and its places in every layout.
@@ -721,7 +722,12 @@ impl Setup {
         let mut added = false;
         for (key, name, leds, spots) in zones {
             let address = format!("{prefix}{key}");
-            if self.header.iter().any(|h| h.address == address) {
+            // names come from the daemon: a known device takes its new one
+            if let Some(h) = self.header.iter_mut().find(|h| h.address == address) {
+                if h.name != *name {
+                    h.name.clone_from(name);
+                    added = true;
+                }
                 continue;
             }
             let mut numbers = if prefix == LAMPS {
@@ -1302,6 +1308,16 @@ mod tests {
         ];
         assert!(s.add_zones(OPENRGB, &zones));
         assert!(!s.add_zones(OPENRGB, &zones[..1]), "already there");
+        let mut renamed = zones[..1].to_vec();
+        renamed[0].1 = "Renamed".into();
+        assert!(s.add_zones(OPENRGB, &renamed));
+        assert_eq!(
+            s.header
+                .iter()
+                .find(|h| h.name == "Renamed")
+                .map(|h| h.address.as_str()),
+            Some(format!("{OPENRGB}{}", zones[0].0).as_str())
+        );
         assert_eq!(
             s.numbers(),
             vec![4, FIRST_OPENRGB, FIRST_OPENRGB + 1, FIRST_OPENRGB + 2]
