@@ -1182,26 +1182,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     let connect = move || {
         if let Some(on_event) = pending.borrow_mut().take() {
             a.connect(on_event);
-            a.send(Command::Network(s.borrow().network()));
-            a.send(Command::Writes(s.borrow().writes()));
-            a.send(Command::Models(s.borrow().models()));
-            let numbers = s.borrow().numbers();
-            for n in numbers {
-                let mut s = s.borrow_mut();
-                let h = s.header_mut(n);
-                a.send(Command::Layout {
-                    header: n,
-                    layout: String::new(),
-                    points: h.points(),
-                    sizes: h.sizes(),
-                });
-                a.send(Command::Balance {
-                    header: n,
-                    gains: h.balance(),
-                    copies: h.copies(),
-                    channels: h.channels(),
-                    gamma: h.gamma(),
-                });
+            for c in glint_api::setup_commands(&s.borrow()) {
+                a.send(c);
             }
         }
     };

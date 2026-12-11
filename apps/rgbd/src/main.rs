@@ -215,6 +215,21 @@ fn run() -> std::io::Result<()> {
     let mut workers = Some(workers);
     if let Some(q) = &*queues.lock().unwrap() {
         q.send(Command::Owner(owner.clone()), None);
+        // the setup last saved, so every device resumes before a window opens; none before the
+        // first-run steps are done
+        let welcomed = glint_config::load::<glint_config::WindowState>(&dir.join("window.toml"))
+            .is_ok_and(|w| w.welcomed);
+        match glint_config::load::<glint_config::Setup>(&dir.join("setup.toml")) {
+            Ok(setup) if welcomed => {
+                for c in glint_api::setup_commands(&setup) {
+                    q.send(c, None);
+                }
+            }
+            Ok(_) => {}
+            Err(e) => outbox.lock().unwrap().send(Event::Problem(format!(
+                "Could not read the device setup: {e}"
+            ))),
+        }
     }
     outbox.lock().unwrap().send(Event::Owner(owner.clone()));
     let (o, q) = (outbox.clone(), queues.clone());

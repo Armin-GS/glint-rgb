@@ -550,9 +550,82 @@ fn connect() -> Result<(File, File), String> {
     Err("The Glint RGB background program did not start within 5 seconds.".into())
 }
 
+/// The commands that hand the daemon a setup: the outputs to light, their memory writes and
+/// models, and each output's places and colour calibration, in the layout in use and, by name, in
+/// every saved layout (a scene may name one). The UI sends them when it connects; the daemon sends
+/// them to itself at start, so every device resumes before a window opens.
+pub fn setup_commands(setup: &glint_config::Setup) -> Vec<Command> {
+    let mut s = setup.clone();
+    let mut out = vec![
+        Command::Network(s.network()),
+        Command::Writes(s.writes()),
+        Command::Models(s.models()),
+    ];
+    for n in s.numbers() {
+        let h = s.header_mut(n);
+        out.push(Command::Layout {
+            header: n,
+            layout: String::new(),
+            points: h.points(),
+            sizes: h.sizes(),
+        });
+        out.push(Command::Balance {
+            header: n,
+            gains: h.balance(),
+            copies: h.copies(),
+            channels: h.channels(),
+            gamma: h.gamma(),
+        });
+    }
+    for saved in &setup.layouts {
+        let mut s = setup.clone();
+        if !s.switch_layout(&saved.name) {
+            continue;
+        }
+        for n in s.numbers() {
+            let h = s.header_mut(n);
+            out.push(Command::Layout {
+                header: n,
+                layout: saved.name.clone(),
+                points: h.points(),
+                sizes: h.sizes(),
+            });
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_setup_becomes_its_outputs_places_and_saved_layouts() {
+        let mut setup = glint_config::Setup::default();
+        setup.add_zones(
+            glint_config::USB,
+            &[("0B05:1ACE".into(), "Mouse".into(), 3, Vec::new())],
+        );
+        setup.new_layout();
+        setup.rename_layout("Travel");
+        let mouse = setup.header.iter_mut().find(|h| h.name == "Mouse").unwrap();
+        mouse.off = false;
+        let n = mouse.number;
+        let c = setup_commands(&setup);
+        assert!(matches!(&c[0], Command::Network(list) if list.iter().any(|(m, _)| *m == n)));
+        let layouts: Vec<&str> = c
+            .iter()
+            .filter_map(|c| match c {
+                Command::Layout { header, layout, .. } if *header == n => Some(layout.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert!(layouts.contains(&"") && layouts.contains(&"Travel"));
+        assert!(
+            c.iter()
+                .any(|c| matches!(c, Command::Balance { header, .. } if *header == n))
+        );
+    }
 
     #[test]
     fn bad_or_oversized_messages_end_the_stream() {
