@@ -26,10 +26,13 @@ itself; nothing is sent to it.
 The keyboard answers a backlight query (output reports `5D B9`, `5D` "ASUS Tech.Inc.",
 `5D 05 20 31 00 20`, then feature report `5D` read back): byte 9 is its kind (`02` four zones,
 `03` per key, `04` or `00` one colour), byte 13 its parts (`01` logo, `02` lightbar, `80` rear
-strip). A Strix or Scar keyboard that reports no parts has a logo and lightbar. Then:
+strip), byte 14 more parts (`10` one-zone red effect: a white keyboard, when the kind is not
+`00`). A Strix or Scar keyboard that reports no parts has a logo and lightbar. Then:
 
 - Lamp array models with a lamp array: the lamp array.
-- `GA503`, `GU502` and the Slash models without one: the static mode command.
+- `GA503`, `GU502`, the Slash models without one, and white keyboards (`GA401`, `FX517Z`,
+  `FX516P`, `X13`, `GZ301VIC`, `FA617N`, `FA617X`, `GA502IU`, `HN7306`, `H760`, `H740`,
+  `M6500X`, or the `10` bit above): the static mode command.
 - Otherwise by kind: per key, four zones, or one colour.
 
 The lamp array is read once (feature report base+1: lamp count; for each lamp, base+2 with its
@@ -61,9 +64,9 @@ All keyboard commands are feature reports `5D` padded to the collection's length
 | XG Mobile | `5E` "ASUS Tech.Inc.", `5E E4 02` once at start; on a change `5E C5 50`, `5E BD 00 01` (on) or `5E C5 00`, `5E BD 00 00` (off) | Light on or off (lit above a quarter brightness) | Not documented; sent only when it changes |
 | TUF keyboard | ACPI method DEVS on device `00100056` (then `0010005A` when the first is not there) with `B3 00 R G B 00`, at most every 300 ms | Keyboard colour | Volatile (`B3` sets; `B4`, which also saves, is never sent) |
 
-The Slash bar, the matrix and the XG Mobile light have white LEDs: each colour becomes one
-brightness (0.299 red, 0.587 green, 0.114 blue). The Devices page shows no colour calibration
-for them.
+The Slash bar, the matrix and white keyboards have white LEDs: each colour becomes one
+brightness (0.299 red, 0.587 green, 0.114 blue). The XG Mobile light is only turned on or off.
+The Devices page shows no colour calibration for these.
 
 The bar cannot be asked whether it lights on battery or with the lid closed, so the Devices page
 shows each of its kept settings as last sent from Glint RGB, or as not sent from here (the bar

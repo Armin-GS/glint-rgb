@@ -282,8 +282,9 @@ pub fn collections(
     }
 }
 
-/// The keyboard's answer to the backlight query: (type, feature bits 1), none when it gave none.
-pub fn probe<H: Hid>(aura: &mut H, len: usize) -> Option<(u8, u8)> {
+/// The keyboard's answer to the backlight query: (type, feature bits 1, feature bits 2), none
+/// when it gave none.
+pub fn probe<H: Hid>(aura: &mut H, len: usize) -> Option<(u8, u8, u8)> {
     let query = [AURA, 0x05, 0x20, 0x31, 0x00, 0x20];
     for out in [&[AURA, 0xB9][..], &asus_tech(AURA), &query] {
         aura.write(out).ok()?;
@@ -291,7 +292,7 @@ pub fn probe<H: Hid>(aura: &mut H, len: usize) -> Option<(u8, u8)> {
     let mut r = vec![0u8; len.max(18)];
     r[0] = AURA;
     aura.get_feature(&mut r).ok()?;
-    (r[..4] == query[..4]).then_some((r[9], r[13]))
+    (r[..4] == query[..4]).then_some((r[9], r[13], r[14]))
 }
 
 fn asus_tech(id: u8) -> Vec<u8> {
@@ -344,7 +345,7 @@ impl Layout {
     pub fn new(
         pid: u16,
         model: &Model,
-        probe: Option<(u8, u8)>,
+        probe: Option<(u8, u8, u8)>,
         lamps: Option<(u8, usize, &[[i32; 2]])>,
         wide: Option<usize>,
     ) -> Self {
@@ -410,12 +411,13 @@ impl Layout {
     fn keyboard(
         &mut self,
         model: &Model,
-        probe: Option<(u8, u8)>,
+        probe: Option<(u8, u8, u8)>,
         lamps: Option<(u8, usize, &[[i32; 2]])>,
     ) {
         const LOGO: u8 = 0x01;
         const LIGHTBAR: u8 = 0x02;
         const REARGLOW: u8 = 0x80;
+        const ONE_ZONE_RED: u8 = 0x10;
         let keys = |leds: usize, spots| Output {
             part: Part::Keys,
             key: "keyboard",
@@ -430,14 +432,14 @@ impl Layout {
                 .push(keys(places.len(), self.lamp_spots.clone()));
             return;
         }
-        if model.no_direct() {
-            self.keyboard = Some(Keyboard::Static {
-                white: model.white(),
-            });
+        let (kind, mut feat1, feat2) = probe.unwrap_or((0, 0, 0));
+        // white only, by model or by the one-zone red effect bit: one brightness, static mode
+        let white = model.white() || (kind != 0 && feat2 & ONE_ZONE_RED != 0);
+        if model.no_direct() || white {
+            self.keyboard = Some(Keyboard::Static { white });
             self.outputs.push(keys(1, Vec::new()));
             return;
         }
-        let (kind, mut feat1) = probe.unwrap_or((0, 0));
         let old = feat1 == 0 && model.strix();
         if old {
             feat1 = LOGO | LIGHTBAR;
@@ -1042,7 +1044,7 @@ mod tests {
         let l = Layout::new(
             0x19B6,
             &g14(),
-            Some((4, 0)),
+            Some((4, 0, 0)),
             Some((0x40, 64, &places)),
             None,
         );
@@ -1150,7 +1152,7 @@ mod tests {
     fn per_key_keyboards_fill_their_buffer_by_key() {
         let strix = Model::new("ROG Strix SCAR 16 G634JZ", "G634JZ");
         // the G634 is a lamp array model; without the array it is per key by the query
-        let l = Layout::new(0x19B6, &strix, Some((3, 0x83)), None, None);
+        let l = Layout::new(0x19B6, &strix, Some((3, 0x83, 0)), None, None);
         assert_eq!(l.keyboard, Some(Keyboard::PerKey));
         let parts: Vec<_> = l.outputs.iter().map(|o| (o.key, o.leds)).collect();
         assert_eq!(
@@ -1195,13 +1197,28 @@ mod tests {
     }
 
     #[test]
+    fn white_keyboards_take_one_brightness_in_static_mode() {
+        let ga401 = Model::new("ROG Zephyrus G14 GA401IV", "GA401IV");
+        let l = Layout::new(0x1866, &ga401, Some((2, 0x02, 0)), None, None);
+        assert_eq!(l.keyboard, Some(Keyboard::Static { white: true }));
+        assert!(l.mono(0) && l.outputs.len() == 1);
+        // the one-zone red effect bit marks any model white
+        let ga402 = Model::new("ROG Zephyrus G14 GA402RJ", "GA402RJ");
+        let l = Layout::new(0x19B6, &ga402, Some((1, 0, 0x10)), None, None);
+        assert_eq!(l.keyboard, Some(Keyboard::Static { white: true }));
+        let l = Layout::new(0x19B6, &ga402, Some((1, 0, 0)), None, None);
+        assert_eq!(l.keyboard, Some(Keyboard::Single));
+        assert!(!l.mono(0));
+    }
+
+    #[test]
     fn the_backlight_query_reads_type_and_parts() {
         let mut h = Record::default();
         let mut answer = vec![0u8; 64];
         answer[..4].copy_from_slice(&[0x5D, 0x05, 0x20, 0x31]);
-        (answer[9], answer[13]) = (0x03, 0x83);
+        (answer[9], answer[13], answer[14]) = (0x03, 0x83, 0x10);
         h.replies.push_back(answer);
-        assert_eq!(probe(&mut h, 64), Some((0x03, 0x83)));
+        assert_eq!(probe(&mut h, 64), Some((0x03, 0x83, 0x10)));
         assert_eq!(h.sent[1][1..], *b"ASUS Tech.Inc.");
     }
 }
