@@ -347,6 +347,9 @@ pub struct SlashKept {
     /// The battery level dimming starts below, in percent (100: always; 0: 20).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub level: u8,
+    /// The user turned on changing these.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub open: bool,
 }
 
 impl SlashKept {

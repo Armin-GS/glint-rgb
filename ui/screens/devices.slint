@@ -2,9 +2,9 @@
 // devices and their ARGB headers) with what is plugged into it, and the other lighting devices
 // plugged in (Other devices), with the device report.
 import { Theme } from "../theme/steel.slint";
-import { ListItem, Card, HoldButton, TimedButton, IconButton, Chip, Tips } from "../components/basics.slint";
+import { ListItem, Card, HoldButton, TimedButton, IconButton, Chip } from "../components/basics.slint";
 import { ColourChoice } from "../components/colours.slint";
-import { LineEdit, SpinBox, ComboBox, Slider, Button, ScrollView, CheckBox } from "std-widgets.slint";
+import { LineEdit, SpinBox, ComboBox, Slider, Button, ScrollView, CheckBox, Switch } from "std-widgets.slint";
 
 export struct ComponentRow {
     name: string,
@@ -68,10 +68,11 @@ export struct HeaderView {
     // no colour, one brightness per LED: 0 no, 1 yes, 2 a Slash bar
     mono: int,
     // a Slash bar's own settings as last sent from here (on battery, lid closed, dim on low
-    // battery: 0 not sent from here, 1 off, 2 on) and the dimming's level (an index into
-    // KeptRow's levels)
-    kept: [int],
+    // battery; unticked when never sent), the dimming's level (an index into its list) and
+    // whether changing them is turned on
+    kept: [bool],
     dim-level: int,
+    kept-open: bool,
 }
 
 // A device plugged in that has or may have lighting.
@@ -264,49 +265,22 @@ component Hint inherits Text {
     wrap: word-wrap;
 }
 
-// One setting a Slash bar keeps: its switch, any control after it, and a tick once it was sent
-// from here (a ring: the bar keeps what was set before).
+// One setting a Slash bar keeps: its switch and any control after it.
 component KeptRow inherits HorizontalLayout {
     in property <string> text;
-    // 0 not sent from here, 1 off, 2 on
-    in property <int> state;
+    in property <bool> checked;
+    in property <bool> enabled;
     callback toggled(bool);
     spacing: 8px;
     height: 32px;
     CheckBox {
         text: root.text;
-        checked: root.state == 2;
+        checked: root.checked;
+        enabled: root.enabled;
         horizontal-stretch: 1;
         toggled => { root.toggled(self.checked); }
     }
     @children
-    mark := Rectangle {
-        width: 18px;
-        property <string> tip: root.state > 0 ? "Set from Glint RGB" : "Not set from Glint RGB yet: the bar keeps what was set before";
-        accessible-role: AccessibleRole.text;
-        accessible-label: self.tip;
-        TouchArea {
-            changed has-hover => { Tips.hover(self.has-hover, mark.tip, mark.absolute-position, mark.width, mark.height); }
-        }
-        if root.state == 0: Rectangle {
-            width: 12px;
-            height: 12px;
-            border-radius: 6px;
-            border-width: 1.5px;
-            border-color: Theme.text-low;
-        }
-        Path {
-            width: 16px;
-            height: 16px;
-            viewbox-width: 16;
-            viewbox-height: 16;
-            commands: "M 3 8.5 L 6.5 12 L 13 4.5";
-            stroke: Theme.verified;
-            stroke-width: 2px;
-            opacity: root.state > 0 ? 1 : 0;
-            animate opacity { duration: 250ms; }
-        }
-    }
 }
 
 // Colour calibration of one component: white balance (red, green and blue in percent of full) and
@@ -484,7 +458,7 @@ export component DevicesPage inherits Rectangle {
     // header number, index in its `models`
     callback set-output-model(int, int);
     // a Slash bar's setting (0 on battery, 1 lid closed, 2 dim switch: value 1 on; 3 the dimming
-    // level's index)
+    // level's index; 4 changing them turned on)
     callback set-output-kept(int, int, int);
     // network devices before the OpenRGB zones in `headers`
     in property <int> network-count;
@@ -802,24 +776,35 @@ export component DevicesPage inherits Rectangle {
                     VerticalLayout {
                         padding: 16px;
                         spacing: 4px;
-                        SectionTitle { text: "Kept by the Slash bar"; }
+                        HorizontalLayout {
+                            SectionTitle { text: "Slash controller"; vertical-alignment: center; horizontal-stretch: 1; }
+                            Switch {
+                                text: "Allow changes";
+                                checked: root.header.kept-open;
+                                toggled => { root.set-output-kept(root.number, 4, self.checked ? 1 : 0); }
+                            }
+                        }
                         Hint { text: "The bar keeps these itself, also while Glint RGB is closed. Each is sent once when you change it."; }
                         KeptRow {
                             text: "Light up on battery";
-                            state: root.header.kept[0];
+                            checked: root.header.kept[0];
+                            enabled: root.header.kept-open;
                             toggled(on) => { root.set-output-kept(root.number, 0, on ? 1 : 0); }
                         }
                         KeptRow {
                             text: "Light up with the lid closed";
-                            state: root.header.kept[1];
+                            checked: root.header.kept[1];
+                            enabled: root.header.kept-open;
                             toggled(on) => { root.set-output-kept(root.number, 1, on ? 1 : 0); }
                         }
                         KeptRow {
                             text: "Dim on low battery";
-                            state: root.header.kept[2];
+                            checked: root.header.kept[2];
+                            enabled: root.header.kept-open;
                             toggled(on) => { root.set-output-kept(root.number, 2, on ? 1 : 0); }
                             ComboBox {
                                 width: 120px;
+                                enabled: root.header.kept-open;
                                 model: ["below 10%", "below 20%", "below 30%", "below 40%", "below 50%", "always"];
                                 current-index: root.header.dim-level;
                                 selected => { root.set-output-kept(root.number, 3, self.current-index); }

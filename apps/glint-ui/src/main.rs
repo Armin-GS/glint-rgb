@@ -1672,6 +1672,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 return;
             };
             let (k, on) = (&mut h.kept, value == 1);
+            if which == 4 {
+                k.open = on;
+                return;
+            }
+            if !k.open {
+                return;
+            }
             let level = if k.level == 0 { 20 } else { k.level };
             let setting = match which {
                 0 => {

@@ -68,9 +68,9 @@ The Slash bar, the matrix and white keyboards have white LEDs: each colour becom
 brightness (0.299 red, 0.587 green, 0.114 blue). The XG Mobile light is only turned on or off.
 The Devices page shows no colour calibration for these.
 
-The bar cannot be asked whether it lights on battery or with the lid closed, so the Devices page
-shows each of its kept settings as last sent from Glint RGB, or as not sent from here (the bar
-keeps what another app set).
+The Slash controller's settings change only after "Allow changes" is turned on on its Devices
+page (off by default). It cannot be asked whether it lights on battery or with the lid closed,
+so the page shows each setting as last sent from Glint RGB (unticked when never sent from here).
 
 Never sent: the backlight power settings (`5D BD`), the brightness level (`5A BA C5 C4`), the
 apply command `5D B4`, the Slash and matrix save and built-in animation commands, and any other
