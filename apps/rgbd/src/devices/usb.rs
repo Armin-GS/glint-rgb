@@ -48,6 +48,8 @@ struct Mail {
     done: bool,
     /// Whether the device writes its memory (`Command::Writes`).
     write: bool,
+    /// Settings a Slash bar keeps, sent before the next frame (`Command::Slash`).
+    once: Vec<laptop::Kept>,
 }
 
 type Shared = Arc<(Mutex<Mail>, Condvar)>;
@@ -368,6 +370,8 @@ pub(super) struct Link {
     pub writes: Vec<String>,
     /// The model each device with several is driven as (`Command::Models`).
     pub models: Vec<(String, String)>,
+    /// Settings for a Slash bar by its output key, handed to its thread with its next frame.
+    kept: Vec<(String, laptop::Kept)>,
 }
 
 /// The key of a device's output: its IDs.
@@ -472,10 +476,12 @@ impl Link {
             sources: Vec::new(),
             saves: Vec::new(),
             models: Vec::new(),
+            mono: Vec::new(),
         });
         Self {
             writes,
             models: Vec::new(),
+            kept: Vec::new(),
             found: Vec::new(),
             omni: None,
             boards: Vec::new(),
@@ -585,6 +591,11 @@ impl Link {
         self.ram.clone().flatten()
     }
 
+    /// Keeps a setting for the Slash bar of output `key`; its thread sends it with the next frame.
+    pub fn slash(&mut self, key: String, setting: laptop::Kept) {
+        self.kept.push((key, setting));
+    }
+
     /// Sets the model each device with several is driven as; the list is read again at once.
     pub fn set_models(&mut self, chosen: Vec<(String, String)>) {
         if chosen != self.models {
@@ -672,6 +683,17 @@ impl Link {
                     b.outputs()
                         .filter_map(move |o| save.map(|d| (o.0, d.protocol.save_known)))
                 });
+                let mono = self.boards.iter().flat_map(|b| {
+                    let l = match &b.family {
+                        Family::Laptop(l) => Some(l),
+                        _ => None,
+                    };
+                    b.outputs().enumerate().filter_map(move |(ch, o)| {
+                        let l = l?;
+                        l.mono(ch)
+                            .then(|| (o.0, l.outputs[ch].part == laptop::Part::Slash))
+                    })
+                });
                 on_event(Event::Usb {
                     devices: files.chain(boards).collect(),
                     untested: untested.chain(untested_boards).collect(),
@@ -696,6 +718,7 @@ impl Link {
                         .map(|d| (key(d), models(d)))
                         .filter(|m| !m.1.is_empty())
                         .collect(),
+                    mono: mono.collect(),
                 });
             }
         }
@@ -712,6 +735,7 @@ impl Link {
         on_event: &impl Fn(Event),
     ) -> Option<bool> {
         let key = address.strip_prefix(glint_config::USB)?;
+        let output = key;
         // a board's channel: "VVVV:PPPP:board" or "VVVV:PPPP:n"
         let (key, part) = match key.rsplit_once(':') {
             Some((k, p)) if k.contains(':') => (k, Some(p)),
@@ -792,6 +816,11 @@ impl Link {
             k.strip_prefix(key)
                 .is_some_and(|r| r.is_empty() || r.starts_with(':'))
         });
+        m.once.extend(
+            self.kept
+                .extract_if(.., |(k, _)| k == output)
+                .map(|(_, s)| s),
+        );
         wake.notify_one();
         if held { None } else { m.sent }
     }
@@ -973,7 +1002,13 @@ fn stream_laptop(pid: u16, l: &laptop::Layout, mail: &Shared) -> io::Result<()> 
         mail,
         l.outputs.len(),
         |ch, _| usize::from(l.outputs[ch].leds),
-        |colours| d.frame(colours).map(drop),
+        |colours| {
+            let once = std::mem::take(&mut mail.0.lock().unwrap().once);
+            for k in once {
+                d.keep(k)?;
+            }
+            d.frame(colours).map(drop)
+        },
     )
 }
 
@@ -1107,6 +1142,8 @@ fn pump_every(
     let mut colours = vec![Vec::new(); channels];
     let (mut shown, mut sent_at) = (None::<Vec<Vec<[u8; 3]>>>, Instant::now());
     loop {
+        // settings to send go out with the frame, even an unchanged one
+        let once;
         {
             let mut m = lock.lock().unwrap();
             let after = if asleep { REFRESH } else { repeat };
@@ -1140,8 +1177,9 @@ fn pump_every(
                 sent_at = Instant::now();
                 continue;
             }
+            once = !m.once.is_empty();
         }
-        if !asleep && shown.as_ref() == Some(&colours) && sent_at.elapsed() < repeat {
+        if !asleep && !once && shown.as_ref() == Some(&colours) && sent_at.elapsed() < repeat {
             continue;
         }
         let r = send(&colours);

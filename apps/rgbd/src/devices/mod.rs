@@ -116,7 +116,9 @@ pub struct Quit;
 pub fn for_network(command: &Command) -> bool {
     let net = |h: &u8| *h >= glint_config::FIRST_NETWORK;
     match command {
-        Command::Network(_) | Command::Writes(_) | Command::Models(_) => true,
+        Command::Network(_) | Command::Writes(_) | Command::Models(_) | Command::Slash { .. } => {
+            true
+        }
         Command::Layout { header, .. }
         | Command::Balance { header, .. }
         | Command::Colour { header, .. } => net(header),

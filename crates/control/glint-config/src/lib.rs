@@ -326,6 +326,33 @@ pub struct HeaderSetup {
     /// The model the user picked among `models` (empty: the first).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub model: String,
+    /// A USB output with no colour, one brightness per LED: 0 no, 1 yes, 2 a Slash bar (from
+    /// the daemon).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub mono: u8,
+    /// The settings a Slash bar keeps, as last sent from here.
+    #[serde(default, skip_serializing_if = "SlashKept::unset")]
+    pub kept: SlashKept,
+}
+
+/// Settings a Slash bar keeps itself, as last sent from Glint RGB (none: not sent from here).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct SlashKept {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub battery: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lid: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dim: Option<bool>,
+    /// The battery level dimming starts below, in percent (100: always; 0: 20).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub level: u8,
+}
+
+impl SlashKept {
+    fn unset(&self) -> bool {
+        *self == Self::default()
+    }
 }
 
 fn is_zero(v: &u8) -> bool {
@@ -799,6 +826,24 @@ impl Setup {
                 (h.save, changed) = (save, true);
                 h.write &= save != 0;
             }
+        }
+        changed
+    }
+
+    /// Marks each USB output with no colour from `(address, Slash bar)`. Whether anything changed.
+    pub fn set_mono(&mut self, mono: &[(String, bool)]) -> bool {
+        let mut changed = false;
+        for h in self
+            .header
+            .iter_mut()
+            .filter(|h| h.address.starts_with(USB))
+        {
+            let m = mono
+                .iter()
+                .find(|m| m.0 == h.address)
+                .map_or(0, |m| 1 + u8::from(m.1));
+            changed |= h.mono != m;
+            h.mono = m;
         }
         changed
     }

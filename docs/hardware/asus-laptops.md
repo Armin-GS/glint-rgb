@@ -52,6 +52,9 @@ All keyboard commands are feature reports `5D` padded to the collection's length
 | Static mode | `5D B3 00 00 R G B EB 00 00 R G B`, then `5D B5 00 00 00`, at most every 300 ms; black is sent as `01 01 01` (black asks for random colours); white keyboards take the brightness on red | Keyboard colour | Shown until the next; the apply command `5D B4` is never sent |
 | Slash start | `5E` (or `5D`) "ASUS Tech.Inc.", `C2`, `D1 01 00 01`, `D8 02 00 01 00` (lighting on), `D2 02 01 08 AC`, `D3 03 01 08 AC FF FF 01 05 FF FF`, `D4 00 00 01 AC`, once at start | Wakes the bar and selects its custom pattern | Not documented; sent once, never in the frame loop |
 | Slash segments | `D3 00 00`, the segment count, one brightness byte a segment | Brightness of each segment | Volatile |
+| Slash on battery | `D8 01 00 01`, then `00` (lit) or `80` (dark on battery) | Whether the bar lights on battery power | Kept by the bar; sent once when the user changes it |
+| Slash lid closed | `D8 00 00 02 A5`, then `00` (lit) or `80` (dark with the lid closed) | Whether the bar lights with the lid closed | Kept by the bar; sent once when the user changes it |
+| Slash dimming | `D5 00 00 03`, then `00` (on) or `80` (off) and the battery level in percent (`FF`: always); when the switch changes, the record `A8` is read (`D2 02 01 08 A8`, then a feature read) and written back as `D3 03` with byte 8 set to `01` (on) or `00` (off), unless it is empty, and the custom pattern is selected again (the last three start packets) | Dims the bar below the battery level | Kept by the bar; sent once when the user changes it |
 | Matrix start | `5E` "ASUS Tech.Inc.", `C3 01 00` (display on), `C0 04 03` (full brightness), `C4 01 80` (built-in animation off), once at start | Lets the matrix show frames | Volatile |
 | Matrix frame | `5E C0 02`, the first LED plus 1 and the count (2 bytes each), one brightness byte an LED, a report per page; then `C0 03` | Brightness of every LED | Volatile |
 | Rear light | output reports `5D B3 00 00 R G B EB 00 00 R G B` and `5D B5 00 00 00`, at most every 300 ms | Light colour | As the static mode |
@@ -59,7 +62,12 @@ All keyboard commands are feature reports `5D` padded to the collection's length
 | TUF keyboard | ACPI method DEVS on device `00100056` (then `0010005A` when the first is not there) with `B3 00 R G B 00`, at most every 300 ms | Keyboard colour | Volatile (`B3` sets; `B4`, which also saves, is never sent) |
 
 The Slash bar, the matrix and the XG Mobile light have white LEDs: each colour becomes one
-brightness (0.299 red, 0.587 green, 0.114 blue).
+brightness (0.299 red, 0.587 green, 0.114 blue). The Devices page shows no colour calibration
+for them.
+
+The bar cannot be asked whether it lights on battery or with the lid closed, so the Devices page
+shows each of its kept settings as last sent from Glint RGB, or as not sent from here (the bar
+keeps what another app set).
 
 Never sent: the backlight power settings (`5D BD`), the brightness level (`5A BA C5 C4`), the
 apply command `5D B4`, the Slash and matrix save and built-in animation commands, and any other

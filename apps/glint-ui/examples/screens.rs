@@ -213,6 +213,18 @@ fn demo_setup() -> Setup {
         ("usb:1532:0241".into(), true),
         ("usb:048D:5711:zone5".into(), false),
     ]);
+    // a Slash bar: no colour, one of its own settings sent from here
+    let slash = [(
+        "0B05:193B:slash".to_string(),
+        "ASUS Slash lighting".to_string(),
+        7,
+        Vec::new(),
+    )];
+    s.add_zones(glint_config::USB, &slash);
+    s.set_mono(&[("usb:0B05:193B:slash".into(), true)]);
+    if let Some(h) = s.header.iter_mut().find(|h| h.address == "usb:0B05:193B:slash") {
+        h.kept.battery = Some(true);
+    }
     // a second saved layout, so the picker has a choice
     s.new_layout();
     s.rename_layout("Travel");
@@ -577,6 +589,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             (5, "devices-lamps"),
             (5, "devices-risky"),
             (5, "devices-usb"),
+            (5, "devices-slash"),
             (1, "effects-game"),
             (1, "effects-favourites"),
             (1, "effects-dota"),
@@ -643,6 +656,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
                 "devices-lamps" => 12,
                 "devices-usb" => 16,
                 "devices-risky" => 17,
+                "devices-slash" => 20,
                 _ => 13,
             });
             ui.set_openrgb_state(if name == "devices-openrgb" { 2 } else { 0 });

@@ -328,6 +328,16 @@ pub fn read_lamps<H: Hid>(lamps: &mut H, len: usize) -> Option<(u8, Vec<[i32; 2]
 }
 
 impl Layout {
+    /// Whether output `i` takes one brightness per LED and no colour: the Slash bar, the
+    /// Matrix, the dock and a white-only keyboard.
+    pub fn mono(&self, i: usize) -> bool {
+        self.outputs.get(i).is_some_and(|o| match o.part {
+            Part::Slash | Part::Matrix | Part::Dock => true,
+            Part::Keys => matches!(self.keyboard, Some(Keyboard::Static { white: true })),
+            _ => false,
+        })
+    }
+
     /// The layout of a device of product `pid`: `probe` is the keyboard's answer to the backlight
     /// query, `lamps` its lamp array (report base, feature length, lamp places in µm), `wide` the
     /// length of its wide collection's reports when it has one.
@@ -551,6 +561,18 @@ fn report(bytes: &[u8], len: usize) -> Vec<u8> {
     r
 }
 
+/// A setting the Slash bar keeps itself, also while no app runs.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Kept {
+    /// Lit on battery power.
+    Battery(bool),
+    /// Lit with the lid closed.
+    Lid(bool),
+    /// Dimmed below `level` percent of battery (100: always); `switched` when the switch itself
+    /// changed, which also sets the bar's own record of it.
+    Dim { on: bool, level: u8, switched: bool },
+}
+
 /// The opened collections of one laptop device and what was last sent to them.
 pub struct Driver<H: Hid> {
     pub layout: Layout,
@@ -632,14 +654,10 @@ impl<H: Hid> Driver<H> {
                 &[id, 0xC2],
                 &[id, 0xD1, 0x01, 0x00, 0x01],
                 &[id, 0xD8, 0x02, 0x00, 0x01, 0x00],
-                &[id, 0xD2, 0x02, 0x01, 0x08, 0xAC],
-                &[
-                    id, 0xD3, 0x03, 0x01, 0x08, 0xAC, 0xFF, 0xFF, 0x01, 0x05, 0xFF, 0xFF,
-                ],
-                &[id, 0xD4, 0x00, 0x00, 0x01, 0xAC],
             ] {
                 self.wide(p)?;
             }
+            self.slash_custom(id)?;
         }
         if self.layout.matrix.is_some() {
             for p in [
@@ -656,6 +674,64 @@ impl<H: Hid> Driver<H> {
             self.wide(&[WIDE, 0xE4, 0x02])?;
         }
         Ok(())
+    }
+
+    /// Selects the Slash bar's custom pattern, which the frames fill.
+    fn slash_custom(&mut self, id: u8) -> io::Result<()> {
+        for p in [
+            &[id, 0xD2, 0x02, 0x01, 0x08, 0xAC][..],
+            &[
+                id, 0xD3, 0x03, 0x01, 0x08, 0xAC, 0xFF, 0xFF, 0x01, 0x05, 0xFF, 0xFF,
+            ],
+            &[id, 0xD4, 0x00, 0x00, 0x01, 0xAC],
+        ] {
+            self.wide(p)?;
+        }
+        Ok(())
+    }
+
+    /// Sends one setting the Slash bar keeps, on the user's change and never with the frames.
+    pub fn keep(&mut self, k: Kept) -> io::Result<()> {
+        let Some((id, _)) = self.layout.slash else {
+            return Ok(());
+        };
+        let off = |on: bool| if on { 0x00 } else { 0x80 };
+        match k {
+            Kept::Battery(on) => self.wide(&[id, 0xD8, 0x01, 0x00, 0x01, off(on)]),
+            Kept::Lid(on) => self.wide(&[id, 0xD8, 0x00, 0x00, 0x02, 0xA5, off(on)]),
+            Kept::Dim {
+                on,
+                level,
+                switched,
+            } => {
+                let level = if level >= 100 { 0xFF } else { level };
+                self.wide(&[id, 0xD5, 0x00, 0x00, 0x03, off(on), level])?;
+                if switched {
+                    self.slash_flag(id, 0xA8, on)?;
+                    // reading a record selects it: the frames' pattern is selected again
+                    self.slash_custom(id)?;
+                }
+                Ok(())
+            }
+        }
+    }
+
+    /// Sets the flag byte of one of the Slash bar's records: the record is read and written back
+    /// with only that byte changed; an empty record is left alone.
+    fn slash_flag(&mut self, id: u8, record: u8, on: bool) -> io::Result<()> {
+        let Some((h, len)) = &mut self.wide else {
+            return Ok(());
+        };
+        let ask = report(&[id, 0xD2, 0x02, 0x01, 0x08, record], *len);
+        h.send_feature(&ask)?;
+        let mut r = ask;
+        h.get_feature(&mut r)?;
+        if r[6..12].iter().all(|&b| b == 0) {
+            return Ok(());
+        }
+        r[1..3].copy_from_slice(&[0xD3, 0x03]);
+        r[8] = u8::from(on);
+        h.send_feature(&r)
     }
 
     /// Sends the colours of each output (in `layout.outputs` order); false when nothing went out
@@ -1032,6 +1108,42 @@ mod tests {
         assert!(sent.iter().all(|r| r.len() == 128 && r[0] == 0x5E));
         assert_eq!(sent[3][..6], [0x5E, 0xD8, 0x02, 0x00, 0x01, 0x00]);
         assert_eq!(sent[7][..12], [0x5E, 0xD3, 0, 0, 7, 255, 76, 0, 0, 0, 0, 0]);
+    }
+
+    #[test]
+    fn slash_keeps_its_settings() {
+        let l = Layout::new(MATRIX_PID, &g14(), None, None, Some(128));
+        assert!(l.mono(0));
+        let mut d = Driver::new(l, None, None, Some((Record::default(), 128)), None);
+        d.keep(Kept::Battery(true)).unwrap();
+        d.keep(Kept::Lid(false)).unwrap();
+        d.keep(Kept::Dim {
+            on: true,
+            level: 100,
+            switched: false,
+        })
+        .unwrap();
+        let mut record = vec![0u8; 128];
+        record[..12].copy_from_slice(&[0x5E, 0xD2, 0x02, 0x01, 0x08, 0xA8, 1, 2, 0, 4, 5, 6]);
+        d.wide.as_mut().unwrap().0.replies.push_back(record);
+        d.keep(Kept::Dim {
+            on: true,
+            level: 20,
+            switched: true,
+        })
+        .unwrap();
+        let sent = &d.wide.as_ref().unwrap().0.sent;
+        assert_eq!(sent[0][..6], [0x5E, 0xD8, 0x01, 0x00, 0x01, 0x00]);
+        assert_eq!(sent[1][..7], [0x5E, 0xD8, 0x00, 0x00, 0x02, 0xA5, 0x80]);
+        assert_eq!(sent[2][..7], [0x5E, 0xD5, 0x00, 0x00, 0x03, 0x00, 0xFF]);
+        assert_eq!(sent[3][..7], [0x5E, 0xD5, 0x00, 0x00, 0x03, 0x00, 20]);
+        assert_eq!(sent[4][..6], [0x5E, 0xD2, 0x02, 0x01, 0x08, 0xA8]);
+        assert_eq!(
+            sent[5][..12],
+            [0x5E, 0xD3, 0x03, 0x01, 0x08, 0xA8, 1, 2, 1, 4, 5, 6]
+        );
+        assert_eq!(sent[6][..6], [0x5E, 0xD2, 0x02, 0x01, 0x08, 0xAC]);
+        assert_eq!(sent.len(), 9);
     }
 
     #[test]

@@ -618,6 +618,28 @@ pub fn run(
                 }
                 writes = keys;
             }
+            Command::Slash { key, setting } => {
+                use glint_api::SlashSetting as S;
+                use glint_devices::vendors::asus_laptop::Kept;
+                if let Some(Link::Usb(k)) = &mut link {
+                    k.slash(
+                        key,
+                        match setting {
+                            S::Battery(on) => Kept::Battery(on),
+                            S::Lid(on) => Kept::Lid(on),
+                            S::Dim {
+                                on,
+                                level,
+                                switched,
+                            } => Kept::Dim {
+                                on,
+                                level,
+                                switched,
+                            },
+                        },
+                    );
+                }
+            }
             Command::Models(chosen) => {
                 if let Some(Link::Usb(k)) = &mut link {
                     k.set_models(chosen.clone());

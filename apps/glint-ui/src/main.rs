@@ -29,7 +29,7 @@ thread_local! {
     /// Adds outputs for OpenRGB zones, Dynamic Lighting arrays or USB devices (by address prefix)
     /// new to the setup, and marks the USB devices at the given addresses untested (set once the
     /// setup handlers exist).
-    static ADD_ZONES: RefCell<Option<Box<dyn Fn(&str, &[(String, String, u16, Vec<[f32; 2]>)], &[String], &[(String, String)], &[(String, u8)], &[(String, bool)], &[(String, Vec<String>)])>>> = const { RefCell::new(None) };
+    static ADD_ZONES: RefCell<Option<Box<dyn Fn(&str, &[(String, String, u16, Vec<[f32; 2]>)], &[String], &[(String, String)], &[(String, u8)], &[(String, bool)], &[(String, Vec<String>)], &[(String, bool)])>>> = const { RefCell::new(None) };
     /// The schedule as the daemon last sent it (edits apply here first), the period on and the
     /// hold; UI thread only.
     static SCHEDULE: RefCell<(Schedule, Option<usize>, Option<u16>)> = RefCell::default();
@@ -269,16 +269,18 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 Event::OpenRgb(zones) => {
                     ui.set_openrgb_state(if zones.is_empty() { 1 } else { 2 });
                     ADD_ZONES.with_borrow(|add| {
-                        add.as_ref()
-                            .map(|add| add(glint_config::OPENRGB, &zones, &[], &[], &[], &[], &[]))
+                        add.as_ref().map(|add| {
+                            add(glint_config::OPENRGB, &zones, &[], &[], &[], &[], &[], &[])
+                        })
                     });
                 }
                 // a list kept from before another app took the devices says nothing now
                 Event::Lamps { arrays, available } if ui.get_owner().is_empty() => {
                     ui.set_lamps_state(if available { 2 } else { 1 });
                     ADD_ZONES.with_borrow(|add| {
-                        add.as_ref()
-                            .map(|add| add(glint_config::LAMPS, &arrays, &[], &[], &[], &[], &[]))
+                        add.as_ref().map(|add| {
+                            add(glint_config::LAMPS, &arrays, &[], &[], &[], &[], &[], &[])
+                        })
                     });
                 }
                 Event::Lamps { .. } => {}
@@ -289,6 +291,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     sources,
                     saves,
                     models,
+                    mono,
                 } if ui.get_owner().is_empty() => {
                     ui.set_scanned(true);
                     let usb = |k: &String| format!("{}{k}", glint_config::USB);
@@ -297,6 +300,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     let sources: Vec<_> = sources.into_iter().map(|(k, s)| (usb(&k), s)).collect();
                     let saves: Vec<_> = saves.into_iter().map(|(k, s)| (usb(&k), s)).collect();
                     let models: Vec<_> = models.into_iter().map(|(k, m)| (usb(&k), m)).collect();
+                    let mono: Vec<_> = mono.into_iter().map(|(k, m)| (usb(&k), m)).collect();
                     ADD_ZONES.with_borrow(|add| {
                         add.as_ref().map(|add| {
                             add(
@@ -307,6 +311,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                                 &sources,
                                 &saves,
                                 &models,
+                                &mono,
                             )
                         })
                     });
@@ -1530,7 +1535,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     };
     let (c, s) = (change_network.clone(), setup.clone());
     ADD_ZONES.set(Some(Box::new(
-        move |prefix, zones, untested, risky, sources, saves, models| {
+        move |prefix, zones, untested, risky, sources, saves, models, mono| {
             let apply = |s: &mut Setup| {
                 let added = s.add_zones(prefix, zones);
                 let usb = prefix == glint_config::USB;
@@ -1539,6 +1544,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                     | (usb && s.set_sources(sources))
                     | (usb && s.set_saves(saves))
                     | (usb && s.set_models(models))
+                    | (usb && s.set_mono(mono))
                     || added
             };
             if apply(&mut s.borrow().clone()) {
@@ -1656,6 +1662,51 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     ui.on_set_output_model(move |n, i| {
         c(header_number(n), true, &|h| {
             h.model = h.models.get(i as usize).cloned().unwrap_or_default()
+        })
+    });
+    let (c, a) = (change_output.clone(), api.clone());
+    ui.on_set_output_kept(move |n, which, value| {
+        use glint_api::SlashSetting as S;
+        c(header_number(n), true, &|h| {
+            let Some(key) = h.address.strip_prefix(glint_config::USB) else {
+                return;
+            };
+            let (k, on) = (&mut h.kept, value == 1);
+            let level = if k.level == 0 { 20 } else { k.level };
+            let setting = match which {
+                0 => {
+                    k.battery = Some(on);
+                    S::Battery(on)
+                }
+                1 => {
+                    k.lid = Some(on);
+                    S::Lid(on)
+                }
+                2 => {
+                    k.dim = Some(on);
+                    S::Dim {
+                        on,
+                        level,
+                        switched: true,
+                    }
+                }
+                _ => {
+                    k.level = views::SLASH_LEVELS
+                        .get(value as usize)
+                        .copied()
+                        .unwrap_or(20);
+                    // the level goes with the switch's state: one not sent from here goes as off
+                    S::Dim {
+                        on: *k.dim.get_or_insert(false),
+                        level: k.level,
+                        switched: false,
+                    }
+                }
+            };
+            a.send(Command::Slash {
+                key: key.to_string(),
+                setting,
+            });
         })
     });
     let c = change_output.clone();

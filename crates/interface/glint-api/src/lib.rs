@@ -23,7 +23,7 @@ pub const EVENT_PIPE: &str = "glint-rgb-events";
 /// the daemon while it runs, whether a window is open or not.
 pub const CONTROL_PIPE: &str = "glint-rgb-control";
 /// Raised whenever a message changes shape.
-pub const API_VERSION: u32 = 52;
+pub const API_VERSION: u32 = 53;
 
 /// The Task Scheduler task that starts `rgbd` at logon with administrator rights; the UI starts
 /// it through the task too when it exists.
@@ -158,6 +158,9 @@ pub enum Command {
     /// The model each USB device that several models share is driven as: its key (as in
     /// `Event::Usb`) and the model's name. Sent when the UI starts and when one changes.
     Models(Vec<(String, String)>),
+    /// A setting a Slash bar keeps itself (its key, as in `Event::Usb`), sent to it once, with
+    /// its next frame; sent when the user changes it.
+    Slash { key: String, setting: SlashSetting },
     /// Replaces the week schedule (the daemon keeps it and runs it).
     SetSchedule(Schedule),
     /// Ends the hold a change by hand put on the schedule.
@@ -180,6 +183,18 @@ pub enum Command {
 }
 
 /// The schedule's lighting made ready for a device worker: a scene or effect as its layers.
+/// A setting a Slash bar keeps itself.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub enum SlashSetting {
+    /// Lit on battery power.
+    Battery(bool),
+    /// Lit with the lid closed.
+    Lid(bool),
+    /// Dimmed below a battery level in percent (100: always), and whether the switch itself
+    /// changed (false: only the level).
+    Dim { on: bool, level: u8, switched: bool },
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub enum Shown {
     Off,
@@ -279,6 +294,10 @@ pub enum Event {
         /// names, the one driven when none was picked first.
         #[serde(default)]
         models: Vec<(String, Vec<String>)>,
+        /// The outputs that take one brightness per LED and no colour, and whether each is a
+        /// Slash bar (which keeps the settings of `Command::Slash`).
+        #[serde(default)]
+        mono: Vec<(String, bool)>,
     },
     /// The lighting app that owns the devices now, by its image name without ".exe" (none: Glint
     /// RGB drives them itself), on connect and on change.

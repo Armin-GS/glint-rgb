@@ -104,10 +104,23 @@ pub fn header_view(setup: &mut Setup, number: u8, blinking: &[[u16; 3]]) -> Head
                 .collect::<Vec<slint::SharedString>>(),
         )),
         model: h.models.iter().position(|m| *m == h.model).unwrap_or(0) as i32,
+        mono: i32::from(h.mono),
+        kept: ModelRc::new(VecModel::from(
+            [h.kept.battery, h.kept.lid, h.kept.dim]
+                .map(|k| k.map_or(0, |on| 1 + i32::from(on)))
+                .to_vec(),
+        )),
+        dim_level: SLASH_LEVELS
+            .iter()
+            .position(|&l| l == if h.kept.level == 0 { 20 } else { h.kept.level })
+            .unwrap_or(1) as i32,
     };
     mark_blinking(&mut view, blinking);
     view
 }
+
+/// The battery levels a Slash bar dims below, in percent (100: always), as KeptRow lists them.
+pub const SLASH_LEVELS: [u8; 6] = [10, 20, 30, 40, 50, 100];
 
 /// Sets the `identifying` flags of a header and its components from the running blinks.
 pub fn mark_blinking(view: &mut HeaderView, blinking: &[[u16; 3]]) {
