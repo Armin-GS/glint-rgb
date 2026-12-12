@@ -146,6 +146,134 @@ pub fn is_elevated() -> bool {
     }
 }
 
+/// Runs `f` with this thread's file access checked as the signed-in user's without administrator
+/// rights, when the process runs elevated: a link or junction planted in a folder the user can
+/// write (the settings folder, a game's folder) then reaches only what the user could reach
+/// anyway. Not elevated, `f` runs as it is; elevated without such a token, nothing runs.
+pub fn as_user<T>(f: impl FnOnce() -> io::Result<T>) -> io::Result<T> {
+    use windows_sys::Win32::{Security::RevertToSelf, System::Threading::SetThreadToken};
+    struct Revert;
+    impl Drop for Revert {
+        fn drop(&mut self) {
+            // SAFETY: ends this thread's impersonation; harmless when there is none
+            unsafe { RevertToSelf() };
+        }
+    }
+    static TOKEN: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
+    let token = *TOKEN.get_or_init(|| {
+        if is_elevated() {
+            user_token().map(|h| h as usize)
+        } else {
+            Some(0)
+        }
+    });
+    match token {
+        Some(0) => f(),
+        None => Err(io::Error::other(
+            "could not drop administrator rights for file access",
+        )),
+        Some(h) => {
+            // SAFETY: the token lives for the whole process; a null thread means this thread
+            if unsafe { SetThreadToken(std::ptr::null(), h as _) } == 0 {
+                return Err(io::Error::last_os_error());
+            }
+            let _revert = Revert;
+            f()
+        }
+    }
+}
+
+/// An impersonation copy of this process's token with Administrators deny-only, no privileges
+/// but traverse, and medium integrity: what the same user has without elevation.
+fn user_token() -> Option<windows_sys::Win32::Foundation::HANDLE> {
+    use windows_sys::Win32::{
+        Foundation::CloseHandle,
+        Security::*,
+        System::{
+            SystemServices::SE_GROUP_INTEGRITY,
+            Threading::{GetCurrentProcess, OpenProcessToken},
+        },
+    };
+    let sid = |kind| {
+        let mut buf = vec![0u8; SECURITY_MAX_SID_SIZE as usize];
+        let mut len = SECURITY_MAX_SID_SIZE;
+        // SAFETY: the buffer holds the largest SID
+        (unsafe {
+            CreateWellKnownSid(
+                kind,
+                std::ptr::null_mut(),
+                buf.as_mut_ptr().cast(),
+                &mut len,
+            )
+        } != 0)
+            .then_some(buf)
+    };
+    let (mut admins, mut medium) = (sid(WinBuiltinAdministratorsSid)?, sid(WinMediumLabelSid)?);
+    let (mut own, mut restricted, mut imp) = (
+        std::ptr::null_mut(),
+        std::ptr::null_mut(),
+        std::ptr::null_mut(),
+    );
+    // SAFETY: every handle opened here is closed, except the returned one; the SIDs outlive the calls
+    unsafe {
+        if OpenProcessToken(
+            GetCurrentProcess(),
+            TOKEN_DUPLICATE | TOKEN_QUERY | TOKEN_ASSIGN_PRIMARY | TOKEN_ADJUST_DEFAULT,
+            &mut own,
+        ) == 0
+        {
+            return None;
+        }
+        let deny = SID_AND_ATTRIBUTES {
+            Sid: admins.as_mut_ptr().cast(),
+            Attributes: 0,
+        };
+        let ok = CreateRestrictedToken(
+            own,
+            DISABLE_MAX_PRIVILEGE,
+            1,
+            &deny,
+            0,
+            std::ptr::null(),
+            0,
+            std::ptr::null(),
+            &mut restricted,
+        ) != 0
+            && DuplicateTokenEx(
+                restricted,
+                TOKEN_IMPERSONATE | TOKEN_QUERY | TOKEN_ADJUST_DEFAULT,
+                std::ptr::null(),
+                SecurityImpersonation,
+                TokenImpersonation,
+                &mut imp,
+            ) != 0;
+        CloseHandle(own);
+        if !restricted.is_null() {
+            CloseHandle(restricted);
+        }
+        let label = TOKEN_MANDATORY_LABEL {
+            Label: SID_AND_ATTRIBUTES {
+                Sid: medium.as_mut_ptr().cast(),
+                Attributes: SE_GROUP_INTEGRITY as u32,
+            },
+        };
+        if ok
+            && SetTokenInformation(
+                imp,
+                TokenIntegrityLevel,
+                (&raw const label).cast(),
+                size_of::<TOKEN_MANDATORY_LABEL>() as u32 + medium.len() as u32,
+            ) != 0
+        {
+            return Some(imp);
+        }
+        if !imp.is_null() {
+            CloseHandle(imp);
+        }
+        None
+    }
+}
+
 /// The signed-in user's SID as text (`S-1-5-21-...`), from this process's token.
 fn user_sid() -> io::Result<String> {
     use windows_sys::Win32::{
@@ -214,6 +342,36 @@ pub(crate) fn pipe_security() -> io::Result<windows_sys::Win32::Security::PSECUR
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn files_are_written_with_the_restricted_token_and_the_thread_reverts() {
+        use windows_sys::Win32::{
+            Security::RevertToSelf,
+            System::Threading::{GetCurrentThread, OpenThreadToken, SetThreadToken},
+        };
+        let token = user_token().expect("restricted token");
+        let path = std::env::temp_dir().join(format!("shimmer-as-user-{}.txt", std::process::id()));
+        // SAFETY: the thread token is set and reverted here; a thread token handle is closed
+        unsafe {
+            assert_ne!(SetThreadToken(std::ptr::null(), token), 0);
+            std::fs::write(&path, "ok").unwrap();
+            assert_eq!(std::fs::read_to_string(&path).unwrap(), "ok");
+            RevertToSelf();
+            let mut t = std::ptr::null_mut();
+            assert_eq!(
+                OpenThreadToken(
+                    GetCurrentThread(),
+                    windows_sys::Win32::Security::TOKEN_QUERY,
+                    1,
+                    &mut t
+                ),
+                0,
+                "still impersonating"
+            );
+        }
+        assert_eq!(as_user(|| std::fs::read_to_string(&path)).unwrap(), "ok");
+        std::fs::remove_file(&path).unwrap();
+    }
 
     #[test]
     fn memory_and_board_come_from_types_17_and_2() {

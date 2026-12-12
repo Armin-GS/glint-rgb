@@ -1214,23 +1214,27 @@ impl Schedule {
     }
 }
 
-/// Reads a settings file; a missing file gives the defaults.
+/// Reads a settings file, with the user's own file access; a missing file gives the defaults.
 pub fn load<T: DeserializeOwned + Default>(path: &Path) -> io::Result<T> {
-    match fs::read_to_string(path) {
+    match shimmer_platform::as_user(|| fs::read_to_string(path)) {
         Ok(text) => toml::from_str(&text).map_err(io::Error::other),
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(T::default()),
         Err(e) => Err(e),
     }
 }
 
-/// Writes a settings file through a temporary file, so a crash mid-write never leaves a broken file.
+/// Writes a settings file through a temporary file, so a crash mid-write never leaves a broken
+/// file, with the user's own file access.
 pub fn save<T: Serialize>(path: &Path, value: &T) -> io::Result<()> {
-    if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir)?;
-    }
-    let tmp = path.with_extension("toml.tmp");
-    fs::write(&tmp, toml::to_string(value).map_err(io::Error::other)?)?;
-    fs::rename(tmp, path)
+    let text = toml::to_string(value).map_err(io::Error::other)?;
+    shimmer_platform::as_user(|| {
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        let tmp = path.with_extension("toml.tmp");
+        fs::write(&tmp, &text)?;
+        fs::rename(tmp, path)
+    })
 }
 
 #[cfg(test)]

@@ -382,9 +382,11 @@ pub fn install(steam: Option<&Path>, token: &str, game: Kind) -> io::Result<Path
         )
     };
     let folder = find_cfg(steam, cfg).ok_or_else(not_found)?.join(folder);
-    std::fs::create_dir_all(&folder)?;
     let file = folder.join(CONFIG_FILE);
-    std::fs::write(&file, config(token, parts))?;
+    shimmer_platform::as_user(|| {
+        std::fs::create_dir_all(&folder)?;
+        std::fs::write(&file, config(token, parts))
+    })?;
     Ok(file)
 }
 
@@ -411,7 +413,7 @@ pub fn remove(steam: Option<&Path>, game: Kind) -> io::Result<()> {
     }
     match steam
         .and_then(|s| config_path(s, game))
-        .map(std::fs::remove_file)
+        .map(|f| shimmer_platform::as_user(|| std::fs::remove_file(f)))
     {
         Some(Err(e)) if e.kind() != ErrorKind::NotFound => Err(e),
         _ => Ok(()),

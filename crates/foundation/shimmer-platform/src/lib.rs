@@ -12,7 +12,7 @@ pub use activity::{Activity, activity, apps_with_windows};
 pub use autostart::{login_task_runs, run_login_task, set_start_at_login, starts_at_login};
 pub use dialog::pick_file;
 pub use hotkey::hotkey;
-pub use service::{DDR4, DDR5, Firmware, firmware, is_elevated, run_elevated};
+pub use service::{DDR4, DDR5, Firmware, as_user, firmware, is_elevated, run_elevated};
 pub use tray::{Item as TrayItem, Tray, TrayAction};
 
 use std::fs::File;
@@ -326,7 +326,7 @@ pub fn config_dir() -> io::Result<PathBuf> {
         std::env::var_os("APPDATA").ok_or_else(|| io::Error::other("APPDATA is not set"))?,
     );
     let (dir, former) = (base.join("Shimmer RGB"), base.join("Glint RGB"));
-    if !dir.exists() && former.is_dir() && std::fs::rename(&former, &dir).is_err() {
+    if !dir.exists() && former.is_dir() && as_user(|| std::fs::rename(&former, &dir)).is_err() {
         return Ok(former);
     }
     Ok(dir)
@@ -375,28 +375,28 @@ pub fn note(file: &str, line: &str) {
     use std::io::Write;
     use windows_sys::Win32::{Foundation::SYSTEMTIME, System::SystemInformation::GetLocalTime};
     let Ok(dir) = config_dir() else { return };
-    let _ = std::fs::create_dir_all(&dir);
     let path = dir.join(file);
-    if std::fs::metadata(&path).is_ok_and(|m| m.len() > 256 * 1024) {
-        let _ = std::fs::rename(&path, dir.join(format!("{file}.old")));
-    }
     // SAFETY: GetLocalTime fills the struct it is given and cannot fail
     let t = unsafe {
         let mut t: SYSTEMTIME = std::mem::zeroed();
         GetLocalTime(&mut t);
         t
     };
-    if let Ok(mut f) = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)
-    {
-        let _ = writeln!(
+    let _ = as_user(|| {
+        std::fs::create_dir_all(&dir)?;
+        if std::fs::metadata(&path).is_ok_and(|m| m.len() > 256 * 1024) {
+            let _ = std::fs::rename(&path, dir.join(format!("{file}.old")));
+        }
+        let mut f = std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(&path)?;
+        writeln!(
             f,
             "{}-{:02}-{:02} {:02}:{:02}:{:02} {line}",
             t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond
-        );
-    }
+        )
+    });
 }
 
 /// Shows the crash report left since the last start in a message box, once: the file is then

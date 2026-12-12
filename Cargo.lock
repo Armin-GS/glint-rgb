@@ -4271,6 +4271,7 @@ dependencies = [
  "serde",
  "shimmer-canvas",
  "shimmer-effects",
+ "shimmer-platform",
  "shimmer-scenes",
  "toml 0.9.12+spec-1.1.0",
 ]
@@ -4320,6 +4321,7 @@ version = "0.1.0-beta.4"
 dependencies = [
  "serde_json",
  "shimmer-effects",
+ "shimmer-platform",
  "windows",
 ]
 

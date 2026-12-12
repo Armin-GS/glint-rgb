@@ -77,11 +77,22 @@ pub fn set_start_at_login(name: &str, exe: &Path, on: bool) -> io::Result<()> {
         .flat_map(u16::to_le_bytes)
         .collect();
     let file = std::env::temp_dir().join(format!("shimmer-rgb-task-{}.xml", std::process::id()));
-    std::fs::write(&file, bytes)?;
+    let _ = std::fs::remove_file(&file);
+    // a new file, held open while the task is made so nothing can change or swap it (read only)
+    let mut held = {
+        use std::os::windows::fs::OpenOptionsExt;
+        std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .share_mode(windows_sys::Win32::Storage::FileSystem::FILE_SHARE_READ)
+            .open(&file)?
+    };
+    std::io::Write::write_all(&mut held, &bytes)?;
     let result = schtasks_elevated(&format!(
         "/Create /TN \"{name}\" /XML \"{}\" /F",
         file.display()
     ));
+    drop(held);
     let _ = std::fs::remove_file(&file);
     result
 }

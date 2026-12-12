@@ -321,7 +321,7 @@ pub fn install(steam: Option<&Path>) -> io::Result<PathBuf> {
                 Err(e)
             }
         })?;
-        std::fs::write(file, with_rate(&old, RATE))?;
+        shimmer_platform::as_user(|| std::fs::write(file, with_rate(&old, RATE)))?;
     }
     files.into_iter().next().ok_or_else(not_found)
 }
@@ -340,7 +340,7 @@ pub fn remove(steam: Option<&Path>) -> io::Result<()> {
     for file in inis(steam) {
         match std::fs::read_to_string(&file) {
             Ok(text) if rate(&text).is_some_and(|r| r > 0.0) => {
-                std::fs::write(&file, with_rate(&text, 0))?
+                shimmer_platform::as_user(|| std::fs::write(&file, with_rate(&text, 0)))?
             }
             Ok(_) => {}
             Err(e) if e.kind() == ErrorKind::NotFound => {}

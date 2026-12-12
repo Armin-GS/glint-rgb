@@ -151,13 +151,17 @@ fn run() -> std::io::Result<()> {
     let dir = shimmer_platform::config_dir()?;
     // the user's own effects, one folder each; the folder is made so it is easy to find
     let effects = dir.join("effects");
-    let _ = std::fs::create_dir_all(&effects);
-    for problem in shimmer_api::load_user_effects(&effects).unwrap_or_default() {
+    let _ = shimmer_platform::as_user(|| std::fs::create_dir_all(&effects));
+    let problems = shimmer_platform::as_user(|| Ok(shimmer_api::load_user_effects(&effects)));
+    for problem in problems.ok().flatten().unwrap_or_default() {
         outbox.lock().unwrap().send(Event::Problem(problem));
     }
     let running = dir.join("lighting.toml");
     if !running.exists() {
-        let _ = std::fs::rename(dir.join("board-lighting.toml"), &running); // its other keys are ignored
+        // its other keys are ignored
+        let _ = shimmer_platform::as_user(|| {
+            std::fs::rename(dir.join("board-lighting.toml"), &running)
+        });
     }
     let net_state = running.clone();
     let prefs_path = dir.join("preferences.toml");
