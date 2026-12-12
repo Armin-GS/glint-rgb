@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Glint RGB: RGB lighting that stays light</title>
+<title>Shimmer RGB: RGB lighting that stays light</title>
 <meta name="description" content="A free, open-source RGB lighting controller for Windows. One app for keyboards, mice, motherboards, memory, fans and strips, using about 10 MB in the background.">
-<meta property="og:title" content="Glint RGB">
+<meta property="og:title" content="Shimmer RGB">
 <meta property="og:description" content="RGB lighting for Windows that stays light after weeks of uptime.">
-<meta property="og:image" content="https://armin-gs.github.io/glint-rgb/images/home.png">
+<meta property="og:image" content="https://armin-gs.github.io/shimmer-rgb/images/home.png">
 <meta name="color-scheme" content="dark">
-<link rel="icon" href="glint.ico">
+<link rel="icon" href="shimmer.ico">
 <link rel="stylesheet" href="style.css">
 <script src="main.js" defer></script>
 </head>
@@ -17,7 +17,7 @@
 
 <header class="top">
   <nav class="wrap nav" aria-label="Main">
-    <a href="#top" class="brand"><img src="glint.png" alt="" width="28" height="28">Glint RGB</a>
+    <a href="#top" class="brand"><img src="shimmer.png" alt="" width="28" height="28">Shimmer RGB</a>
     <div class="links">
       <a href="#features">Features</a>
       <a href="#devices">Devices</a>
@@ -25,7 +25,7 @@
       <a href="#install">Install</a>
       <a href="#faq">FAQ</a>
     </div>
-    <a href="https://github.com/Armin-GS/glint-rgb" class="ghost small">
+    <a href="https://github.com/Armin-GS/shimmer-rgb" class="ghost small">
       <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.9a3.4 3.4 0 0 0-.9-2.6c3.1-.4 6.4-1.5 6.4-6.9a5.4 5.4 0 0 0-1.5-3.7 5 5 0 0 0-.1-3.7s-1.2-.4-3.8 1.4a13 13 0 0 0-7 0C6.5 1.8 5.3 2.2 5.3 2.2a5 5 0 0 0-.1 3.7 5.4 5.4 0 0 0-1.5 3.7c0 5.4 3.3 6.5 6.4 6.9a3.4 3.4 0 0 0-.9 2.6V22"/></svg>GitHub</a>
     <a href="#install" class="btn small">Download</a>
   </nav>
@@ -34,13 +34,13 @@
 <main>
 <section id="top" class="wrap hero">
   <p class="pill rise"><span class="dot ok"></span>Free and open source · Windows 10 and 11 · <span data-channel>Beta</span></p>
-  <p class="lockup rise"><img class="logo" src="glint.png" alt="" width="88" height="88">Glint RGB</p>
+  <p class="lockup rise"><img class="logo" src="shimmer.png" alt="" width="88" height="88">Shimmer RGB</p>
   <h1 class="rise">RGB lighting that stays light.</h1>
   <p class="lead rise">One app for your keyboard, mouse, motherboard, memory, fans and strips. It uses about 10 MB in the background, and that number stays flat after weeks of uptime.</p>
   <div class="row center rise">
     <a href="#install" class="btn big">
       <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Download <span data-version>the latest version</span></a>
-    <a href="https://github.com/Armin-GS/glint-rgb" class="ghost big">Source on GitHub</a>
+    <a href="https://github.com/Armin-GS/shimmer-rgb" class="ghost big">Source on GitHub</a>
   </div>
   <p class="fine">Installer or portable zip · 64-bit Windows · MIT licence</p>
   <div class="strip" aria-hidden="true"></div>
@@ -77,7 +77,7 @@
     <div class="card"><h3>Sound and screen</h3><p>Effects that follow the music or mirror the edges of your screen.</p></div>
     <div class="card"><h3>Schedule and rules</h3><p>A weekly schedule, plus rules for the app in front, stepping away or a locked PC.</p></div>
     <div class="card"><h3>Your own effects</h3><p>Write effects in Rust or anything that compiles to WebAssembly. They run in a sandbox with a memory cap.</p></div>
-    <div class="card"><h3>Control from anywhere</h3><p>Tray menu, global shortcuts and <code>glintctl</code> for scripts and stream decks.</p></div>
+    <div class="card"><h3>Control from anywhere</h3><p>Tray menu, global shortcuts and <code>shimmerctl</code> for scripts and stream decks.</p></div>
     <div class="card"><h3>Works with what you have</h3><p>WLED on your network, Windows Dynamic Lighting devices, and anything OpenRGB can light.</p></div>
   </div>
 </section>
@@ -110,8 +110,8 @@
   <div class="callout">
     <p>Own a device marked <b class="warn-text">needs testing</b>? Turn it on in the app and press the check mark on its panel to report how it went. Reports decide which devices are marked Works.</p>
     <div class="row">
-      <a href="https://github.com/Armin-GS/glint-rgb/blob/main/docs/compatibility/README.md" class="ghost small">Full list</a>
-      <a href="https://github.com/Armin-GS/glint-rgb/issues/new?template=1-device-report.yml" class="btn small">Report a device</a>
+      <a href="https://github.com/Armin-GS/shimmer-rgb/blob/main/docs/compatibility/README.md" class="ghost small">Full list</a>
+      <a href="https://github.com/Armin-GS/shimmer-rgb/issues/new?template=1-device-report.yml" class="btn small">Report a device</a>
     </div>
   </div>
 </section>
@@ -120,14 +120,14 @@
   <div class="head">
     <p class="eyebrow">Safety</p>
     <h2>Careful with your hardware.</h2>
-    <p>Lighting software has bricked controllers and corrupted memory before. Glint RGB keeps to a few strict rules, and the code enforces them.</p>
+    <p>Lighting software has bricked controllers and corrupted memory before. Shimmer RGB keeps to a few strict rules, and the code enforces them.</p>
     <div class="risk" data-level="2">
       <div class="risk-row">
         <span class="risk-dot">2</span>
         <b class="risk-name">Established lighting app</b>
         <span class="risk-tag"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>Experimental</span>
       </div>
-      <p class="risk-text">Level 2: Glint RGB sends what an established lighting app sends to this device.</p>
+      <p class="risk-text">Level 2: Shimmer RGB sends what an established lighting app sends to this device.</p>
       <p class="fine">Every device shows where its commands come from, on a scale from 1 (its maker's own software) to 5 (an experimental match that stays off until you accept it).</p>
     </div>
   </div>
@@ -147,7 +147,7 @@
     <h2>Three minutes, three steps.</h2>
   </div>
   <ol class="grid steps">
-    <li><h3>Quit other lighting apps</h3><p>Two apps writing to one controller can stall it. Glint RGB waits and names the app it found. Next to OpenRGB it lights everything through OpenRGB instead.</p></li>
+    <li><h3>Quit other lighting apps</h3><p>Two apps writing to one controller can stall it. Shimmer RGB waits and names the app it found. Next to OpenRGB it lights everything through OpenRGB instead.</p></li>
     <li><h3>Install, then press Scan</h3><p>Nothing is touched until you agree. The scan finds your devices; you turn each one on.</p></li>
     <li><h3>Place and play</h3><p>Say what is plugged into your headers and hubs, place devices on the canvas, pick an effect. Closing the window keeps the lights on.</p></li>
   </ol>
@@ -158,7 +158,7 @@
         <dt>System</dt><dd>Windows 10 or 11, 64-bit</dd>
         <dt>Memory</dt><dd>about 10 MB in the background</dd>
         <dt>Drivers</dt><dd>none; RAM lighting installs the signed PawnIO driver, included, when you turn it on</dd>
-        <dt>Settings</dt><dd><code>%APPDATA%\Glint RGB</code>, one-file backup</dd>
+        <dt>Settings</dt><dd><code>%APPDATA%\Shimmer RGB</code>, one-file backup</dd>
       </dl>
     </div>
     <div class="card note">
@@ -167,35 +167,35 @@
     </div>
   </div>
   <div class="row wide">
-    <a class="download primary" data-asset="-setup.msi" href="https://github.com/Armin-GS/glint-rgb/releases">
+    <a class="download primary" data-asset="-setup.msi" href="https://github.com/Armin-GS/shimmer-rgb/releases">
       <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
       <span><b>Installer (.msi)</b><span>Start menu entry, starts with Windows if you want</span></span></a>
-    <a class="download" data-asset="-portable.zip" href="https://github.com/Armin-GS/glint-rgb/releases">
+    <a class="download" data-asset="-portable.zip" href="https://github.com/Armin-GS/shimmer-rgb/releases">
       <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h10l6 6v10H4z"/><path d="M14 4v6h6"/></svg>
-      <span><b>Portable (.zip)</b><span>Unzip anywhere and start glint-ui.exe</span></span></a>
+      <span><b>Portable (.zip)</b><span>Unzip anywhere and start shimmer-ui.exe</span></span></a>
   </div>
-  <p class="fine"><span data-release>All versions and release notes</span>: <a href="https://github.com/Armin-GS/glint-rgb/releases">Releases</a></p>
+  <p class="fine"><span data-release>All versions and release notes</span>: <a href="https://github.com/Armin-GS/shimmer-rgb/releases">Releases</a></p>
 </section>
 
 <section id="faq" class="wrap narrow section reveal">
   <h2>Questions</h2>
-  <details><summary>Is it free?</summary><p>Yes. Glint RGB is open source under the MIT licence, with no account, no ads and nothing sent home.</p></details>
+  <details><summary>Is it free?</summary><p>Yes. Shimmer RGB is open source under the MIT licence, with no account, no ads and nothing sent home.</p></details>
   <details><summary>Can it run next to OpenRGB?</summary><p>Yes. Beside a running OpenRGB it opens no device itself and lights everything through OpenRGB's SDK server. Other lighting apps have to be quit first.</p></details>
   <details><summary>Will it touch my fans or pump?</summary><p>No. It never changes fan, pump, voltage or firmware settings. A combined controller is lit only with commands that leave its cooling alone.</p></details>
   <details><summary>Does closing the window turn the lights off?</summary><p>No. A small background program keeps the lighting running. Quit in its tray icon turns every device dark.</p></details>
   <details><summary>My device says "needs testing". Is that risky?</summary><p>It starts turned off. When you turn it on it gets colours only, never anything the device stores. Reports like yours decide which devices are marked Works.</p></details>
-  <details><summary>How do I uninstall?</summary><p>Remove it from Windows Settings like any app, or delete the portable folder. Your settings stay in <code>%APPDATA%\Glint RGB</code> until you delete them.</p></details>
+  <details><summary>How do I uninstall?</summary><p>Remove it from Windows Settings like any app, or delete the portable folder. Your settings stay in <code>%APPDATA%\Shimmer RGB</code> until you delete them.</p></details>
 </section>
 </main>
 
 <footer>
   <div class="wrap foot">
-    <span class="brand small-text"><img src="glint.png" alt="" width="22" height="22">Glint RGB · MIT licence · Not affiliated with any hardware manufacturer</span>
+    <span class="brand small-text"><img src="shimmer.png" alt="" width="22" height="22">Shimmer RGB · MIT licence · Not affiliated with any hardware manufacturer</span>
     <nav class="row" aria-label="Project">
-      <a href="https://github.com/Armin-GS/glint-rgb/releases">Releases</a>
-      <a href="https://github.com/Armin-GS/glint-rgb/blob/main/docs/safety.md">Safety rules</a>
-      <a href="https://github.com/Armin-GS/glint-rgb/blob/main/CONTRIBUTING.md">Contributing</a>
-      <a href="https://github.com/Armin-GS/glint-rgb/issues/new/choose">Report a problem</a>
+      <a href="https://github.com/Armin-GS/shimmer-rgb/releases">Releases</a>
+      <a href="https://github.com/Armin-GS/shimmer-rgb/blob/main/docs/safety.md">Safety rules</a>
+      <a href="https://github.com/Armin-GS/shimmer-rgb/blob/main/CONTRIBUTING.md">Contributing</a>
+      <a href="https://github.com/Armin-GS/shimmer-rgb/issues/new/choose">Report a problem</a>
     </nav>
   </div>
 </footer>

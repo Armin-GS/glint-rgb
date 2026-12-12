@@ -70,8 +70,8 @@ jobs:
           $pre = if ($tag.Contains("-")) { "--prerelease" } else { "--latest" }
           $download = @(
             "## Download", "",
-            "- **Glint-RGB-$version-setup.msi**: installer (Program Files and a Start menu entry).",
-            "- **Glint-RGB-$version-portable.zip**: no install; unzip anywhere and start ``glint-ui.exe``.",
+            "- **Shimmer-RGB-$version-setup.msi**: installer (Program Files and a Start menu entry).",
+            "- **Shimmer-RGB-$version-portable.zip**: no install; unzip anywhere and start ``shimmer-ui.exe``.",
             "",
             "The packages are not code-signed yet: on the first start Windows shows ""Windows protected your PC""; choose ""More info"", then ""Run anyway"". Each file has a ``.sha256`` beside it.",
             ""
@@ -95,7 +95,7 @@ jobs:
           }
           $lines = foreach ($g in $groups.Keys) { if ($groups[$g]) { "## $g"; ""; $groups[$g]; "" } }
           ($download + $lines) -join "`n" | Out-File notes.md -Encoding utf8
-          gh release create $tag (Get-ChildItem dist -File | ForEach-Object FullName) $pre --notes-file notes.md --generate-notes --title "Glint RGB $tag"
+          gh release create $tag (Get-ChildItem dist -File | ForEach-Object FullName) $pre --notes-file notes.md --generate-notes --title "Shimmer RGB $tag"
 
       - name: Keep the package (manual runs)
         if: "!startsWith(github.ref, 'refs/tags/')"

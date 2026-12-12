@@ -1,0 +1,12 @@
+[package]
+name = "shimmerctl"
+description = "Command line for scripts and stream decks: switch scenes, effects and brightness in a running Shimmer RGB"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+shimmer-api = { path = "../../crates/interface/shimmer-api" }
+shimmer-config = { path = "../../crates/control/shimmer-config" }
+shimmer-platform = { path = "../../crates/foundation/shimmer-platform" }

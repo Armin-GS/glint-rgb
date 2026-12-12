@@ -1,12 +1,12 @@
-// Included by the apps' build scripts: compiles ui/icons/glint.rc (the app icon as resource 1)
-// with llvm-windres from the toolchain and links it into the binaries. With GLINT_IDENTITY set,
+// Included by the apps' build scripts: compiles ui/icons/shimmer.rc (the app icon as resource 1)
+// with llvm-windres from the toolchain and links it into the binaries. With SHIMMER_IDENTITY set,
 // rgbd gets packaging/rgbd.rc instead: the icon and the manifest naming its package identity.
 fn link_icon() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let identity = std::env::var_os("GLINT_IDENTITY").is_some() && env!("CARGO_PKG_NAME") == "rgbd";
-    let (dir, rc) = if identity { (root.join("packaging"), "rgbd.rc") } else { (root.join("ui/icons"), "glint.rc") };
-    println!("cargo:rerun-if-env-changed=GLINT_IDENTITY");
-    println!("cargo:rerun-if-changed={}", root.join("ui/icons/glint.ico").display());
+    let identity = std::env::var_os("SHIMMER_IDENTITY").is_some() && env!("CARGO_PKG_NAME") == "rgbd";
+    let (dir, rc) = if identity { (root.join("packaging"), "rgbd.rc") } else { (root.join("ui/icons"), "shimmer.rc") };
+    println!("cargo:rerun-if-env-changed=SHIMMER_IDENTITY");
+    println!("cargo:rerun-if-changed={}", root.join("ui/icons/shimmer.ico").display());
     println!("cargo:rerun-if-changed={}", root.join("packaging/rgbd.manifest").display());
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
         return;

@@ -21,26 +21,26 @@ How the repository is organized, the dependency rule between layers, and where a
 ## Layers
 
 A crate may depend only on crates in its own layer or lower ones. Apps sit on top and may use
-anything. The window talks to the daemon only through `interface/glint-api`.
+anything. The window talks to the daemon only through `interface/shimmer-api`.
 
 | # | Layer | Crate | Owns |
 |---|---|---|---|
-| 0 | `foundation` | `glint-types` | Colours, geometry, units, IDs, errors |
-| 0 | `foundation` | `glint-diag` | Allocation counting, private-memory readings, resource numbers |
-| 0 | `foundation` | `glint-platform` | Windows wrappers: power and session events, app scan, named pipes, tray, file dialogs, autostart |
-| 1 | `hardware` | `glint-transport` | HID transport (hidapi) and a recording mock |
-| 1 | `hardware` | `glint-devices` | Device model, database, matching, protocol files (`protocols.rs`), drivers in `src/vendors/`, providers in `src/providers/` (WLED, OpenRGB SDK, Windows Dynamic Lighting) |
-| 1 | `hardware` | `glint-safety` | Current and flash limiters |
-| 2 | `render` | `glint-canvas` | Canvas, device transforms, LED sampling tables, layers and blending |
-| 2 | `render` | `glint-effects` | Built-in effects (`lib.rs`), game effects (`games.rs`), user effects (`user.rs`) |
-| 2 | `render` | `glint-effect-host` | WebAssembly sandbox: Wasmtime pool, memory and fuel caps, recycling |
-| 3 | `inputs` | `glint-inputs` | Sound, screen, processor and graphics load, key presses, and the games: Counter-Strike 2 and Dota 2 (`game.rs`), League of Legends, Forza, Rocket League |
-| 4 | `control` | `glint-config` | Settings, layouts, setup and schedule storage |
-| 4 | `control` | `glint-scenes` | Scenes as layer stacks, blended per LED |
-| 5 | `interface` | `glint-api` | Commands, events, the JSON-lines pipe codec, the daemon client |
+| 0 | `foundation` | `shimmer-types` | Colours, geometry, units, IDs, errors |
+| 0 | `foundation` | `shimmer-diag` | Allocation counting, private-memory readings, resource numbers |
+| 0 | `foundation` | `shimmer-platform` | Windows wrappers: power and session events, app scan, named pipes, tray, file dialogs, autostart |
+| 1 | `hardware` | `shimmer-transport` | HID transport (hidapi) and a recording mock |
+| 1 | `hardware` | `shimmer-devices` | Device model, database, matching, protocol files (`protocols.rs`), drivers in `src/vendors/`, providers in `src/providers/` (WLED, OpenRGB SDK, Windows Dynamic Lighting) |
+| 1 | `hardware` | `shimmer-safety` | Current and flash limiters |
+| 2 | `render` | `shimmer-canvas` | Canvas, device transforms, LED sampling tables, layers and blending |
+| 2 | `render` | `shimmer-effects` | Built-in effects (`lib.rs`), game effects (`games.rs`), user effects (`user.rs`) |
+| 2 | `render` | `shimmer-effect-host` | WebAssembly sandbox: Wasmtime pool, memory and fuel caps, recycling |
+| 3 | `inputs` | `shimmer-inputs` | Sound, screen, processor and graphics load, key presses, and the games: Counter-Strike 2 and Dota 2 (`game.rs`), League of Legends, Forza, Rocket League |
+| 4 | `control` | `shimmer-config` | Settings, layouts, setup and schedule storage |
+| 4 | `control` | `shimmer-scenes` | Scenes as layer stacks, blended per LED |
+| 5 | `interface` | `shimmer-api` | Commands, events, the JSON-lines pipe codec, the daemon client |
 | | `apps` | `rgbd` | Daemon and tray: one worker per device controller, one for network devices, OpenRGB zones and Dynamic Lighting arrays; pipes; sleep and shutdown handling |
-| | `apps` | `glint-ui` | The window: thin glue between `glint-api` and `ui/` |
-| | `apps` | `glintctl` | Command-line control over the control pipe |
+| | `apps` | `shimmer-ui` | The window: thin glue between `shimmer-api` and `ui/` |
+| | `apps` | `shimmerctl` | Command-line control over the control pipe |
 
 ## Where a new feature goes
 
@@ -48,13 +48,13 @@ anything. The window talks to the daemon only through `interface/glint-api`.
 |---|---|
 | A device that fits an existing protocol | A `[[device]]` entry in its `data/protocols/` file |
 | A new protocol that fits the template fields | A new file in `data/protocols/`, with a golden-byte test in `protocols.rs` and a note in `docs/hardware/` |
-| A protocol that needs code (replies, addresses, checksums) | `glint-devices/src/vendors/<vendor>.rs` |
-| A device ecosystem reached through another system | `glint-devices/src/providers/<name>.rs` |
-| A safety limit | `glint-safety`, never inside a driver or effect |
-| A built-in effect | `glint-effects` |
+| A protocol that needs code (replies, addresses, checksums) | `shimmer-devices/src/vendors/<vendor>.rs` |
+| A device ecosystem reached through another system | `shimmer-devices/src/providers/<name>.rs` |
+| A safety limit | `shimmer-safety`, never inside a driver or effect |
+| A built-in effect | `shimmer-effects` |
 | An example user effect | `effects/<effect>/` (`effects-sdk.md`) |
-| An input source or game | `glint-inputs` |
-| A setting | `glint-config`, a command in `glint-api`, a row in `ui/screens/settings.slint` |
-| A page | `ui/screens/`, commands in `glint-api`, wiring in `apps/glint-ui` |
+| An input source or game | `shimmer-inputs` |
+| A setting | `shimmer-config`, a command in `shimmer-api`, a row in `ui/screens/settings.slint` |
+| A page | `ui/screens/`, commands in `shimmer-api`, wiring in `apps/shimmer-ui` |
 | A theme or restyle | `ui/theme/` |
-| A command-line action | `apps/glintctl` |
+| A command-line action | `apps/shimmerctl` |

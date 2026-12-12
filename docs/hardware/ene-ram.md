@@ -2,7 +2,7 @@
 
 Memory from G.Skill (Trident Z RGB, Trident Z5 RGB and Neo), TeamGroup (T-Force Delta and XTREEM),
 ADATA XPG, GeIL and others, and ASUS Aura motherboard controllers at the same addresses. Driven by
-`crates/hardware/glint-devices/src/vendors/ene.rs` (`ram`), from the daemon
+`crates/hardware/shimmer-devices/src/vendors/ene.rs` (`ram`), from the daemon
 (`apps/rgbd/src/devices/smbus.rs`), under the same conditions as Corsair memory
 (`corsair-ram.md`), and only while Settings > General shows "I understand" ticked for these
 controllers. The switch is read when the daemon starts.

@@ -1,6 +1,6 @@
 # ASRock Polychrome USB motherboards
 
-Driver: `crates/hardware/glint-devices/src/vendors/asrock.rs`. Vendor `26CE`, product `01A2`,
+Driver: `crates/hardware/shimmer-devices/src/vendors/asrock.rs`. Vendor `26CE`, product `01A2`,
 used by ASRock boards with Polychrome Sync over USB. Every report is a 65-byte output report
 (report ID 0); the driver refuses any report not listed here as allowed. Replies are 64-byte
 input reports.
@@ -15,7 +15,7 @@ then table 1. On the X570 Taichi Razer Edition (by the motherboard name in the f
 table) the zones are fixed instead: both 12 V headers, ARGB headers 1 and 2, 30 chipset, 7 I/O
 cover and 12 edge LEDs.
 
-Glint RGB shows the board's own LEDs (the 12 V headers, one LED each, then the chipset, I/O
+Shimmer RGB shows the board's own LEDs (the 12 V headers, one LED each, then the chipset, I/O
 cover and edge LEDs) as one output with a fixed size, and each ARGB header as an output that
 starts empty and takes up to 80 LEDs. ARGB header 3 counts only when its table count is above
 `1E`. Colours go out as R G B; a strip that reads another order is set on its page.
@@ -35,7 +35,7 @@ starts empty and takes up to 80 LEDs. ARGB header 3 counts only when its table c
 A frame holds, in order: the lit 12 V headers (3 bytes each), ARGB header 1 (240 bytes), ARGB
 header 2 (240 bytes), the chipset, I/O cover and edge LEDs, then ARGB header 3 (240 bytes)
 when the board has it; the rest of the 909 bytes are zero. Each lit frame goes out whole, so
-zones not lit by Glint RGB are dark while any output is on. Nothing is stored: after a restart
+zones not lit by Shimmer RGB are dark while any output is on. Nothing is stored: after a restart
 the board shows its own effects again.
 
 ## Tier

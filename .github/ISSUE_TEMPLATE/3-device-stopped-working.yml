@@ -1,15 +1,15 @@
 name: Device stopped working
-description: A device stopped responding, lost its lighting or behaved badly after Glint RGB drove it
+description: A device stopped responding, lost its lighting or behaved badly after Shimmer RGB drove it
 title: "Device problem: "
 labels: [safety]
 body:
   - type: markdown
     attributes:
       value: >-
-        These reports are handled first. Before writing, please: quit Glint RGB from its tray
+        These reports are handled first. Before writing, please: quit Shimmer RGB from its tray
         icon; unplug the device and plug it back in, or for parts inside the PC, shut down,
         switch off at the power supply for a minute and start again; and do not turn the device
-        on in Glint RGB again until we answer. Most devices return to their own lighting after a
+        on in Shimmer RGB again until we answer. Most devices return to their own lighting after a
         full power cycle.
   - type: input
     id: device
@@ -30,7 +30,7 @@ body:
     attributes:
       label: What happened
       description: >-
-        What the device does now, and what Glint RGB was doing just before: the effect, whether
+        What the device does now, and what Shimmer RGB was doing just before: the effect, whether
         the "Device memory" switch was on, and whether the PC slept or restarted in between.
     validations:
       required: true
@@ -60,7 +60,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Glint RGB version
+      label: Shimmer RGB version
       placeholder: 0.1.0-beta.1
     validations:
       required: true

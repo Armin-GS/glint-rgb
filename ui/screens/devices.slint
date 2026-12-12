@@ -81,7 +81,7 @@ export struct FoundView {
     detail: string,
 }
 
-// The devices of one kind: 0 Glint RGB drives them, 1 in the device list, 2 Windows Dynamic
+// The devices of one kind: 0 Shimmer RGB drives them, 1 in the device list, 2 Windows Dynamic
 // Lighting devices, 3 not in the device list. Only kinds with a device are sent.
 export struct FoundGroup {
     status: int,
@@ -97,10 +97,10 @@ export global FoundState {
     in property <string> note;
     callback detect();
     callback export-report();
-    // reports: the Glint RGB and Windows versions they give; a device report as sent (kind 0 it
+    // reports: the Shimmer RGB and Windows versions they give; a device report as sent (kind 0 it
     // works, 1 wrong LEDs, 2 no change, 3 stopped answering, 4 something else), opened on
     // GitHub or copied; hiding a device's question until the next start (by output number); and
-    // the form for a device Glint RGB does not know
+    // the form for a device Shimmer RGB does not know
     in property <string> version;
     in property <string> windows;
     pure callback report-text(HeaderView, int) -> string;
@@ -110,7 +110,7 @@ export global FoundState {
     callback request-device();
 }
 
-// One device of Other devices: a filled dot when Glint RGB drives it, a ring otherwise.
+// One device of Other devices: a filled dot when Shimmer RGB drives it, a ring otherwise.
 component FoundRow inherits Rectangle {
     in property <FoundView> item;
     in property <int> status;
@@ -462,15 +462,15 @@ export component DevicesPage inherits Rectangle {
     callback set-output-kept(int, int, int);
     // network devices before the OpenRGB zones in `headers`
     in property <int> network-count;
-    // 0 OpenRGB was not running when Glint RGB started, 1 waiting for its SDK server, 2 connected
+    // 0 OpenRGB was not running when Shimmer RGB started, 1 waiting for its SDK server, 2 connected
     in property <int> openrgb-state;
     // Dynamic Lighting arrays, listed after the OpenRGB zones in `headers`
     in property <int> lamps-count;
-    // 0 another app owns the devices, 1 Windows does not let Glint RGB light the arrays now, 2 it does
+    // 0 another app owns the devices, 1 Windows does not let Shimmer RGB light the arrays now, 2 it does
     in property <int> lamps-state;
     // USB devices, listed after the Dynamic Lighting arrays in `headers`
     in property <int> usb-count;
-    // the lighting app that owns the devices now ("" none: Glint RGB drives them)
+    // the lighting app that owns the devices now ("" none: Shimmer RGB drives them)
     in property <string> owner;
     property <int> openrgb-count: max(0, root.headers.length - root.network-count - root.lamps-count - root.usb-count);
     // the component the Colour calibration card shows
@@ -480,11 +480,11 @@ export component DevicesPage inherits Rectangle {
     property <HeaderView> header: root.headers[max(0, root.selected - 10)];
     // what each source rank means, 1 to 5
     property <[string]> source-texts: [
-        "Glint RGB sends what the maker's own software sends to this device.",
-        "Glint RGB sends what an established lighting app sends to this device.",
-        "Glint RGB follows another tool known to work with this device.",
-        "Experimental: no source drives this exact device, so Glint RGB drives it like a close match of the same maker and command set.",
-        "Experimental: no source drives this exact device, so Glint RGB drives it like a device of another maker or command set.",
+        "Shimmer RGB sends what the maker's own software sends to this device.",
+        "Shimmer RGB sends what an established lighting app sends to this device.",
+        "Shimmer RGB follows another tool known to work with this device.",
+        "Experimental: no source drives this exact device, so Shimmer RGB drives it like a close match of the same maker and command set.",
+        "Experimental: no source drives this exact device, so Shimmer RGB drives it like a device of another maker or command set.",
     ];
     // the last LED the LED finder reaches
     property <int> finder-max: 199;
@@ -554,7 +554,7 @@ export component DevicesPage inherits Rectangle {
                             spacing: 6px;
                             alignment: start;
                             Text { text: "Windows Dynamic Lighting"; color: Theme.text-low; font-size: 12px; }
-                            // lit: steady; Windows keeps them from Glint RGB: pulsing; another app owns the devices: dim
+                            // lit: steady; Windows keeps them from Shimmer RGB: pulsing; another app owns the devices: dim
                             Rectangle {
                                 width: 8px;
                                 height: 8px;
@@ -621,7 +621,7 @@ export component DevicesPage inherits Rectangle {
                         spacing: 4px;
                         Text { text: root.header.name; color: Theme.text-high; font-size: 24px; font-weight: 600; overflow: elide; }
                         Text {
-                            text: root.header.usb ? root.header.total + " LEDs set up · USB " + root.header.address + (root.owner == "" ? "" : " while Glint RGB drives the devices") : root.header.lamps ? root.header.total + " LEDs set up · Windows Dynamic Lighting" + (root.lamps-state == 2 ? "" : root.lamps-state == 1 ? ", waiting for Windows" : " while Glint RGB drives the devices") : root.header.openrgb ? root.header.total + " LEDs set up · through OpenRGB" + (root.openrgb-state == 2 ? "" : root.openrgb-state == 1 ? ", waiting for its SDK server" : " while it runs") : root.header.network ? (root.header.address == "" ? "Enter its address below" : root.header.total + " LEDs set up · WLED at " + root.header.address) : "";
+                            text: root.header.usb ? root.header.total + " LEDs set up · USB " + root.header.address + (root.owner == "" ? "" : " while Shimmer RGB drives the devices") : root.header.lamps ? root.header.total + " LEDs set up · Windows Dynamic Lighting" + (root.lamps-state == 2 ? "" : root.lamps-state == 1 ? ", waiting for Windows" : " while Shimmer RGB drives the devices") : root.header.openrgb ? root.header.total + " LEDs set up · through OpenRGB" + (root.openrgb-state == 2 ? "" : root.openrgb-state == 1 ? ", waiting for its SDK server" : " while it runs") : root.header.network ? (root.header.address == "" ? "Enter its address below" : root.header.total + " LEDs set up · WLED at " + root.header.address) : "";
                             color: Theme.text-mid;
                             font-size: 13px;
                         }
@@ -672,7 +672,7 @@ export component DevicesPage inherits Rectangle {
                         // the current limit (docs/safety.md rule 9): 3 A a header, 2.4 A used
                         if root.header.full-white-ma > 0: Text {
                             property <string> amps: Math.round(root.header.full-white-ma / 100) / 10;
-                            text: root.header.full-white-ma > 2400 ? "Full white would draw about " + self.amps + " A; Glint RGB dims this header to stay under 2.4 A." : "Full white draws about " + self.amps + " A; Glint RGB keeps each header under 2.4 A.";
+                            text: root.header.full-white-ma > 2400 ? "Full white would draw about " + self.amps + " A; Shimmer RGB dims this header to stay under 2.4 A." : "Full white draws about " + self.amps + " A; Shimmer RGB keeps each header under 2.4 A.";
                             color: root.header.full-white-ma > 2400 ? Theme.attention : Theme.text-low;
                             font-size: 12px;
                             wrap: word-wrap;
@@ -744,7 +744,7 @@ export component DevicesPage inherits Rectangle {
                         VerticalLayout {
                             alignment: center;
                             IconButton {
-                                label: "Hide until Glint RGB starts again";
+                                label: "Hide until Shimmer RGB starts again";
                                 commands: "M 4 4 L 12 12 M 12 4 L 4 12";
                                 clicked => { FoundState.hide-question(root.number); }
                             }
@@ -784,7 +784,7 @@ export component DevicesPage inherits Rectangle {
                                 toggled => { root.set-output-kept(root.number, 4, self.checked ? 1 : 0); }
                             }
                         }
-                        Hint { text: "The bar keeps these itself, also while Glint RGB is closed. Each is sent once when you change it."; }
+                        Hint { text: "The bar keeps these itself, also while Shimmer RGB is closed. Each is sent once when you change it."; }
                         KeptRow {
                             text: "Light up on battery";
                             checked: root.header.kept[0];
@@ -819,7 +819,7 @@ export component DevicesPage inherits Rectangle {
                         padding: 16px;
                         spacing: 8px;
                         SectionTitle { text: "Device memory"; }
-                        Hint { text: "Keeps the lighting on the device while Glint RGB is not running. Sent once when the device starts, never with each frame."; }
+                        Hint { text: "Keeps the lighting on the device while Shimmer RGB is not running. Sent once when the device starts, never with each frame."; }
                         HorizontalLayout {
                             alignment: start;
                             CheckBox {
@@ -858,14 +858,14 @@ export component DevicesPage inherits Rectangle {
                         spacing: 8px;
                         Text { text: "This device is experimental"; color: Theme.text-high; font-size: 15px; font-weight: 600; }
                         Text {
-                            text: "No known source drives this exact device, so Glint RGB drives it like the closest match it knows.";
+                            text: "No known source drives this exact device, so Shimmer RGB drives it like the closest match it knows.";
                             color: Theme.text-mid;
                             font-size: 13px;
                             wrap: word-wrap;
                         }
                         Text { text: "What can happen"; color: Theme.text-high; font-size: 13px; font-weight: 600; }
                         Text { text: "• It may not light, show wrong colours, or light the wrong LEDs.\n• It may stop answering until it is unplugged or the PC is shut down.\n• In rare cases a device needs its maker's software or support to work again."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
-                        Text { text: "What Glint RGB still does"; color: Theme.text-high; font-size: 13px; font-weight: 600; }
+                        Text { text: "What Shimmer RGB still does"; color: Theme.text-high; font-size: 13px; font-weight: 600; }
                         Text { text: (root.header.write ? "• Sends colours and the memory write turned on below; no firmware or settings commands." : "• Sends colours only: nothing is saved to the device, no firmware or settings commands.") + "\n• Every packet passes the same safety check as every other device."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
                         HorizontalLayout {
                             alignment: start;
@@ -954,7 +954,7 @@ export component DevicesPage inherits Rectangle {
                         padding: 16px;
                         spacing: 8px;
                         SectionTitle { text: "Network device"; }
-                        Hint { text: "A WLED device on your network. Glint RGB streams to it while it runs; WLED goes back to its own lighting 2 s after the stream stops."; }
+                        Hint { text: "A WLED device on your network. Shimmer RGB streams to it while it runs; WLED goes back to its own lighting 2 s after the stream stops."; }
                         HorizontalLayout {
                             spacing: 8px;
                             Text { text: "Name"; width: 64px; color: Theme.text-mid; font-size: 13px; vertical-alignment: center; }
@@ -1084,7 +1084,7 @@ export component DevicesPage inherits Rectangle {
                         spacing: 4px;
                         horizontal-stretch: 1;
                         Text { text: "Other devices"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
-                        Hint { text: "Lighting devices plugged in by USB, from the list Windows keeps. Glint RGB sends them nothing."; }
+                        Hint { text: "Lighting devices plugged in by USB, from the list Windows keeps. Shimmer RGB sends them nothing."; }
                     }
                     VerticalLayout { alignment: center; Button { text: "Scan again"; clicked => { FoundState.detect(); } } }
                     VerticalLayout { alignment: center; Button { text: "Request a device"; clicked => { FoundState.request-device(); } } }
@@ -1097,9 +1097,9 @@ export component DevicesPage inherits Rectangle {
                     SectionTitle { text: ["Controlled", "In the device list", "Windows Dynamic Lighting", "Not in the device list"][group.status]; }
                     Hint {
                         text: [
-                            "Glint RGB drives these.",
-                            "Known devices that Glint RGB cannot drive yet. A device report helps add them.",
-                            "Windows lights these through Dynamic Lighting (Settings, Personalization). Glint RGB cannot drive them yet.",
+                            "Shimmer RGB drives these.",
+                            "Known devices that Shimmer RGB cannot drive yet. A device report helps add them.",
+                            "Windows lights these through Dynamic Lighting (Settings, Personalization). Shimmer RGB cannot drive them yet.",
                             "Devices with a vendor control channel, where lighting usually sits; many have no lighting at all. A device report helps tell.",
                         ][group.status];
                     }

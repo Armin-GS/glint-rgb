@@ -2,8 +2,8 @@
 //! per product, matched against the vendored device list. Devices with no lighting sign (no
 //! entry in the list, no lighting or vendor-defined collection) are left out.
 
-use glint_api::{Found, FoundStatus};
-use glint_transport::HidInfo;
+use shimmer_api::{Found, FoundStatus};
+use shimmer_transport::HidInfo;
 
 /// HID usage page of Windows Dynamic Lighting (LampArray) devices.
 const LIGHTING_PAGE: u16 = 0x59;
@@ -25,7 +25,7 @@ pub fn found(list: &[HidInfo]) -> Vec<Found> {
         }
     }
     out.retain_mut(|f| {
-        let known = glint_devices::known(f.vid, f.pid);
+        let known = shimmer_devices::known(f.vid, f.pid);
         let controlled = list
             .iter()
             .any(|h| (h.vid, h.pid) == (f.vid, f.pid) && super::usb::drives(h));

@@ -1,5 +1,5 @@
 //! The network worker, on its own thread: one runs for WLED devices, one for OpenRGB's zones while
-//! OpenRGB owns the devices, and one for Windows Dynamic Lighting arrays while Glint RGB does
+//! OpenRGB owns the devices, and one for Windows Dynamic Lighting arrays while Shimmer RGB does
 //! (`Through`). WLED packets go out on one UDP socket that never waits for a device, and names
 //! are looked up on threads of their own, so one device never holds up another.
 //! Each device follows the running effect or scene where its LEDs sit on the canvas, or shows
@@ -9,11 +9,11 @@
 use super::Follow;
 use super::{BLINK, BLINK_STEPS, FRAMES, IDENTIFY, TEST, frame_gap};
 use super::{lamps, openrgb, usb};
-use glint_api::{Command, Event};
-use glint_canvas::{Canvas, Samples};
-use glint_config::{LAMPS, NetworkColours, NetworkLighting, OPENRGB, Running, USB};
-use glint_devices::providers::wled;
-use glint_scenes::{Layer, Target};
+use shimmer_api::{Command, Event};
+use shimmer_canvas::{Canvas, Samples};
+use shimmer_config::{LAMPS, NetworkColours, NetworkLighting, OPENRGB, Running, USB};
+use shimmer_devices::providers::wled;
+use shimmer_scenes::{Layer, Target};
 use std::net::{SocketAddr, ToSocketAddrs, UdpSocket};
 use std::ops::Range;
 use std::path::Path;
@@ -154,7 +154,7 @@ impl Light {
         let brightness = match &self.follows {
             Some((layers, v)) if !self.fixed && !self.out.is_empty() => {
                 super::listen(layers);
-                glint_scenes::draw(
+                shimmer_scenes::draw(
                     layers,
                     t,
                     &self.samples,
@@ -165,7 +165,7 @@ impl Light {
                     None,
                 );
                 let dt = now.saturating_duration_since(self.drawn_at).as_secs_f32();
-                glint_safety::limit_flashes(&mut self.out, &self.drawn, dt);
+                shimmer_safety::limit_flashes(&mut self.out, &self.drawn, dt);
                 self.drawn.copy_from_slice(&self.out);
                 self.drawn_at = now;
                 *v
@@ -209,10 +209,10 @@ impl Light {
             super::calibrate(px, ch, gamma, gain, dim);
         }
         if self.header {
-            glint_safety::limit_current(
+            shimmer_safety::limit_current(
                 &mut self.out,
                 &self.copies,
-                glint_safety::HEADER_BUDGET_MA,
+                shimmer_safety::HEADER_BUDGET_MA,
             );
         }
         ended
@@ -282,7 +282,7 @@ fn save(path: &Path, saved: &mut NetworkLighting, lights: &[Light], on_event: &i
             None => saved.device.push(entry),
         }
     }
-    if let Err(e) = glint_config::save(path, saved) {
+    if let Err(e) = shimmer_config::save(path, saved) {
         on_event(Event::Problem(format!(
             "Could not save the colours of the network devices: {e}"
         )));
@@ -302,9 +302,9 @@ pub enum Through {
     Wled,
     /// OpenRGB's SDK server, while OpenRGB owns the devices.
     OpenRgb,
-    /// Windows Dynamic Lighting, while Glint RGB drives the devices itself.
+    /// Windows Dynamic Lighting, while Shimmer RGB drives the devices itself.
     Lamps,
-    /// USB devices driven from protocol files, while Glint RGB drives the devices itself.
+    /// USB devices driven from protocol files, while Shimmer RGB drives the devices itself.
     Usb,
 }
 
@@ -370,7 +370,7 @@ pub fn run(
             "Network devices are not available: {e}"
         )));
     }
-    let board = glint_config::load::<Running>(running).unwrap_or_default();
+    let board = shimmer_config::load::<Running>(running).unwrap_or_default();
     let mut follow = Follow {
         on: true,
         ..Follow::default()
@@ -387,7 +387,7 @@ pub fn run(
         Through::Lamps => "lamps-lighting.toml",
         Through::Usb => "usb-lighting.toml",
     });
-    let mut saved = glint_config::load::<NetworkLighting>(&colours_file).unwrap_or_default();
+    let mut saved = shimmer_config::load::<NetworkLighting>(&colours_file).unwrap_or_default();
     let mut save_due: Option<Instant> = None;
 
     let mut lights: Vec<Light> = Vec::new();
@@ -619,8 +619,8 @@ pub fn run(
                 writes = keys;
             }
             Command::Slash { key, setting } => {
-                use glint_api::SlashSetting as S;
-                use glint_devices::vendors::asus_laptop::Kept;
+                use shimmer_api::SlashSetting as S;
+                use shimmer_devices::vendors::asus_laptop::Kept;
                 if let Some(Link::Usb(k)) = &mut link {
                     k.slash(
                         key,
@@ -727,7 +727,7 @@ mod tests {
     }
 
     use super::*;
-    use glint_api::{Effect, Kind};
+    use shimmer_api::{Effect, Kind};
 
     #[test]
     fn an_address_is_looked_up_beside_the_worker() {
@@ -801,7 +801,7 @@ mod tests {
             on: true,
             ..Follow::default()
         };
-        f.take(&Command::Scene(Some(glint_scenes::Scene {
+        f.take(&Command::Scene(Some(shimmer_scenes::Scene {
             name: "s".into(),
             layer: vec![
                 on(Target::Header(4)),
@@ -820,13 +820,16 @@ mod tests {
 
     #[test]
     fn the_setup_and_the_stream_agree_on_the_led_limit() {
-        assert_eq!(wled::MAX_LEDS, usize::from(glint_config::MAX_NETWORK_LEDS));
+        assert_eq!(
+            wled::MAX_LEDS,
+            usize::from(shimmer_config::MAX_NETWORK_LEDS)
+        );
     }
 
     #[test]
     fn colours_set_by_hand_are_kept_and_devices_turned_off_keep_theirs() {
         let path = std::env::temp_dir().join(format!(
-            "glint-network-lighting-{}.toml",
+            "shimmer-network-lighting-{}.toml",
             std::process::id()
         ));
         let gone = NetworkColours {
@@ -840,7 +843,7 @@ mod tests {
         let mut l = Light::new(4, "");
         (l.address, l.chosen, l.fixed) = ("lamparray:1234:5678".into(), vec![[9, 0, 0]; 2], true);
         save(&path, &mut saved, &[l], &|e| panic!("{e:?}"));
-        let back = glint_config::load::<NetworkLighting>(&path).unwrap();
+        let back = shimmer_config::load::<NetworkLighting>(&path).unwrap();
         std::fs::remove_file(&path).unwrap();
         assert_eq!(
             back.device,

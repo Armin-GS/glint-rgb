@@ -112,13 +112,13 @@ export component FirstRun inherits Rectangle {
                         spacing: 14px;
                         Text { text: "Before you start"; color: Theme.text-high; font-size: 22px; font-weight: 600; }
                         Text {
-                            text: "Glint RGB talks directly to the lighting controllers in your PC. It only sends lighting commands that are known to be safe, keeps effects out of device memory, and never touches fans, pumps, voltages or firmware.";
+                            text: "Shimmer RGB talks directly to the lighting controllers in your PC. It only sends lighting commands that are known to be safe, keeps effects out of device memory, and never touches fans, pumps, voltages or firmware.";
                             color: Theme.text-mid;
                             font-size: 14px;
                             wrap: word-wrap;
                         }
                         Text {
-                            text: "Controlling lighting outside the maker's own app still carries a small risk. Glint RGB is free software, offered as is, without any warranty.";
+                            text: "Controlling lighting outside the maker's own app still carries a small risk. Shimmer RGB is free software, offered as is, without any warranty.";
                             color: Theme.text-mid;
                             font-size: 14px;
                             wrap: word-wrap;
@@ -130,7 +130,7 @@ export component FirstRun inherits Rectangle {
                         spacing: 14px;
                         Text { text: "Other lighting apps"; color: Theme.text-high; font-size: 22px; font-weight: 600; }
                         Text {
-                            text: "Two lighting apps sending to the same device make it flicker or freeze. Glint RGB only starts when no other lighting app is running.";
+                            text: "Two lighting apps sending to the same device make it flicker or freeze. Shimmer RGB only starts when no other lighting app is running.";
                             color: Theme.text-mid;
                             font-size: 14px;
                             wrap: word-wrap;
@@ -148,7 +148,7 @@ export component FirstRun inherits Rectangle {
                         spacing: 14px;
                         Text { text: "Find devices"; color: Theme.text-high; font-size: 22px; font-weight: 600; }
                         Text {
-                            text: "Glint RGB looks for the lighting controllers it supports and reads what they are. The scan changes nothing on them.";
+                            text: "Shimmer RGB looks for the lighting controllers it supports and reads what they are. The scan changes nothing on them.";
                             color: Theme.text-mid;
                             font-size: 14px;
                             wrap: word-wrap;
@@ -159,7 +159,7 @@ export component FirstRun inherits Rectangle {
                         }
                         if root.problem != "": Text { text: root.problem; color: Theme.attention; font-size: 13px; wrap: word-wrap; }
                         if root.scanned && root.usb-count == 0: Text {
-                            text: "No supported device answered. You can still look around; devices are found again each time Glint RGB starts.";
+                            text: "No supported device answered. You can still look around; devices are found again each time Shimmer RGB starts.";
                             color: Theme.text-mid;
                             font-size: 13px;
                             wrap: word-wrap;

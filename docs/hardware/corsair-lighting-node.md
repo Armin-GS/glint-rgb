@@ -1,6 +1,6 @@
 # Corsair lighting hubs (Lighting Node family) and the Zalman Z-Sync
 
-Driver: `crates/hardware/glint-devices/src/vendors/corsair.rs`. Vendor `1B1C`, and `1C57` for
+Driver: `crates/hardware/shimmer-devices/src/vendors/corsair.rs`. Vendor `1B1C`, and `1C57` for
 the Zalman Z-Sync, which uses the same commands. Every command is a 65-byte output report
 (report ID 0) followed by a read of the hub's 17-byte reply; the driver refuses any report not
 listed here as allowed.
@@ -23,7 +23,7 @@ When a Lighting Node Pro is opened, its firmware request (`02`) is sent once. No
 read from the hub apart from each command's reply.
 
 Apps that share these hubs (iCUE, sensor and fan tools) take the system mutex
-`Global\CorsairLinkReadWriteGuardMutex` around each command and its reply; Glint RGB does too,
+`Global\CorsairLinkReadWriteGuardMutex` around each command and its reply; Shimmer RGB does too,
 waiting at most 500 ms.
 
 ## Commands

@@ -1,10 +1,10 @@
-// Glint RGB website: LED strip, screenshot slideshow, risk levels, scroll reveal, latest release
+// Shimmer RGB website: LED strip, screenshot slideshow, risk levels, scroll reveal, latest release
 // links and the device search over devices.json ([brand, model, kind, ID, status] rows).
 document.documentElement.classList.add("js");
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const REPO = "Armin-GS/glint-rgb";
+const REPO = "Armin-GS/shimmer-rgb";
 const STATUS = ["Works", "Needs testing", "Recognized"];
 
 // ── LED strip ─────────────────────────────────────────────────────
@@ -55,11 +55,11 @@ show.addEventListener("focusout", () => setTimeout(() => { if (!show.classList.c
 // ── Risk levels ───────────────────────────────────────────────────
 // One device row stepping through the five levels.
 const LEVELS = [
-  ["Maker's own software", "Glint RGB sends what the maker's own software sends to this device."],
-  ["Established lighting app", "Glint RGB sends what an established lighting app sends to this device."],
-  ["Another proven tool", "Glint RGB follows another tool known to work with this device."],
-  ["Close match", "No source drives this exact device, so Glint RGB drives it like a close match of the same maker and command set."],
-  ["Distant match", "No source drives this exact device, so Glint RGB drives it like a device of another maker or command set."],
+  ["Maker's own software", "Shimmer RGB sends what the maker's own software sends to this device."],
+  ["Established lighting app", "Shimmer RGB sends what an established lighting app sends to this device."],
+  ["Another proven tool", "Shimmer RGB follows another tool known to work with this device."],
+  ["Close match", "No source drives this exact device, so Shimmer RGB drives it like a close match of the same maker and command set."],
+  ["Distant match", "No source drives this exact device, so Shimmer RGB drives it like a device of another maker or command set."],
 ];
 const risk = $(".risk");
 let level = 2;

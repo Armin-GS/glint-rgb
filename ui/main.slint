@@ -20,7 +20,7 @@ import { ColourText } from "components/colours.slint";
 export { Theme, Units, ColourText, Tips, Performance, Shortcuts, PawnState, FoundState, FoundView, FoundGroup, HeaderView, ComponentRow, EffectState, EffectList, LayoutState, LayoutItem, LayoutDot, ScheduleState, PeriodView, SceneState, SceneView, LayerView, HomeState, InputsState, AutomaticState, RuleView, DiagState, DiagRow, DiagSecond }
 
 export component MainWindow inherits Window {
-    title: "Glint RGB";
+    title: "Shimmer RGB";
     preferred-width: 1280px;
     preferred-height: 800px;
     min-height: 640px;
@@ -28,7 +28,7 @@ export component MainWindow inherits Window {
     min-width: 201px + pages.min-width;
     background: Theme.window;
     default-font-family: "Segoe UI Variable Text";
-    icon: @image-url("icons/glint.png");
+    icon: @image-url("icons/shimmer.png");
 
     in property <[HeaderView]> headers;
     // an output is turned on: effects have something to run on
@@ -120,7 +120,7 @@ export component MainWindow inherits Window {
                 HorizontalLayout {
                     padding-left: 10px;
                     height: 44px;
-                    Text { text: "Glint RGB"; color: Theme.text-high; font-size: 17px; font-weight: 600; vertical-alignment: center; }
+                    Text { text: "Shimmer RGB"; color: Theme.text-high; font-size: 17px; font-weight: 600; vertical-alignment: center; }
                 }
                 // the list sets the order; each page keeps its number
                 for p in [{ name: "Home", page: 0 }, { name: "Effects", page: 1 }, { name: "Layout", page: 2 }, { name: "Scenes", page: 3 }, { name: "Schedule", page: 4 }, { name: "Automatic", page: 8 }, { name: "Devices", page: 5 }, { name: "Inputs", page: 6 }, { name: "Settings", page: 7 }]: NavItem {
@@ -300,7 +300,7 @@ export component MainWindow inherits Window {
                 spacing: 14px;
                 Text { text: "Your lights keep running"; color: Theme.text-high; font-size: 20px; font-weight: 600; }
                 Text {
-                    text: "Closing the window leaves Glint RGB running in the notification area, so effects, scenes and the schedule go on. To stop it, right-click its icon there and pick Quit.";
+                    text: "Closing the window leaves Shimmer RGB running in the notification area, so effects, scenes and the schedule go on. To stop it, right-click its icon there and pick Quit.";
                     color: Theme.text-mid;
                     font-size: 14px;
                     wrap: word-wrap;

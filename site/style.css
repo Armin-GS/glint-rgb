@@ -1,4 +1,4 @@
-/* Glint RGB website: the app's dark Steel palette, system fonts, no external requests. */
+/* Shimmer RGB website: the app's dark Steel palette, system fonts, no external requests. */
 :root {
   --window: #07070A; --panel: #0E0F12; --deep: #0B0C0F; --line: #1C1F23; --edge: #2F3338;
   --text: #E9ECEF; --mid: #AEB5BD; --low: #8D959E;

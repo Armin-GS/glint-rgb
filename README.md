@@ -1,22 +1,22 @@
 <p align="center">
-  <img src="ui/icons/glint.png" width="112" alt="Glint RGB icon">
+  <img src="ui/icons/shimmer.png" width="112" alt="Shimmer RGB icon">
 </p>
 
-<h1 align="center">Glint RGB</h1>
+<h1 align="center">Shimmer RGB</h1>
 
 <p align="center">
   A lightweight RGB lighting controller for Windows that stays light after weeks of uptime.
 </p>
 
 <p align="center">
-  <a href="https://github.com/Armin-GS/glint-rgb/actions/workflows/ci.yml"><img src="https://github.com/Armin-GS/glint-rgb/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/Armin-GS/glint-rgb/releases"><img src="https://img.shields.io/github/v/release/Armin-GS/glint-rgb?include_prereleases&sort=semver" alt="Latest release"></a>
+  <a href="https://github.com/Armin-GS/shimmer-rgb/actions/workflows/ci.yml"><img src="https://github.com/Armin-GS/shimmer-rgb/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/Armin-GS/shimmer-rgb/releases"><img src="https://img.shields.io/github/v/release/Armin-GS/shimmer-rgb?include_prereleases&sort=semver" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4" alt="Windows 10 and 11">
   <img src="https://img.shields.io/badge/licence-MIT-2ea44f" alt="MIT licence">
 </p>
 
 <p align="center">
-  <a href="https://armin-gs.github.io/glint-rgb/">Website</a> ·
+  <a href="https://armin-gs.github.io/shimmer-rgb/">Website</a> ·
   <a href="#install">Install</a> ·
   <a href="docs/compatibility/README.md">Devices</a> ·
   <a href="docs/effects-sdk.md">Your own effects</a> ·
@@ -29,7 +29,7 @@
 
 Lighting software should be the lightest thing on a PC, and it often is not: some lighting apps
 grow by gigabytes after a few days of uptime, keep the processor busy for a handful of LEDs, or
-fight each other over the same controller. Glint RGB keeps four promises instead.
+fight each other over the same controller. Shimmer RGB keeps four promises instead.
 
 - **Leave it running.** The background program uses about 10 MB of memory, and that number does
   not climb after days or weeks of uptime.
@@ -50,13 +50,13 @@ fight each other over the same controller. Glint RGB keeps four promises instead
 | **Scenes** | Stack effects as layers; a layer's opacity can follow the music or a load. |
 | **Schedule and rules** | A weekly schedule, plus rules that switch the lighting when an app is in front, when you step away or when the PC is locked. |
 | **Your own effects** | Write effects in Rust (or anything that compiles to WebAssembly). They run in a sandbox with a memory cap and are reloaded as you rebuild them. |
-| **Control from anywhere** | A tray menu, global shortcuts and `glintctl` for scripts and stream decks. |
+| **Control from anywhere** | A tray menu, global shortcuts and `shimmerctl` for scripts and stream decks. |
 
 ![The Effects page with the Dota 2 effect's settings](docs/images/effects.png)
 
 ## Devices
 
-Glint RGB drives more than 1,400 models and recognizes about 5,900, by brand in the
+Shimmer RGB drives more than 1,400 models and recognizes about 5,900, by brand in the
 [compatibility list](docs/compatibility/README.md). Among them:
 
 - Motherboard headers: Gigabyte, ASUS Aura, MSI Mystic Light, ASRock Polychrome.
@@ -72,7 +72,7 @@ Glint RGB drives more than 1,400 models and recognizes about 5,900, by brand in 
 
 Most devices are driven from documented protocols that have not been confirmed on the device
 itself yet. They show a "needs testing" mark and start turned off. If you own one, turning it
-on and [reporting how it went](https://github.com/Armin-GS/glint-rgb/issues/new?template=1-device-report.yml)
+on and [reporting how it went](https://github.com/Armin-GS/shimmer-rgb/issues/new?template=1-device-report.yml)
 helps more than anything else: the check mark (on devices not yet verified) and the flag on its
 panel on the Devices page open the report form on GitHub with the device filled in.
 
@@ -80,43 +80,43 @@ panel on the Devices page open the report form on GitHub with the device filled 
 
 ## Install
 
-Download from [Releases](https://github.com/Armin-GS/glint-rgb/releases): the installer
-(`Glint-RGB-<version>-setup.msi`) or the portable zip (`Glint-RGB-<version>-portable.zip`, unzip
-anywhere and start `glint-ui.exe`). Versions marked "Pre-release" (`-beta.N`, `-rc.N`) are test
+Download from [Releases](https://github.com/Armin-GS/shimmer-rgb/releases): the installer
+(`Shimmer-RGB-<version>-setup.msi`) or the portable zip (`Shimmer-RGB-<version>-portable.zip`, unzip
+anywhere and start `shimmer-ui.exe`). Versions marked "Pre-release" (`-beta.N`, `-rc.N`) are test
 builds. Releases are not code-signed yet: on the first start Windows shows "Windows protected
 your PC"; choose "More info", then "Run anyway".
 
-1. Quit other lighting apps first. Glint RGB will not start next to most of them, and says which
+1. Quit other lighting apps first. Shimmer RGB will not start next to most of them, and says which
    one it found. Next to OpenRGB, it lights everything through OpenRGB's SDK server instead.
-2. Start Glint RGB, read the short notice, and press **Scan** on the Devices page.
+2. Start Shimmer RGB, read the short notice, and press **Scan** on the Devices page.
 3. Turn devices on, and for motherboard headers and hubs say what is plugged in.
 
 The window is only the front end. The background program (`rgbd.exe`) owns the devices and keeps
 the lighting running after you close the window; its tray icon has scenes, effects, brightness,
-lights off and Quit. Settings live in `%APPDATA%\Glint RGB`, and Settings › Backup saves them to
+lights off and Quit. Settings live in `%APPDATA%\Shimmer RGB`, and Settings › Backup saves them to
 one file.
 
 ```powershell
-glintctl scene Evening
-glintctl effect "Rainbow wave"
-glintctl brightness 40
-glintctl toggle
+shimmerctl scene Evening
+shimmerctl effect "Rainbow wave"
+shimmerctl brightness 40
+shimmerctl toggle
 ```
 
-`glintctl` on its own lists every command; `glintctl list` shows your scene and effect names.
+`shimmerctl` on its own lists every command; `shimmerctl list` shows your scene and effect names.
 
 ![The Scenes page: a Dota 2 scene with its parts placed on the canvas](docs/images/scenes.png)
 
 ## Safety
 
-Lighting software has bricked controllers and corrupted memory before, so Glint RGB keeps to a
+Lighting software has bricked controllers and corrupted memory before, so Shimmer RGB keeps to a
 few rules:
 
 - It only talks to devices it has identified, and only sends packets that are known.
 - Effects never write to device memory. A device that can store its lighting has its own switch,
   off by default.
 - No kernel driver of its own; memory is reached only through the signed PawnIO driver, whose
-  installer comes with Glint RGB and runs only when you turn on RAM lighting.
+  installer comes with Shimmer RGB and runs only when you turn on RAM lighting.
 - It never touches fans, pumps, voltages or firmware.
 - Every device shows where its commands come from and how risky it is; experimental devices stay
   off until you accept them.
@@ -130,14 +130,14 @@ You need Windows, Rust stable with the `x86_64-pc-windows-gnullvm` target, and
 
 ```powershell
 cargo build -p rgbd
-cargo run -p glint-ui
+cargo run -p shimmer-ui
 ```
 
 | Command | What it does |
 |---|---|
-| `tools\package.ps1` | Release build into `dist\Glint RGB`, plus a zip (`-Msi` adds the installer, with WiX 5) |
+| `tools\package.ps1` | Release build into `dist\Shimmer RGB`, plus a zip (`-Msi` adds the installer, with WiX 5) |
 | `cargo test` | Every test; none of them touches a device |
-| `cargo run -p glint-ui --example screens` | Draws every page with demo data into `target/screens/`, without devices |
+| `cargo run -p shimmer-ui --example screens` | Draws every page with demo data into `target/screens/`, without devices |
 | `tools\soak.ps1` | Watches the background program's memory and handles for 72 hours and reports the growth |
 
 How the code is organized: [`docs/structure.md`](docs/structure.md). All reference notes:
@@ -155,5 +155,5 @@ installer (GPL 2.0), unchanged; `packaging/pawnio/` says where their source is.
 
 ## Acknowledgements
 
-Glint RGB was developed with the help of [Claude](https://claude.ai), Anthropic's AI assistant,
+Shimmer RGB was developed with the help of [Claude](https://claude.ai), Anthropic's AI assistant,
 which worked alongside me on the code, the device research and the documentation.

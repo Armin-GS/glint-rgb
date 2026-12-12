@@ -1,6 +1,6 @@
 # MSI Mystic Light motherboards (USB, 185-byte controller)
 
-Driver: `crates/hardware/glint-devices/src/vendors/msi.rs`. Reports are HID feature reports on
+Driver: `crates/hardware/shimmer-devices/src/vendors/msi.rs`. Reports are HID feature reports on
 the collection with usage page `0001`, usage `0000` (vendor `1462`, and `0DB0` for one board);
 the driver refuses any report not listed here as allowed.
 

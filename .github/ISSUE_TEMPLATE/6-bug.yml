@@ -41,12 +41,12 @@ body:
     attributes:
       label: Crash record
       description: >-
-        If the app closed unexpectedly, the last lines of `%APPDATA%\Glint RGB\crash.txt`.
+        If the app closed unexpectedly, the last lines of `%APPDATA%\Shimmer RGB\crash.txt`.
       render: text
   - type: input
     id: version
     attributes:
-      label: Glint RGB version
+      label: Shimmer RGB version
       description: Settings › About shows it.
       placeholder: 0.1.0-beta.1
     validations:

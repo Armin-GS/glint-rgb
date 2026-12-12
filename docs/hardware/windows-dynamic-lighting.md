@@ -2,12 +2,12 @@
 
 Windows 11 drives HID LampArray devices (keyboards, mice and other parts that describe their lamps
 to Windows) itself, and lets apps light them through its `Windows.Devices.Lights` interface. While
-Glint RGB drives the devices itself (no other lighting app runs), it lights every lamp array
+Shimmer RGB drives the devices itself (no other lighting app runs), it lights every lamp array
 Windows lists, except the Gigabyte RGB Fusion 2 controllers, which it takes from Windows and
 drives directly (turning their Dynamic Lighting mode off), and ASUS laptop keyboards, whose lamp
 array it writes itself (`asus-laptops.md`), so they never get colours twice. Every
 other device with a lamp array is lit through Windows. While another app owns the devices (OpenRGB, or an app on the conflict
-list), Glint RGB lets go of the arrays after turning them dark.
+list), Shimmer RGB lets go of the arrays after turning them dark.
 
 ## Who may light the arrays
 
@@ -16,7 +16,7 @@ arrays; a program in the background only when it has package identity, declares 
 lighting app, and the user puts it first under Background light control in Settings,
 Personalization, Dynamic Lighting. `rgbd.exe` has no window, so without that identity Windows
 does not let it light the arrays. The Devices page shows this with the dot beside "Windows
-Dynamic Lighting": steady when Windows lets Glint RGB light them, pulsing when it does not.
+Dynamic Lighting": steady when Windows lets Shimmer RGB light them, pulsing when it does not.
 
 Package identity is opt-in and needs the Windows SDK:
 
@@ -24,13 +24,13 @@ Package identity is opt-in and needs the Windows SDK:
    then carries a manifest naming the package in `packaging\AppxManifest.xml`; the normal build
    carries none.
 2. In a PowerShell run as administrator: `powershell -ExecutionPolicy Bypass -File tools\identity.ps1`.
-   It packs the manifest into `dist\GlintRGB.msix`, signs it with a self-signed certificate made
+   It packs the manifest into `dist\ShimmerRGB.msix`, signs it with a self-signed certificate made
    for this PC (trusted under the machine's Trusted People), and registers it with the program
-   files left in `dist\Glint RGB`.
-3. Start Glint RGB again and choose it under Background light control.
+   files left in `dist\Shimmer RGB`.
+3. Start Shimmer RGB again and choose it under Background light control.
 
 `tools\identity.ps1 -Remove` unregisters the package and deletes the certificate. The package
-turns off file and registry redirection, so `rgbd.exe` keeps using `%APPDATA%\Glint RGB` like the
+turns off file and registry redirection, so `rgbd.exe` keeps using `%APPDATA%\Shimmer RGB` like the
 window.
 
 ## What is sent
@@ -42,7 +42,7 @@ window.
 
 Colours are sent only when they change, and no sooner after the last update than the array's
 shortest update interval. When lighting stops (the PC sleeps, another app takes the devices, or
-Glint RGB quits) every array gets black. Glint RGB looks for added or removed arrays every 10 s
+Shimmer RGB quits) every array gets black. Shimmer RGB looks for added or removed arrays every 10 s
 and asks every second whether Windows lets it light them.
 
 ## Outputs

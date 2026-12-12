@@ -71,11 +71,11 @@ jobs:
 
       - name: Compatibility list is current
         run: |
-          cargo run -p glint-devices --example compatibility
+          cargo run -p shimmer-devices --example compatibility
           git diff --exit-code -- docs/compatibility site/devices.json
 
       - name: Render every page
-        run: cargo run -p glint-ui --example screens
+        run: cargo run -p shimmer-ui --example screens
 
       - name: Upload page renders
         uses: actions/upload-artifact@v7

@@ -73,7 +73,7 @@ persistent-lighting command (`47`).
 ## Safety notes for this device
 
 - Current: the three ARGB headers share the board's 5 V supply. `../safety.md` rule 9 applies per
-  header (`glint_safety::limit_current`: 2.4 A, LEDs counted once per copy on a splitter). The
+  header (`shimmer_safety::limit_current`: 2.4 A, LEDs counted once per copy on a splitter). The
   header rating must come from the board manual (not yet checked).
 - Device memory: the vendored data marks saving as not applicable (`save = "n/a"`) although the
   firmware has a save command. This device is treated as having no memory
@@ -82,7 +82,7 @@ persistent-lighting command (`47`).
   (`../safety.md` rule 6). At 19 LEDs per packet, 3 headers of 60 LEDs is 12 packets per frame.
 - While Windows Dynamic Lighting uses the board, nothing is sent and the board is left alone;
   while it is lit, Windows' setting is read every 5 s and the board is let go when Windows takes
-  it. Glint RGB tries again every few seconds.
+  it. Shimmer RGB tries again every few seconds.
 - A frame that turns the board lit after a dark one (a wake, Lights off then on) sends the start
   sequence again and the `32` repeats for 30 s.
 - On exit, sleep and shutdown: stop streaming, built-in effects back on with `32`, then one

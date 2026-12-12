@@ -1,9 +1,9 @@
 # Corsair memory, DDR4 and DDR5 (SMBus)
 
-Driven by `crates/hardware/glint-devices/src/vendors/corsair.rs` (`ram`), from the daemon
+Driven by `crates/hardware/shimmer-devices/src/vendors/corsair.rs` (`ram`), from the daemon
 (`apps/rgbd/src/devices/smbus.rs`). Only when Settings > General > RAM lighting is on, the
 daemon runs with administrator rights (Start at login) and PawnIO (pawnio.eu) is installed, it
-loads one of the two signed SMBus modules shipped with Glint RGB into PawnIO: `SmbusI801.bin`
+loads one of the two signed SMBus modules shipped with Shimmer RGB into PawnIO: `SmbusI801.bin`
 (Intel chipsets), else `SmbusPIIX4.bin` (AMD chipsets, first port only). No other PawnIO module
 is loaded. Every transfer passes the daemon's SMBus guard (`../safety.md` rule 5).
 

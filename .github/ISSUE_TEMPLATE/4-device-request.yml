@@ -1,13 +1,13 @@
 name: Device request
-description: Ask for a device that Glint RGB does not light yet
+description: Ask for a device that Shimmer RGB does not light yet
 title: "Device request: "
 labels: [device request]
 body:
   - type: markdown
     attributes:
       value: >-
-        Check [the compatibility list](https://github.com/Armin-GS/glint-rgb/tree/main/docs/compatibility)
-        first. Glint RGB adds a device once its protocol is documented, either by an open
+        Check [the compatibility list](https://github.com/Armin-GS/shimmer-rgb/tree/main/docs/compatibility)
+        first. Shimmer RGB adds a device once its protocol is documented, either by an open
         implementation or by captures of the vendor's app; it never sends guessed packets.
   - type: input
     id: device

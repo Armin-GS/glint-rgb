@@ -1740,141 +1740,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "glint-api"
-version = "0.1.0-beta.4"
-dependencies = [
- "glint-config",
- "glint-effects",
- "glint-platform",
- "glint-scenes",
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "glint-canvas"
-version = "0.1.0-beta.4"
-dependencies = [
- "serde",
-]
-
-[[package]]
-name = "glint-config"
-version = "0.1.0-beta.4"
-dependencies = [
- "glint-canvas",
- "glint-effects",
- "glint-scenes",
- "serde",
- "toml 0.9.12+spec-1.1.0",
-]
-
-[[package]]
-name = "glint-devices"
-version = "0.1.0-beta.4"
-dependencies = [
- "glint-diag",
- "glint-platform",
- "glint-transport",
- "serde",
- "toml 0.9.12+spec-1.1.0",
- "windows",
-]
-
-[[package]]
-name = "glint-diag"
-version = "0.1.0-beta.4"
-
-[[package]]
-name = "glint-effect-host"
-version = "0.1.0-beta.4"
-dependencies = [
- "glint-canvas",
- "glint-diag",
- "wasmtime",
- "wat",
-]
-
-[[package]]
-name = "glint-effects"
-version = "0.1.0-beta.4"
-dependencies = [
- "glint-canvas",
- "glint-diag",
- "glint-effect-host",
- "serde",
- "serde_json",
- "toml 0.9.12+spec-1.1.0",
- "wat",
-]
-
-[[package]]
-name = "glint-inputs"
-version = "0.1.0-beta.4"
-dependencies = [
- "glint-effects",
- "serde_json",
- "windows",
-]
-
-[[package]]
-name = "glint-platform"
-version = "0.1.0-beta.4"
-dependencies = [
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "glint-safety"
-version = "0.1.0-beta.4"
-
-[[package]]
-name = "glint-scenes"
-version = "0.1.0-beta.4"
-dependencies = [
- "glint-canvas",
- "glint-diag",
- "glint-effects",
- "serde",
-]
-
-[[package]]
-name = "glint-transport"
-version = "0.1.0-beta.4"
-dependencies = [
- "hidapi",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "glint-types"
-version = "0.1.0-beta.4"
-
-[[package]]
-name = "glint-ui"
-version = "0.1.0-beta.4"
-dependencies = [
- "glint-api",
- "glint-canvas",
- "glint-config",
- "glint-platform",
- "glint-safety",
- "glint-scenes",
- "png",
- "slint",
- "slint-build",
-]
-
-[[package]]
-name = "glintctl"
-version = "0.1.0-beta.4"
-dependencies = [
- "glint-api",
- "glint-config",
- "glint-platform",
-]
-
-[[package]]
 name = "glob"
 version = "0.3.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4149,16 +4014,16 @@ dependencies = [
 name = "rgbd"
 version = "0.1.0-beta.4"
 dependencies = [
- "glint-api",
- "glint-canvas",
- "glint-config",
- "glint-devices",
- "glint-diag",
- "glint-inputs",
- "glint-platform",
- "glint-safety",
- "glint-scenes",
- "glint-transport",
+ "shimmer-api",
+ "shimmer-canvas",
+ "shimmer-config",
+ "shimmer-devices",
+ "shimmer-diag",
+ "shimmer-inputs",
+ "shimmer-platform",
+ "shimmer-safety",
+ "shimmer-scenes",
+ "shimmer-transport",
  "windows-sys 0.101.0",
 ]
 
@@ -4378,6 +4243,141 @@ dependencies = [
  "cfg-if",
  "cpufeatures",
  "digest",
+]
+
+[[package]]
+name = "shimmer-api"
+version = "0.1.0-beta.4"
+dependencies = [
+ "serde",
+ "serde_json",
+ "shimmer-config",
+ "shimmer-effects",
+ "shimmer-platform",
+ "shimmer-scenes",
+]
+
+[[package]]
+name = "shimmer-canvas"
+version = "0.1.0-beta.4"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "shimmer-config"
+version = "0.1.0-beta.4"
+dependencies = [
+ "serde",
+ "shimmer-canvas",
+ "shimmer-effects",
+ "shimmer-scenes",
+ "toml 0.9.12+spec-1.1.0",
+]
+
+[[package]]
+name = "shimmer-devices"
+version = "0.1.0-beta.4"
+dependencies = [
+ "serde",
+ "shimmer-diag",
+ "shimmer-platform",
+ "shimmer-transport",
+ "toml 0.9.12+spec-1.1.0",
+ "windows",
+]
+
+[[package]]
+name = "shimmer-diag"
+version = "0.1.0-beta.4"
+
+[[package]]
+name = "shimmer-effect-host"
+version = "0.1.0-beta.4"
+dependencies = [
+ "shimmer-canvas",
+ "shimmer-diag",
+ "wasmtime",
+ "wat",
+]
+
+[[package]]
+name = "shimmer-effects"
+version = "0.1.0-beta.4"
+dependencies = [
+ "serde",
+ "serde_json",
+ "shimmer-canvas",
+ "shimmer-diag",
+ "shimmer-effect-host",
+ "toml 0.9.12+spec-1.1.0",
+ "wat",
+]
+
+[[package]]
+name = "shimmer-inputs"
+version = "0.1.0-beta.4"
+dependencies = [
+ "serde_json",
+ "shimmer-effects",
+ "windows",
+]
+
+[[package]]
+name = "shimmer-platform"
+version = "0.1.0-beta.4"
+dependencies = [
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "shimmer-safety"
+version = "0.1.0-beta.4"
+
+[[package]]
+name = "shimmer-scenes"
+version = "0.1.0-beta.4"
+dependencies = [
+ "serde",
+ "shimmer-canvas",
+ "shimmer-diag",
+ "shimmer-effects",
+]
+
+[[package]]
+name = "shimmer-transport"
+version = "0.1.0-beta.4"
+dependencies = [
+ "hidapi",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "shimmer-types"
+version = "0.1.0-beta.4"
+
+[[package]]
+name = "shimmer-ui"
+version = "0.1.0-beta.4"
+dependencies = [
+ "png",
+ "shimmer-api",
+ "shimmer-canvas",
+ "shimmer-config",
+ "shimmer-platform",
+ "shimmer-safety",
+ "shimmer-scenes",
+ "slint",
+ "slint-build",
+]
+
+[[package]]
+name = "shimmerctl"
+version = "0.1.0-beta.4"
+dependencies = [
+ "shimmer-api",
+ "shimmer-config",
+ "shimmer-platform",
 ]
 
 [[package]]

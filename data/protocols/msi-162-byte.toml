@@ -12,7 +12,7 @@ before = []
 frame = "52 01 {rgb 10 11} 28 {rgb 10 11} 00 00 01 {rgb 12 13} 28 {rgb 12 13} 00 00 01 FF 00 00 28 FF 00 00 00 00 00 00 00 00 00 00 FF 00 80 00 01 {rgb 0 1} 28 {rgb 0 1} 00 00 01 {rgb 1 2} 28 {rgb 1 2} 00 00 01 {rgb 2 3} 28 {rgb 2 3} 00 00 01 {rgb 3 4} 28 {rgb 3 4} 00 00 01 {rgb 4 5} 28 {rgb 4 5} 00 00 01 {rgb 5 6} 28 {rgb 5 6} 00 00 01 {rgb 6 7} 28 {rgb 6 7} 00 00 01 {rgb 7 8} 28 {rgb 7 8} 00 00 01 {rgb 8 9} 28 {rgb 8 9} 00 00 01 {rgb 9 10} 28 {rgb 9 10} 00 00 00 00 00 00 28 00 FF 00 80 00 01 {rgb 11 12} 28 {rgb 11 12}"
 then = []
 check = [0x52, 162]
-risk = "lighting controllers of some MSI boards stopped working for good after other software set their effects. Glint RGB sets each zone to a static colour and never sends the save flag."
+risk = "lighting controllers of some MSI boards stopped working for good after other software set their effects. Shimmer RGB sets each zone to a static colour and never sends the save flag."
 
 [[device]]
 name = "MSI Mystic Light Controller (162 Byte)"

@@ -1,7 +1,0 @@
-[package]
-name = "glint-safety"
-description = "Output-stage limits every frame passes before a device gets it"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-publish.workspace = true

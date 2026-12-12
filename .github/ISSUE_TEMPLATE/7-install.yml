@@ -1,5 +1,5 @@
 name: Install, start or antivirus problem
-description: The installer, the first start or a security program stopped Glint RGB
+description: The installer, the first start or a security program stopped Shimmer RGB
 title: "Install: "
 labels: [install]
 body:
@@ -7,7 +7,7 @@ body:
     attributes:
       value: >-
         Releases are not code-signed yet, so Windows shows "Windows protected your PC" on the
-        first start; choose "More info", then "Run anyway". Glint RGB also refuses to start while
+        first start; choose "More info", then "Run anyway". Shimmer RGB also refuses to start while
         some other lighting apps run and names the one it found. Report anything beyond these.
   - type: dropdown
     id: package
@@ -42,7 +42,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Glint RGB version
+      label: Shimmer RGB version
       description: The version in the file name.
       placeholder: 0.1.0-beta.1
     validations:

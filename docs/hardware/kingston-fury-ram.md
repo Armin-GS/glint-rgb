@@ -1,6 +1,6 @@
 # Kingston Fury memory, DDR4 and DDR5 (SMBus)
 
-Driven by `crates/hardware/glint-devices/src/vendors/kingston.rs` (`ram`), from the daemon
+Driven by `crates/hardware/shimmer-devices/src/vendors/kingston.rs` (`ram`), from the daemon
 (`apps/rgbd/src/devices/smbus.rs`), under the same conditions as Corsair memory
 (`corsair-ram.md`).
 

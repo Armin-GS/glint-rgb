@@ -1,18 +1,18 @@
 # Writing your own effects
 
-Glint RGB runs effects you write as WebAssembly modules in a sandbox. An effect cannot reach
+Shimmer RGB runs effects you write as WebAssembly modules in a sandbox. An effect cannot reach
 anything outside itself: it imports nothing, its memory is capped, and each frame has a budget of
 instructions. An effect that fails, runs too long or fills its memory is started afresh with the
-same settings, so a mistake in an effect never grows Glint RGB's own memory.
+same settings, so a mistake in an effect never grows Shimmer RGB's own memory.
 
 ## What an effect is
 
-A folder in the effects folder, `%APPDATA%\Glint RGB\effects`, holding two files:
+A folder in the effects folder, `%APPDATA%\Shimmer RGB\effects`, holding two files:
 
 - `effect.toml`: the effect's name and its settings.
 - `effect.wasm`: the compiled module.
 
-Effects are listed under Effects, "Your effects", whose first setting picks one. Glint RGB
+Effects are listed under Effects, "Your effects", whose first setting picks one. Shimmer RGB
 checks the folder every two seconds and loads it again when an effect was added, changed or
 removed, so a rebuilt effect shows up without a restart. Each can be used wherever a built-in effect can: alone, as a scene
 layer, on a schedule or in an automatic rule. A folder that cannot be loaded shows a problem
@@ -28,14 +28,14 @@ The module imports nothing and exports:
 | `pixels` | `() -> i32` | Where the frame buffer starts in `memory`: 320 by 200 pixels, row by row from the top left, three bytes each (red, green, blue), 192,000 bytes |
 | `frame` | `(t: f32)` | Draws the frame at `t` seconds into the frame buffer |
 | `set` | `(index: i32, value: f32)` | Optional. Setting `index` (its place in `effect.toml`, from 0) changed to `value` |
-| `inputs` | `() -> i32` | Optional. Where in `memory` Glint RGB writes the input block (5,048 bytes, below) before each frame |
+| `inputs` | `() -> i32` | Optional. Where in `memory` Shimmer RGB writes the input block (5,048 bytes, below) before each frame |
 
 `set` is called for each setting before the first frame and again whenever one changes. Numbers
 and choices arrive as they are (a choice as the index of its option); colours arrive as
 `0xRRGGBB`.
 
 Limits: 16 MB of memory and 100 million instructions a frame (about 1,500 a pixel). At 60
-frames a second, keep a frame well under a millisecond or two; `cargo run -p glint-effects
+frames a second, keep a frame well under a millisecond or two; `cargo run -p shimmer-effects
 --example check_effects -- <folder>` shows how long yours takes. An effect that goes past either
 limit draws dark for that frame and is started afresh with its settings; one that fills three
 quarters of its memory is started afresh too. Either way a problem message names the effect the
@@ -57,7 +57,7 @@ listed, or not running, read as zeros. Numbers are little-endian `f32`.
 Each game's numbers, in order: live (1 while a match or race runs), health, flashed, burning,
 bomb planted, mana, stunned, night, revs, seconds to respawn, buyback ready, disabled, smoked,
 hero level, ultimate ready, abilities ready (one bit each), items ready (one bit each), kills,
-deaths, then five moments (hurt, healed, levelled up, kill, teleport) as times on Glint RGB's
+deaths, then five moments (hurt, healed, levelled up, kill, teleport) as times on Shimmer RGB's
 own clock (a new value means it just happened), team, winner, respawn length, ability slots,
 ultimate slot, items held (one bit each) and the teleport cooldown; then twelve cooldowns in
 seconds (abilities 1 to 6, items 1 to 6), status (one bit each: silenced 1, hexed 2, disarmed
@@ -118,6 +118,6 @@ language that compiles to WebAssembly works the same way; in Rust:
    module file.
 4. Build and install it: `tools\build-effect.ps1 effects\waves` builds the module and copies it
    with its `effect.toml` into the effects folder.
-5. Check it: `cargo run -p glint-effects --example check_effects -- "%APPDATA%\Glint RGB\effects"`
-   loads every effect as Glint RGB does and prints any problem.
+5. Check it: `cargo run -p shimmer-effects --example check_effects -- "%APPDATA%\Shimmer RGB\effects"`
+   loads every effect as Shimmer RGB does and prints any problem.
 6. Pick it under Effects, "Your effects".

@@ -1,5 +1,5 @@
-# A test effect that keeps memory it never frees. Glint RGB restarts it each time it fills most
-# of its 16 MB, while Glint RGB's own memory stays flat. The bar shows how full it is.
+# A test effect that keeps memory it never frees. Shimmer RGB restarts it each time it fills most
+# of its 16 MB, while Shimmer RGB's own memory stays flat. The bar shows how full it is.
 name = "Leak test"
 
 [[setting]]

@@ -6,7 +6,7 @@ import { Theme } from "../theme/steel.slint";
 import { Chip, IconButton, Playing, TimedButton } from "../components/basics.slint";
 import { ColourChoice } from "../components/colours.slint";
 
-// A tile of the Effects page. The order is the engine's (`glint_effects::Kind::ALL`); the settings
+// A tile of the Effects page. The order is the engine's (`shimmer_effects::Kind::ALL`); the settings
 // come from the engine (`ParamView`).
 export struct EffectTile {
     name: string,
@@ -19,7 +19,7 @@ export struct EffectTile {
     hint: string,
 }
 
-// One setting of an effect (`glint_effects::Param`) as the glue lists it: a slider (0), a colour
+// One setting of an effect (`shimmer_effects::Param`) as the glue lists it: a slider (0), a colour
 // (1), a choice among `options` (2), a part of the effect turned on or off (3) or the game
 // events to play (4). `index` is its place in the effect's settings; the settings of a part
 // that is off are left out, the others of a part are `in-part`.
@@ -38,7 +38,7 @@ export struct ParamView {
     lengths: [float],
 }
 
-// The page state the glue reads and writes (`apps/glint-ui`).
+// The page state the glue reads and writes (`apps/shimmer-ui`).
 export global EffectState {
     // index of the effect running now, -1 for none
     in property <int> running: -1;
@@ -268,7 +268,7 @@ export global EffectList {
         { name: "Forza", game: true, preview: @linear-gradient(90deg, #28DC78 0%, #FFB020 45%, #FF1E1E 70%, #07070A 71%), hint: "Rev lights that flash at the shift point, speed, braking, slides and gear changes. In the game, turn on Data Out with IP 127.0.0.1 and port 29471 (Store editions may need a loopback exemption)." },
         { name: "Rocket League", game: true, preview: @linear-gradient(90deg, #005AFF 0%, #005AFF 45%, #FF6E00 55%, #FF6E00 100%), setup: "Set up Rocket League", hint: "Your team's colour, boost, goals in the scorer's colour, demolitions, overtime and the win. Set up turns on the game's Stats API (Steam and Epic editions); restart the game after." },
         { name: "Typing", preview: @radial-gradient(circle, #060814 0%, #060814 30%, #22D3EE 38%, #060814 46%, #060814 100%), hint: "Each key press sends a ring across the desk, also in other programs. Only the moment a key goes down is used, never which key. Listening stops with the effect." },
-        { name: "Your effects", preview: @linear-gradient(135deg, #22D3EE 0%, #A855F7 50%, #FFB020 100%), hint: "Your own effects, one folder each (effect.toml and effect.wasm) in %APPDATA%\\Glint RGB\\effects. New ones show up within seconds; the first setting picks one." },
+        { name: "Your effects", preview: @linear-gradient(135deg, #22D3EE 0%, #A855F7 50%, #FFB020 100%), hint: "Your own effects, one folder each (effect.toml and effect.wasm) in %APPDATA%\\Shimmer RGB\\effects. New ones show up within seconds; the first setting picks one." },
     ];
 }
 

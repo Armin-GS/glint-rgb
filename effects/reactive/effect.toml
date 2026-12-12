@@ -1,7 +1,7 @@
-# Shown in Glint RGB under Effects, Your effects. Each setting is sent to the module's `set`
+# Shown in Shimmer RGB under Effects, Your effects. Each setting is sent to the module's `set`
 # with its place in this list (0 first): numbers and choices as they are, colours as 0xRRGGBB.
 name = "Reactive"
-# what Glint RGB starts for this effect and writes into its input block each frame
+# what Shimmer RGB starts for this effect and writes into its input block each frame
 inputs = ["audio", "screen", "games"]
 
 [[setting]]

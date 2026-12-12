@@ -1,4 +1,4 @@
-//! A test effect that keeps a block of memory every frame and never frees it. Glint RGB restarts
+//! A test effect that keeps a block of memory every frame and never frees it. Shimmer RGB restarts
 //! an effect that fills most of its memory, so this one starts over every few seconds. The
 //! canvas shows how full it is: a bar filling from the left, amber turning red, with a white
 //! flash after each restart.

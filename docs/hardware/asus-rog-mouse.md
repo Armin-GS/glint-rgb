@@ -36,7 +36,7 @@ Lighting zones: logo `0`, scroll wheel `1`, underglow `2`, all `3`; all three an
 - Mouse commands then go to `col03` with report ID `0x03` in byte 0, 64-byte reports, the same
   command bytes as below.
 - Pairing is stored in both the receiver and the device; pairing elsewhere unpairs the old one.
-  Glint RGB never sends pairing commands.
+  Shimmer RGB never sends pairing commands.
 
 ## Commands (byte 0 is the report ID: `0x00` direct, `0x03` through the Omni receiver)
 
@@ -56,7 +56,7 @@ device).
 
 ## Safety notes
 
-- Glint RGB never sends the save command (`50 03`) on its own. Streamed colours never
+- Shimmer RGB never sends the save command (`50 03`) on its own. Streamed colours never
   save, so the mouse's memory is written only by an explicit "Save to device".
 - Through the Omni receiver, one report in flight (each command waits for the mouse's answer,
   2 s at most). Colours go out when they change and every 30 s otherwise (the mouse keeps its

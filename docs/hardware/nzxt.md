@@ -1,6 +1,6 @@
 # NZXT lighting controllers (Hue 2 family)
 
-Driver: `crates/hardware/glint-devices/src/vendors/nzxt.rs`. Vendor `1E71`. Every report is a
+Driver: `crates/hardware/shimmer-devices/src/vendors/nzxt.rs`. Vendor `1E71`. Every report is a
 64-byte output report whose first byte is the command; the driver refuses any report not
 listed here as allowed.
 

@@ -10,8 +10,8 @@ pub mod openrgb;
 pub mod smbus;
 pub mod usb;
 
-use glint_api::{Command, Shown};
-use glint_scenes::{Layer, Target};
+use shimmer_api::{Command, Shown};
+use shimmer_scenes::{Layer, Target};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
@@ -114,7 +114,7 @@ pub struct Quit;
 /// Whether a command goes only to the network workers: the device list, or a command naming an
 /// output.
 pub fn for_network(command: &Command) -> bool {
-    let net = |h: &u8| *h >= glint_config::FIRST_NETWORK;
+    let net = |h: &u8| *h >= shimmer_config::FIRST_NETWORK;
     match command {
         Command::Network(_) | Command::Writes(_) | Command::Models(_) | Command::Slash { .. } => {
             true
@@ -168,53 +168,58 @@ fn next(
 
 /// Keeps the audio, screen, game, processor and graphics inputs running while a layer drawn
 /// follows them, through its effect or its opacity.
-fn listen(layers: &[glint_scenes::Layer]) {
-    use glint_scenes::Follows;
+fn listen(layers: &[shimmer_scenes::Layer]) {
+    use shimmer_scenes::Follows;
     let shown = || layers.iter().filter(|l| l.visible).map(|l| l.effect.kind);
     let follows = |f: Follows| layers.iter().any(|l| l.visible && l.follows == f);
     // the inputs the shown user effects say they read
     let user = layers
         .iter()
         .filter(|l| l.visible)
-        .fold(0, |bits, l| bits | glint_api::user_inputs(&l.effect));
-    let user_games = user & glint_api::source::GAMES != 0;
+        .fold(0, |bits, l| bits | shimmer_api::user_inputs(&l.effect));
+    let user_games = user & shimmer_api::source::GAMES != 0;
     if shown().any(|k| k.hears())
         || layers.iter().any(|l| l.visible && l.follows.hears())
-        || user & glint_api::source::AUDIO != 0
+        || user & shimmer_api::source::AUDIO != 0
     {
-        glint_inputs::audio::want();
+        shimmer_inputs::audio::want();
     }
-    if shown().any(|k| k.sees()) || user & glint_api::source::SCREEN != 0 {
-        glint_inputs::screen::want();
+    if shown().any(|k| k.sees()) || user & shimmer_api::source::SCREEN != 0 {
+        shimmer_inputs::screen::want();
     }
     if user_games
-        || shown().any(|k| matches!(k, glint_api::Kind::CounterStrike | glint_api::Kind::Dota2))
+        || shown().any(|k| {
+            matches!(
+                k,
+                shimmer_api::Kind::CounterStrike | shimmer_api::Kind::Dota2
+            )
+        })
     {
-        glint_inputs::game::want();
+        shimmer_inputs::game::want();
     }
-    if shown().any(|k| k == glint_api::Kind::Typing) {
-        glint_inputs::keys::want();
+    if shown().any(|k| k == shimmer_api::Kind::Typing) {
+        shimmer_inputs::keys::want();
     }
-    if user_games || shown().any(|k| k == glint_api::Kind::Forza) {
-        glint_inputs::forza::want();
+    if user_games || shown().any(|k| k == shimmer_api::Kind::Forza) {
+        shimmer_inputs::forza::want();
     }
-    if user_games || shown().any(|k| k == glint_api::Kind::RocketLeague) {
-        glint_inputs::rocket::want();
+    if user_games || shown().any(|k| k == shimmer_api::Kind::RocketLeague) {
+        shimmer_inputs::rocket::want();
     }
-    if user_games || shown().any(|k| k == glint_api::Kind::League) {
-        glint_inputs::league::want();
+    if user_games || shown().any(|k| k == shimmer_api::Kind::League) {
+        shimmer_inputs::league::want();
     }
     if shown().any(|k| {
         matches!(
             k,
-            glint_api::Kind::GraphicsLoad | glint_api::Kind::GraphicsTemperature
+            shimmer_api::Kind::GraphicsLoad | shimmer_api::Kind::GraphicsTemperature
         )
     }) || follows(Follows::Graphics)
     {
-        glint_inputs::graphics::want();
+        shimmer_inputs::graphics::want();
     }
-    if shown().any(|k| k == glint_api::Kind::ProcessorLoad) || follows(Follows::Processor) {
-        glint_inputs::processor::want();
+    if shown().any(|k| k == shimmer_api::Kind::ProcessorLoad) || follows(Follows::Processor) {
+        shimmer_inputs::processor::want();
     }
 }
 
@@ -264,7 +269,7 @@ mod tests {
 
     #[test]
     fn editing_or_deleting_the_scene_set_by_hand_leaves_the_schedule_alone() {
-        use glint_api::{Kind, Scene};
+        use shimmer_api::{Kind, Scene};
         let scene = |name: &str, kind: Kind| Scene {
             name: name.into(),
             layer: vec![Layer::whole(kind.defaults())],

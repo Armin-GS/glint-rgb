@@ -1,10 +1,10 @@
-//! The link to OpenRGB's SDK server on this PC, used while OpenRGB runs (Glint RGB then opens no
+//! The link to OpenRGB's SDK server on this PC, used while OpenRGB runs (Shimmer RGB then opens no
 //! device itself). It reads the device list, puts a device in its direct mode before its first
 //! colours, and sends each zone's colours; it reconnects every few seconds while the server does
 //! not answer (`docs/hardware/openrgb.md`).
 
-use glint_api::Event;
-use glint_devices::providers::openrgb::{self as sdk, ZoneAt};
+use shimmer_api::Event;
+use shimmer_devices::providers::openrgb::{self as sdk, ZoneAt};
 use std::io::{self, ErrorKind, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
 use std::time::{Duration, Instant};
@@ -61,7 +61,7 @@ impl Session {
             Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::WouldBlock) => 0,
             Err(e) => return Err(e),
         };
-        sdk::client_name(&mut s.out, "Glint RGB");
+        sdk::client_name(&mut s.out, "Shimmer RGB");
         s.flush()?;
         s.list()?;
         s.stream.set_nonblocking(true)?;
@@ -226,7 +226,7 @@ impl Link {
         if !self.told {
             self.told = true;
             on_event(Event::Problem(format!(
-                "OpenRGB's SDK server does not answer ({e}). In OpenRGB, start the server on its SDK Server tab; Glint RGB keeps trying."
+                "OpenRGB's SDK server does not answer ({e}). In OpenRGB, start the server on its SDK Server tab; Shimmer RGB keeps trying."
             )));
         }
     }
@@ -268,7 +268,7 @@ impl Link {
         on_event: &impl Fn(Event),
     ) -> Option<bool> {
         let s = self.session.as_mut()?;
-        let key = address.strip_prefix(glint_config::OPENRGB);
+        let key = address.strip_prefix(shimmer_config::OPENRGB);
         let i = s.zones.iter().position(|z| Some(z.key.as_str()) == key)?;
         let sent = s.send(i, colours);
         if let Err(e) = &sent {
@@ -348,7 +348,7 @@ mod tests {
             send(&mut c, sdk::REQUEST_PROTOCOL_VERSION, &3u32.to_le_bytes());
             assert_eq!(
                 read(&mut c),
-                (0, sdk::SET_CLIENT_NAME, b"Glint RGB\0".to_vec())
+                (0, sdk::SET_CLIENT_NAME, b"Shimmer RGB\0".to_vec())
             );
             list(&mut c);
             send(&mut c, sdk::DEVICE_LIST_UPDATED, &[]);

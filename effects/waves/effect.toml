@@ -1,4 +1,4 @@
-# Shown in Glint RGB under Effects, Your effects. Each setting is sent to the module's `set`
+# Shown in Shimmer RGB under Effects, Your effects. Each setting is sent to the module's `set`
 # with its place in this list (0 first): numbers and choices as they are, colours as 0xRRGGBB.
 name = "Waves"
 

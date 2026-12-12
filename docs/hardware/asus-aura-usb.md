@@ -1,6 +1,6 @@
 # ASUS Aura USB lighting controllers
 
-Driver: `crates/hardware/glint-devices/src/vendors/asus.rs` (section `board`). Every report is an output
+Driver: `crates/hardware/shimmer-devices/src/vendors/asus.rs` (section `board`). Every report is an output
 report of 65 bytes with report ID `0xEC`; the driver refuses any packet not listed here as
 allowed.
 

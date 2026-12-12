@@ -1,6 +1,6 @@
 [package]
 name = "waves"
-description = "Example Glint RGB effect: soft waves of one colour over another"
+description = "Example Shimmer RGB effect: soft waves of one colour over another"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
@@ -15,5 +15,5 @@ lto = true
 panic = "abort"
 strip = true
 
-# built on its own, outside the Glint RGB workspace
+# built on its own, outside the Shimmer RGB workspace
 [workspace]

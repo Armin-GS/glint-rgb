@@ -1,6 +1,6 @@
 # Lian Li fan hubs and Strimer
 
-Driver: `crates/hardware/glint-devices/src/vendors/lianli.rs`. Vendor `0CF2`, HID interface 1.
+Driver: `crates/hardware/shimmer-devices/src/vendors/lianli.rs`. Vendor `0CF2`, HID interface 1.
 Every report starts with `E0`; the driver refuses any report not listed here as allowed.
 Colours go out as R, B, G, each LED scaled down so that red, green and blue add up to at most
 460 (the maker's limit; full white becomes `99 99 99`).

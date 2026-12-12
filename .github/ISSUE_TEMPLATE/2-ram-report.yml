@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: >-
-        Memory is lit over the motherboard's SMBus, the riskiest path Glint RGB uses, so every
+        Memory is lit over the motherboard's SMBus, the riskiest path Shimmer RGB uses, so every
         board and memory combination that works or fails is worth a report. If the PC failed to
         start, or memory settings changed, after RAM lighting was on, say so under Result and in
         the details.
@@ -80,7 +80,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Glint RGB version
+      label: Shimmer RGB version
       placeholder: 0.1.0-beta.1
     validations:
       required: true

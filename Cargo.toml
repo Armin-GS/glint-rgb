@@ -9,13 +9,13 @@ license = "MIT"
 publish = false
 
 # Effects draw 64,000 pixels a frame: optimized even in debug builds, so a test run's CPU use is real.
-[profile.dev.package.glint-effects]
+[profile.dev.package.shimmer-effects]
 opt-level = 3
 
-[profile.dev.package.glint-canvas]
+[profile.dev.package.shimmer-canvas]
 opt-level = 3
 
-[profile.dev.package.glint-scenes]
+[profile.dev.package.shimmer-scenes]
 opt-level = 3
 
 # Release builds for the package (tools/package.ps1): smaller and faster binaries

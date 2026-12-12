@@ -1,6 +1,6 @@
 # Security
 
-Glint RGB talks to USB and network devices and runs a background program, so a flaw can reach
+Shimmer RGB talks to USB and network devices and runs a background program, so a flaw can reach
 hardware. Please report security problems privately: on the repository's **Security** tab,
 choose **Report a vulnerability**. Do not open a public issue for them.
 

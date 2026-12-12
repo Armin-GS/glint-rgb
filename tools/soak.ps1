@@ -2,7 +2,7 @@
 # -Hours: private bytes, handle count and thread count, into a CSV. Then, after the -WarmupHours,
 # fits a straight line to each and prints the slopes with pass or FAIL: private bytes must grow by
 # less than -MaxSlopeMB per hour, handles by less than -MaxHandleSlope per hour.
-# Start Glint RGB first with the lighting to test (an effect at full frame rate), close the window,
+# Start Shimmer RGB first with the lighting to test (an effect at full frame rate), close the window,
 # then run this from the project folder. Stopping it early (Ctrl+C) keeps the CSV; run again with
 # -Report <csv> to get the slopes of what was recorded.
 param(
@@ -51,7 +51,7 @@ function Show-Report([string]$path) {
 if ($Report) { Show-Report $Report; return }
 
 $p = @(Get-Process rgbd -ErrorAction SilentlyContinue)
-if ($p.Count -ne 1) { throw "Expected one running rgbd, found $($p.Count). Start Glint RGB first." }
+if ($p.Count -ne 1) { throw "Expected one running rgbd, found $($p.Count). Start Shimmer RGB first." }
 $rgbd = $p[0]
 New-Item -ItemType Directory -Force (Split-Path $Csv) | Out-Null
 "Time,Hours,PrivateMB,Handles,Threads" | Out-File -Encoding utf8 $Csv

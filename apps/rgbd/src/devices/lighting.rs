@@ -1,9 +1,9 @@
 //! The lighting worker, on its own thread: keeps the effect or scene set by hand, which every
-//! device follows, tells the UI what runs, and saves it (`glint_config::Running`) so it runs
+//! device follows, tells the UI what runs, and saves it (`shimmer_config::Running`) so it runs
 //! again at the next start.
 
-use glint_api::{Command, Event, Scene};
-use glint_config::Running;
+use shimmer_api::{Command, Event, Scene};
+use shimmer_config::Running;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 const SAVE_AFTER: Duration = Duration::from_secs(2);
 
 pub fn run(rx: Receiver<super::Job>, on_event: impl Fn(Event), path: PathBuf) {
-    let saved = glint_config::load::<Running>(&path).unwrap_or_else(|e| {
+    let saved = shimmer_config::load::<Running>(&path).unwrap_or_else(|e| {
         on_event(Event::Problem(format!(
             "Could not read the saved effect: {e}"
         )));
@@ -69,7 +69,7 @@ pub fn run(rx: Receiver<super::Job>, on_event: impl Fn(Event), path: PathBuf) {
 
 fn save(
     path: &Path,
-    effect: Option<glint_api::Effect>,
+    effect: Option<shimmer_api::Effect>,
     scene: &Option<Scene>,
     on_event: &impl Fn(Event),
 ) {
@@ -77,7 +77,7 @@ fn save(
         effect,
         scene: scene.clone(),
     };
-    if let Err(e) = glint_config::save(path, &running) {
+    if let Err(e) = shimmer_config::save(path, &running) {
         on_event(Event::Problem(format!("Could not save the effect: {e}")));
     }
 }
@@ -85,12 +85,13 @@ fn save(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use glint_api::Kind;
+    use shimmer_api::Kind;
     use std::sync::mpsc;
 
     #[test]
     fn the_running_effect_is_told_and_kept_for_the_next_start() {
-        let path = std::env::temp_dir().join(format!("glint-running-{}.toml", std::process::id()));
+        let path =
+            std::env::temp_dir().join(format!("shimmer-running-{}.toml", std::process::id()));
         let _ = std::fs::remove_file(&path);
         let (tx, rx) = mpsc::channel();
         let fire = Kind::Fire.defaults();
@@ -118,7 +119,7 @@ mod tests {
             2,
             "a colour on one output leaves the effect running"
         );
-        let saved = glint_config::load::<Running>(&path).unwrap();
+        let saved = shimmer_config::load::<Running>(&path).unwrap();
         std::fs::remove_file(&path).unwrap();
         assert_eq!(saved.effect, Some(fire));
     }

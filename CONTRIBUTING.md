@@ -1,6 +1,6 @@
 # Contributing
 
-Glint RGB is a Windows lighting controller in Rust with a Slint UI. Pull requests go to `main`.
+Shimmer RGB is a Windows lighting controller in Rust with a Slint UI. Pull requests go to `main`.
 
 ## Issues, pull requests and releases
 
@@ -27,10 +27,10 @@ With both on `PATH`:
 
 ```powershell
 cargo build -p rgbd
-cargo run -p glint-ui
+cargo run -p shimmer-ui
 ```
 
-`glint-ui` starts `rgbd.exe` from its own folder. `rgbd` owns the devices and keeps running
+`shimmer-ui` starts `rgbd.exe` from its own folder. `rgbd` owns the devices and keeps running
 when the window closes; quit it from its tray icon before rebuilding it.
 `tools/package.ps1` builds the release folder and zip in `dist/`.
 
@@ -39,7 +39,7 @@ when the window closes; quit it from its tray icon before rebuilding it.
 ```powershell
 cargo fmt --all
 cargo test --workspace
-cargo run -p glint-ui --example screens
+cargo run -p shimmer-ui --example screens
 ```
 
 The first command formats the code (CI checks it). The last one draws every page with demo
@@ -64,7 +64,7 @@ a change touches, at both sizes. CI runs the same checks, plus Clippy and a depe
 
 `docs/structure.md` maps the crates, the layer dependency rule and where a new feature goes.
 Screens, theme and strings live in `ui/` and hold no logic; every UI action is a command in
-`glint-api`.
+`shimmer-api`.
 
 ## Style
 

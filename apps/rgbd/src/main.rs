@@ -1,5 +1,5 @@
-//! Glint RGB daemon: owns the devices and takes the UI's commands over named pipes
-//! (`glint-api`), one UI at a time. Each device controller has its own worker thread and command
+//! Shimmer RGB daemon: owns the devices and takes the UI's commands over named pipes
+//! (`shimmer-api`), one UI at a time. Each device controller has its own worker thread and command
 //! queue (`devices`). It keeps running when the UI closes. Quit in its tray icon, shutdown and
 //! logoff turn the lights off; sleep does the same and wake puts back what was showing.
 #![windows_subsystem = "windows"]
@@ -8,12 +8,14 @@ mod devices;
 
 use devices::Job;
 use devices::network::Through;
-use glint_api::{
+use shimmer_api::{
     API_VERSION, COMMAND_PIPE, CONTROL_PIPE, Command, EVENT_PIPE, Effect, Event, Kind, Layer,
     Lighting, Scene, Schedule, Shown,
 };
-use glint_config::{Preferences, Scenes};
-use glint_platform::{Tray, TrayAction, TrayItem, disconnect_client, pipe_server, wait_for_client};
+use shimmer_config::{Preferences, Scenes};
+use shimmer_platform::{
+    Tray, TrayAction, TrayItem, disconnect_client, pipe_server, wait_for_client,
+};
 use std::collections::VecDeque;
 use std::fs::File;
 use std::io::Write;
@@ -47,7 +49,7 @@ fn follow_power(queues: &Mutex<Option<Queues>>, done: Option<&Sender<()>>) {
         } else {
             "awake, display on"
         };
-        glint_platform::note(
+        shimmer_platform::note(
             LOG,
             &format!(
                 "{} ({why})",
@@ -76,9 +78,9 @@ const LOG: &str = "lighting.txt";
 
 /// Changes the preferences file, keeping what the change does not touch.
 fn change_prefs(path: &Path, outbox: &Mutex<Outbox<&File>>, change: impl FnOnce(&mut Preferences)) {
-    let mut p = glint_config::load::<Preferences>(path).unwrap_or_default();
+    let mut p = shimmer_config::load::<Preferences>(path).unwrap_or_default();
     change(&mut p);
-    if let Err(e) = glint_config::save(path, &p) {
+    if let Err(e) = shimmer_config::save(path, &p) {
         outbox.lock().unwrap().send(Event::Problem(format!(
             "Could not save the preferences: {e}"
         )));
@@ -117,27 +119,27 @@ impl Queues {
 }
 
 fn main() {
-    glint_platform::safe_dll_search();
-    glint_platform::keep_crashes("rgbd");
-    glint_platform::dpi_aware(); // before the tray makes a window
+    shimmer_platform::safe_dll_search();
+    shimmer_platform::keep_crashes("rgbd");
+    shimmer_platform::dpi_aware(); // before the tray makes a window
     if let Err(e) = run() {
-        glint_platform::record_crash("rgbd", &format!("stopped: {e}"));
+        shimmer_platform::record_crash("rgbd", &format!("stopped: {e}"));
     }
 }
 
 fn run() -> std::io::Result<()> {
-    if glint_platform::running(&glint_platform::BLOCKING_APPS)?.is_some() {
+    if shimmer_platform::running(&shimmer_platform::BLOCKING_APPS)?.is_some() {
         return Ok(()); // the UI checks the same list before starting the daemon and names the app
     }
     // beside OpenRGB no device is opened here: everything is lit through its SDK server
-    let owner = glint_platform::running(&[glint_platform::OPENRGB])?;
+    let owner = shimmer_platform::running(&[shimmer_platform::OPENRGB])?;
     let direct = owner.is_none();
     DIRECT.store(direct, Relaxed);
     // event pipe first: a client that finds the command pipe also finds this one
     let events: &'static File = Box::leak(Box::new(pipe_server(EVENT_PIPE, false)?));
     let commands = pipe_server(COMMAND_PIPE, true)?; // fails when another daemon is serving
-    let control = pipe_server(CONTROL_PIPE, true); // without it the daemon runs on, without glintctl
-    let tray = Tray::new("Glint RGB", "Open Glint RGB", "Quit")?;
+    let control = pipe_server(CONTROL_PIPE, true); // without it the daemon runs on, without shimmerctl
+    let tray = Tray::new("Shimmer RGB", "Open Shimmer RGB", "Quit")?;
 
     let outbox = Arc::new(Mutex::new(Outbox::new(events)));
     let (lighting, lighting_rx) = mpsc::channel();
@@ -146,11 +148,11 @@ fn run() -> std::io::Result<()> {
     let queues = Arc::new(Mutex::new(Some(Queues { lighting, networks })));
     let o1 = outbox.clone();
     // the effect or scene set by hand, run again at the next start
-    let dir = glint_platform::config_dir()?;
+    let dir = shimmer_platform::config_dir()?;
     // the user's own effects, one folder each; the folder is made so it is easy to find
     let effects = dir.join("effects");
     let _ = std::fs::create_dir_all(&effects);
-    for problem in glint_api::load_user_effects(&effects).unwrap_or_default() {
+    for problem in shimmer_api::load_user_effects(&effects).unwrap_or_default() {
         outbox.lock().unwrap().send(Event::Problem(problem));
     }
     let running = dir.join("lighting.toml");
@@ -159,7 +161,7 @@ fn run() -> std::io::Result<()> {
     }
     let net_state = running.clone();
     let prefs_path = dir.join("preferences.toml");
-    let prefs = glint_config::load::<Preferences>(&prefs_path).unwrap_or_else(|e| {
+    let prefs = shimmer_config::load::<Preferences>(&prefs_path).unwrap_or_else(|e| {
         outbox.lock().unwrap().send(Event::Problem(format!(
             "Could not read the preferences: {e}"
         )));
@@ -190,9 +192,9 @@ fn run() -> std::io::Result<()> {
     devices::smbus::ENE_ON.store(prefs.ene_memory, Relaxed);
     let _ = HOTKEYS.set(Box::new(tray.hotkeys()));
     set_hotkeys(&prefs.hotkeys);
-    glint_inputs::audio::choose(&prefs.audio_output);
-    glint_inputs::audio::set_sensitivity(prefs.sensitivity);
-    glint_inputs::screen::choose(&prefs.display);
+    shimmer_inputs::audio::choose(&prefs.audio_output);
+    shimmer_inputs::audio::set_sensitivity(prefs.sensitivity);
+    shimmer_inputs::screen::choose(&prefs.display);
     outbox
         .lock()
         .unwrap()
@@ -217,11 +219,12 @@ fn run() -> std::io::Result<()> {
         q.send(Command::Owner(owner.clone()), None);
         // the setup last saved, so every device resumes before a window opens; none before the
         // first-run steps are done
-        let welcomed = glint_config::load::<glint_config::WindowState>(&dir.join("window.toml"))
-            .is_ok_and(|w| w.welcomed);
-        match glint_config::load::<glint_config::Setup>(&dir.join("setup.toml")) {
+        let welcomed =
+            shimmer_config::load::<shimmer_config::WindowState>(&dir.join("window.toml"))
+                .is_ok_and(|w| w.welcomed);
+        match shimmer_config::load::<shimmer_config::Setup>(&dir.join("setup.toml")) {
             Ok(setup) if welcomed => {
-                for c in glint_api::setup_commands(&setup) {
+                for c in shimmer_api::setup_commands(&setup) {
                     q.send(c, None);
                 }
             }
@@ -235,8 +238,8 @@ fn run() -> std::io::Result<()> {
     let (o, q) = (outbox.clone(), queues.clone());
     thread::spawn(move || watch_apps(&o, &q, owner));
     let o = outbox.clone();
-    glint_inputs::on_problem(move |p| o.lock().unwrap().send(Event::Problem(p)));
-    glint_inputs::game::set_token(&prefs.game_token);
+    shimmer_inputs::on_problem(move |p| o.lock().unwrap().send(Event::Problem(p)));
+    shimmer_inputs::game::set_token(&prefs.game_token);
     let (to_schedule, schedule_rx) = mpsc::channel();
     let (o, q, s) = (outbox.clone(), queues.clone(), to_schedule.clone());
     thread::spawn(move || run_schedule(schedule_rx, &dir, &o, &q));
@@ -258,7 +261,7 @@ fn run() -> std::io::Result<()> {
     let o = outbox.clone();
     thread::spawn(move || watch_inputs(&o, &effects));
 
-    let ui = std::env::current_exe()?.with_file_name("glint-ui.exe");
+    let ui = std::env::current_exe()?.with_file_name("shimmer-ui.exe");
     let o = outbox.clone();
     tray.run(move || tray_menu(&o.lock().unwrap()), move |action| {
         match action {
@@ -279,7 +282,7 @@ fn run() -> std::io::Result<()> {
             TrayAction::HotkeyTaken(id) => {
                 let keys = outbox.lock().unwrap().hotkeys.clone().unwrap_or_default();
                 let key = keys.get(id as usize).cloned().unwrap_or_default();
-                outbox.lock().unwrap().send(Event::Problem(format!("{key} is already used by another app, so it does nothing in Glint RGB. Pick other keys in Settings, Shortcuts.")));
+                outbox.lock().unwrap().send(Event::Problem(format!("{key} is already used by another app, so it does nothing in Shimmer RGB. Pick other keys in Settings, Shortcuts.")));
                 return true;
             }
             TrayAction::Open => {
@@ -347,7 +350,7 @@ fn serve(
         report_start_at_login(outbox);
         outbox.lock().unwrap().send(games_set_up());
         outbox.lock().unwrap().send(input_choices(prefs)); // outputs and displays as they are now
-        for command in glint_api::read::<Command>(commands) {
+        for command in shimmer_api::read::<Command>(commands) {
             let Ok(command) = command else { break };
             if command == Command::Quit {
                 quit();
@@ -363,7 +366,7 @@ fn serve(
     }
 }
 
-/// Serves `glintctl`, one client at a time: each line it sends becomes the commands
+/// Serves `shimmerctl`, one client at a time: each line it sends becomes the commands
 /// `control_commands` gives, handled as the tray's are (at most 4 KiB a client).
 fn serve_control(
     pipe: &File,
@@ -373,7 +376,7 @@ fn serve_control(
     prefs: &Path,
 ) {
     use std::io::{BufRead, Read};
-    while glint_platform::wait_for_client(pipe).is_ok() {
+    while shimmer_platform::wait_for_client(pipe).is_ok() {
         for line in std::io::BufReader::new(pipe.take(4096)).lines() {
             let Ok(line) = line else { break };
             let commands = control_commands(&line, &outbox.lock().unwrap());
@@ -381,11 +384,11 @@ fn serve_control(
                 handle(command, outbox, queues, schedule, prefs);
             }
         }
-        let _ = glint_platform::disconnect_client(pipe);
+        let _ = shimmer_platform::disconnect_client(pipe);
     }
 }
 
-/// The commands for one line of `glintctl` words, from the state the UI would see; names match
+/// The commands for one line of `shimmerctl` words, from the state the UI would see; names match
 /// whatever their case; a line it does not know gives none.
 fn control_commands<W>(line: &str, o: &Outbox<W>) -> Vec<Command> {
     let (word, name) = line
@@ -441,16 +444,16 @@ fn handle(
             outbox.lock().unwrap().send(Event::Hotkeys(keys));
         }
         Command::SetUpGame(game) => {
-            let mut token = glint_config::load::<Preferences>(prefs)
+            let mut token = shimmer_config::load::<Preferences>(prefs)
                 .unwrap_or_default()
                 .game_token;
             if token.is_empty() {
                 token = new_token();
                 change_prefs(prefs, outbox, |p| p.game_token = token.clone());
             }
-            glint_inputs::game::set_token(&token);
-            let event = match glint_inputs::game::install(glint_platform::steam_folder().as_deref(), &token, game) {
-                Ok(_) if game == glint_api::Kind::Dota2 => Event::Status("Dota 2 set up: add -gamestateintegration to its launch options in Steam, then start or restart the game".into()),
+            shimmer_inputs::game::set_token(&token);
+            let event = match shimmer_inputs::game::install(shimmer_platform::steam_folder().as_deref(), &token, game) {
+                Ok(_) if game == shimmer_api::Kind::Dota2 => Event::Status("Dota 2 set up: add -gamestateintegration to its launch options in Steam, then start or restart the game".into()),
                 Ok(_) => Event::Status(format!("{} set up: start the game, or restart it if it runs", game.name())),
                 Err(e) => Event::Problem(format!("Could not set up {}: {e}.", game.name())),
             };
@@ -458,17 +461,19 @@ fn handle(
             outbox.lock().unwrap().send(games_set_up());
         }
         Command::RemoveGame(game) => {
-            let event =
-                match glint_inputs::game::remove(glint_platform::steam_folder().as_deref(), game) {
-                    Ok(()) => Event::Status(format!(
-                        "{} no longer sends its state to Glint RGB",
-                        game.name()
-                    )),
-                    Err(e) => Event::Problem(format!(
-                        "Could not remove the set-up of {}: {e}.",
-                        game.name()
-                    )),
-                };
+            let event = match shimmer_inputs::game::remove(
+                shimmer_platform::steam_folder().as_deref(),
+                game,
+            ) {
+                Ok(()) => Event::Status(format!(
+                    "{} no longer sends its state to Shimmer RGB",
+                    game.name()
+                )),
+                Err(e) => Event::Problem(format!(
+                    "Could not remove the set-up of {}: {e}.",
+                    game.name()
+                )),
+            };
             outbox.lock().unwrap().send(event);
             outbox.lock().unwrap().send(games_set_up());
         }
@@ -476,7 +481,7 @@ fn handle(
             outbox.lock().unwrap().send(Event::Detected(Vec::new()))
         } // OpenRGB lists them
         Command::Detect => {
-            let event = match glint_transport::hid_list() {
+            let event = match shimmer_transport::hid_list() {
                 Ok(list) => Event::Detected(devices::detect::found(&list)),
                 Err(e) => Event::Problem(format!("Could not list the USB devices: {e}")),
             };
@@ -525,19 +530,19 @@ fn handle(
             outbox.lock().unwrap().send(Event::FrameRate(fps));
         }
         Command::AudioOutput(id) => {
-            glint_inputs::audio::choose(&id);
+            shimmer_inputs::audio::choose(&id);
             change_prefs(prefs, outbox, |p| p.audio_output = id);
             outbox.lock().unwrap().send(input_choices(prefs));
         }
-        Command::Demo { game, event } => glint_api::demo(game, event),
+        Command::Demo { game, event } => shimmer_api::demo(game, event),
         Command::Sensitivity(v) => {
             let v = v.clamp(50, 200);
-            glint_inputs::audio::set_sensitivity(v);
+            shimmer_inputs::audio::set_sensitivity(v);
             change_prefs(prefs, outbox, |p| p.sensitivity = v);
             outbox.lock().unwrap().send(input_choices(prefs));
         }
         Command::Display(name) => {
-            glint_inputs::screen::choose(&name);
+            shimmer_inputs::screen::choose(&name);
             change_prefs(prefs, outbox, |p| p.display = name);
             outbox.lock().unwrap().send(input_choices(prefs));
         }
@@ -573,11 +578,11 @@ static LIT: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(100);
 
 fn set_hotkeys(keys: &[String]) {
     if let Some(set) = HOTKEYS.get() {
-        set(keys.iter().map(|k| glint_platform::hotkey(k)).collect());
+        set(keys.iter().map(|k| shimmer_platform::hotkey(k)).collect());
     }
 }
 
-/// The commands for hotkey `id` (`glint_api::HOTKEY_ACTIONS`), from the state the UI would see.
+/// The commands for hotkey `id` (`shimmer_api::HOTKEY_ACTIONS`), from the state the UI would see.
 fn hotkey_commands<W>(id: u32, o: &Outbox<W>) -> Vec<Command> {
     let now = o.brightness.unwrap_or(100);
     match id {
@@ -720,7 +725,7 @@ struct ScheduleRun {
 impl ScheduleRun {
     /// Works out the rule that holds now (the first one on whose condition `a` meets) and since
     /// when; another rule, or none, ends a hold unless holds last until going back.
-    fn follow_rules(&mut self, s: &Schedule, a: &glint_platform::Activity, now: Instant) {
+    fn follow_rules(&mut self, s: &Schedule, a: &shimmer_platform::Activity, now: Instant) {
         let on = s
             .rule
             .iter()
@@ -868,11 +873,11 @@ fn run_schedule(
 ) {
     let send = |event| outbox.lock().unwrap().send(event);
     let (path, scenes_path) = (dir.join("schedule.toml"), dir.join("scenes.toml"));
-    let mut s = glint_config::load::<Schedule>(&path).unwrap_or_else(|e| {
+    let mut s = shimmer_config::load::<Schedule>(&path).unwrap_or_else(|e| {
         send(Event::Problem(format!("Could not read the schedule: {e}")));
         Schedule::default()
     });
-    let mut scenes = glint_config::load::<Scenes>(&scenes_path).unwrap_or_else(|e| {
+    let mut scenes = shimmer_config::load::<Scenes>(&scenes_path).unwrap_or_else(|e| {
         send(Event::Problem(format!("Could not read the scenes: {e}")));
         Scenes::default()
     });
@@ -880,11 +885,11 @@ fn run_schedule(
     send(Event::Schedule(s.clone()));
     let (mut run, mut state) = (ScheduleRun::default(), None);
     loop {
-        let ((day, minute, second), now) = (glint_platform::local_time(), Instant::now());
+        let ((day, minute, second), now) = (shimmer_platform::local_time(), Instant::now());
         let activity = if s.rule.iter().any(|r| r.on) {
-            glint_platform::activity()
+            shimmer_platform::activity()
         } else {
-            glint_platform::Activity::default()
+            shimmer_platform::Activity::default()
         };
         run.follow_rules(&s, &activity, now);
         if let Some(lighting) = run.step(&s, day, minute, second, now) {
@@ -920,7 +925,7 @@ fn run_schedule(
                 Some(p) => format!("schedule: period \"{}\" held by a change by hand", p.name),
                 None => "schedule: no period, own lighting".into(),
             };
-            glint_platform::note(LOG, &what);
+            shimmer_platform::note(LOG, &what);
             send(Event::ScheduleState {
                 period: run.period,
                 held_at: run.held_at,
@@ -933,10 +938,10 @@ fn run_schedule(
         while let Ok(msg) = next {
             match msg {
                 ScheduleMsg::Set(new) => {
-                    let (day, minute, _) = glint_platform::local_time();
+                    let (day, minute, _) = shimmer_platform::local_time();
                     run.edited(&s, &new, day, minute);
                     s = new;
-                    if let Err(e) = glint_config::save(&path, &s) {
+                    if let Err(e) = shimmer_config::save(&path, &s) {
                         send(Event::Problem(format!("Could not save the schedule: {e}")));
                     }
                     send(Event::Schedule(s.clone()));
@@ -946,17 +951,17 @@ fn run_schedule(
                     if run.held_at.is_none() {
                         run.sent = None; // the period's scene may have changed: send it again
                     }
-                    if let Err(e) = glint_config::save(&scenes_path, &scenes) {
+                    if let Err(e) = shimmer_config::save(&scenes_path, &scenes) {
                         send(Event::Problem(format!("Could not save the scenes: {e}")));
                     }
                     send(Event::Scenes(scenes.scene.clone()));
                 }
-                ScheduleMsg::Hold => run.hold(glint_platform::local_time().1),
+                ScheduleMsg::Hold => run.hold(shimmer_platform::local_time().1),
                 ScheduleMsg::Back => run.held_at = None,
                 ScheduleMsg::EndPreview => run.preview = None,
                 ScheduleMsg::Preview(i) => {
-                    glint_platform::note(LOG, &format!("schedule: preview of period {}", i + 1));
-                    run.preview = Some((i, Instant::now() + glint_api::PREVIEW));
+                    shimmer_platform::note(LOG, &format!("schedule: preview of period {}", i + 1));
+                    run.preview = Some((i, Instant::now() + shimmer_api::PREVIEW));
                 }
                 ScheduleMsg::Check => {}
             }
@@ -969,7 +974,7 @@ fn run_schedule(
 }
 
 /// Looks every `WATCH` for the other lighting apps and tells the workers and the UI when the one
-/// owning the devices changes: an app on the block list makes Glint RGB let go of them until it
+/// owning the devices changes: an app on the block list makes Shimmer RGB let go of them until it
 /// quits; OpenRGB makes it light them through OpenRGB instead.
 fn watch_apps(
     outbox: &Mutex<Outbox<&File>>,
@@ -979,8 +984,8 @@ fn watch_apps(
     const WATCH: Duration = Duration::from_secs(5);
     loop {
         thread::sleep(WATCH);
-        let now = glint_platform::running(&glint_platform::BLOCKING_APPS)
-            .and_then(|app| Ok(app.or(glint_platform::running(&[glint_platform::OPENRGB])?)));
+        let now = shimmer_platform::running(&shimmer_platform::BLOCKING_APPS)
+            .and_then(|app| Ok(app.or(shimmer_platform::running(&[shimmer_platform::OPENRGB])?)));
         let Ok(now) = now.map_err(|e| {
             outbox.lock().unwrap().send(Event::Problem(format!(
                 "Could not look for other lighting apps: {e}"
@@ -1000,7 +1005,7 @@ fn watch_apps(
         let mut o = outbox.lock().unwrap();
         o.send(Event::Owner(owner.clone()));
         if let Some(app) = owner.as_deref().filter(|&a| a != "openrgb") {
-            o.send(Event::Problem(format!("{} is running, so Glint RGB has let go of your lights; it takes them back when {0} quits.", glint_platform::app_name(app))));
+            o.send(Event::Problem(format!("{} is running, so Shimmer RGB has let go of your lights; it takes them back when {0} quits.", shimmer_platform::app_name(app))));
         }
     }
 }
@@ -1014,7 +1019,7 @@ fn watch_inputs(outbox: &Mutex<Outbox<&File>>, effects: &Path) {
     let (mut told, mut was_running) = (Vec::new(), 0);
     for tick in 0u64.. {
         if tick % 10 == 0 {
-            let now = glint_inputs::receiving();
+            let now = shimmer_inputs::receiving();
             if now != told {
                 outbox.lock().unwrap().send(Event::Receiving(now.clone()));
                 told = now;
@@ -1028,21 +1033,21 @@ fn watch_inputs(outbox: &Mutex<Outbox<&File>>, effects: &Path) {
             }
         }
         if tick % 20 == 5 {
-            let problems = glint_api::load_user_effects(effects).unwrap_or_default();
+            let problems = shimmer_api::load_user_effects(effects).unwrap_or_default();
             for p in problems
                 .into_iter()
-                .chain(glint_api::user_effect_problems())
+                .chain(shimmer_api::user_effect_problems())
             {
                 outbox.lock().unwrap().send(Event::Problem(p));
             }
         }
-        let running = glint_inputs::asked_since();
+        let running = shimmer_inputs::asked_since();
         let was = std::mem::replace(&mut was_running, running);
         if running != 0 || was != 0 {
             let mut o = outbox.lock().unwrap();
             if o.connected {
                 o.send(Event::Inputs {
-                    inputs: glint_api::inputs(),
+                    inputs: shimmer_api::inputs(),
                     running,
                 });
             }
@@ -1054,25 +1059,25 @@ fn watch_inputs(outbox: &Mutex<Outbox<&File>>, effects: &Path) {
 /// The games whose config file `SetUpGame` wrote.
 fn games_set_up() -> Event {
     let games = [
-        glint_api::Kind::CounterStrike,
-        glint_api::Kind::Dota2,
-        glint_api::Kind::RocketLeague,
+        shimmer_api::Kind::CounterStrike,
+        shimmer_api::Kind::Dota2,
+        shimmer_api::Kind::RocketLeague,
     ];
-    let steam = glint_platform::steam_folder();
+    let steam = shimmer_platform::steam_folder();
     Event::GamesSetUp(
         games
             .into_iter()
-            .filter(|&g| glint_inputs::game::installed(steam.as_deref(), g))
+            .filter(|&g| shimmer_inputs::game::installed(steam.as_deref(), g))
             .collect(),
     )
 }
 
 /// The audio outputs and displays to choose from, with the choices saved in the preferences.
 fn input_choices(prefs: &Path) -> Event {
-    let p = glint_config::load::<Preferences>(prefs).unwrap_or_default();
+    let p = shimmer_config::load::<Preferences>(prefs).unwrap_or_default();
     let (outputs, displays) = (
-        glint_inputs::audio::outputs(),
-        glint_inputs::screen::displays(),
+        shimmer_inputs::audio::outputs(),
+        shimmer_inputs::screen::displays(),
     );
     Event::InputChoices {
         outputs,
@@ -1090,10 +1095,10 @@ fn watch_memory(outbox: &Mutex<Outbox<&File>>) {
     const HOUR: usize = 60;
     let (start, mut samples) = (Instant::now(), VecDeque::with_capacity(HOUR + 1));
     let cores = thread::available_parallelism().map_or(1, |n| n.get()) as f64;
-    let mut last_cpu = (Instant::now(), glint_diag::cpu_time().unwrap_or_default());
+    let mut last_cpu = (Instant::now(), shimmer_diag::cpu_time().unwrap_or_default());
     for tick in 0u64.. {
         // CPU use since the last sample, as Task Manager shows it (share of every core)
-        let now = (Instant::now(), glint_diag::cpu_time().unwrap_or_default());
+        let now = (Instant::now(), shimmer_diag::cpu_time().unwrap_or_default());
         let wall = now.0.duration_since(last_cpu.0).as_secs_f64();
         let cpu = if wall < 1.0 {
             0.0
@@ -1107,7 +1112,7 @@ fn watch_memory(outbox: &Mutex<Outbox<&File>>) {
             f64::from(frames) / wall
         };
         last_cpu = now;
-        if let Some(bytes) = glint_diag::private_bytes() {
+        if let Some(bytes) = shimmer_diag::private_bytes() {
             let mb = bytes as f64 / (1024.0 * 1024.0); // as Task Manager counts
             if tick % 6 == 0 {
                 samples.push_back((start.elapsed().as_secs_f64() / 3600.0, mb));
@@ -1116,11 +1121,11 @@ fn watch_memory(outbox: &Mutex<Outbox<&File>>) {
                 }
             }
             let growth = (samples.len() == HOUR)
-                .then(|| glint_diag::slope_per_hour(samples.make_contiguous()))
+                .then(|| shimmer_diag::slope_per_hour(samples.make_contiguous()))
                 .flatten()
                 .map(|s| s as f32);
             let history = samples.iter().map(|&(_, mb)| mb as f32).collect();
-            let handles = glint_diag::handles().unwrap_or(0);
+            let handles = shimmer_diag::handles().unwrap_or(0);
             outbox.lock().unwrap().send(Event::Memory {
                 mb: mb as f32,
                 history,
@@ -1136,14 +1141,23 @@ fn watch_memory(outbox: &Mutex<Outbox<&File>>) {
 
 /// Tells the UI whether the logon task exists.
 fn report_start_at_login(outbox: &Mutex<Outbox<&File>>) {
-    let on = glint_platform::starts_at_login(glint_api::LOGON_TASK);
+    use shimmer_api::{FORMER_LOGON_TASK, LOGON_TASK};
+    // the task of the app's former name becomes this one (elevated, Windows does not ask)
+    if shimmer_platform::is_elevated()
+        && shimmer_platform::starts_at_login(FORMER_LOGON_TASK).unwrap_or(false)
+        && let Ok(exe) = std::env::current_exe()
+        && shimmer_platform::set_start_at_login(LOGON_TASK, &exe, true).is_ok()
+    {
+        let _ = shimmer_platform::set_start_at_login(FORMER_LOGON_TASK, &exe, false);
+    }
+    let on = shimmer_platform::starts_at_login(LOGON_TASK);
     // the task starts the copy that ran last, so an older copy never comes back at the next login
     static FOLLOWED: std::sync::Once = std::sync::Once::new();
     // elevated, Windows does not ask again
-    if matches!(on, Ok(true)) && glint_platform::is_elevated() {
+    if matches!(on, Ok(true)) && shimmer_platform::is_elevated() {
         FOLLOWED.call_once(|| {
             drop(std::env::current_exe().and_then(|exe| {
-                glint_platform::set_start_at_login(glint_api::LOGON_TASK, &exe, true)
+                shimmer_platform::set_start_at_login(shimmer_api::LOGON_TASK, &exe, true)
             }))
         });
     }
@@ -1179,7 +1193,7 @@ struct Outbox<W> {
     openrgb: Option<Vec<(String, String, u16, Vec<[f32; 2]>)>>,
     lamps: Option<Event>,
     usb: Option<Event>,
-    receiving: Vec<glint_api::Kind>,
+    receiving: Vec<shimmer_api::Kind>,
     owner: Option<Option<String>>,
 }
 
@@ -1244,7 +1258,7 @@ impl<W: Write> Outbox<W> {
             }
             _ => {}
         }
-        if self.connected && glint_api::write(&mut self.pipe, &event).is_err() {
+        if self.connected && shimmer_api::write(&mut self.pipe, &event).is_err() {
             self.connected = false;
         }
     }
@@ -1253,7 +1267,7 @@ impl<W: Write> Outbox<W> {
         self.connected = true;
         self.send(Event::Hello {
             api: API_VERSION,
-            build: glint_api::build_id(),
+            build: shimmer_api::build_id(),
         });
         if self.ready {
             self.send(Event::Status("Ready".into()));
@@ -1353,7 +1367,7 @@ mod tests {
 
     #[test]
     fn a_change_by_hand_holds_the_period_until_it_ends_or_until_back() {
-        use glint_api::Period;
+        use shimmer_api::Period;
         let p = |start, end, lighting| Period {
             name: String::new(),
             days: [true; 7],
@@ -1415,7 +1429,7 @@ mod tests {
 
     #[test]
     fn a_period_fades_in_from_its_start_and_a_preview_shows_for_a_while() {
-        use glint_api::Period;
+        use shimmer_api::Period;
         let evening = Period {
             name: String::new(),
             days: [true; 7],
@@ -1460,19 +1474,19 @@ mod tests {
             Some(None),
             "the period has ended"
         );
-        run.preview = Some((0, t + glint_api::PREVIEW));
+        run.preview = Some((0, t + shimmer_api::PREVIEW));
         assert_eq!(
             run.step(&s, 0, 800, 0, t),
             Some(Some((Lighting::Own, 80))),
             "shown at full brightness"
         );
-        assert_eq!(run.wait(&s, t), glint_api::PREVIEW);
+        assert_eq!(run.wait(&s, t), shimmer_api::PREVIEW);
         assert_eq!(
-            run.step(&s, 0, 800, 0, t + glint_api::PREVIEW),
+            run.step(&s, 0, 800, 0, t + shimmer_api::PREVIEW),
             Some(None),
             "ended: back to what showed before"
         );
-        run.preview = Some((0, t + glint_api::PREVIEW));
+        run.preview = Some((0, t + shimmer_api::PREVIEW));
         run.step(&s, 0, 800, 0, t);
         run.hold(800);
         assert_eq!(
@@ -1484,8 +1498,8 @@ mod tests {
 
     #[test]
     fn a_rule_wins_over_the_period_while_it_holds() {
-        use glint_api::{Period, Rule, When};
-        use glint_platform::Activity;
+        use shimmer_api::{Period, Rule, When};
+        use shimmer_platform::Activity;
         let night = Period {
             name: String::new(),
             days: [true; 7],
@@ -1576,8 +1590,8 @@ mod tests {
 
     #[test]
     fn an_edit_of_the_schedule_ends_no_hold_and_starts_no_new_fade() {
-        use glint_api::{Period, Rule, When};
-        use glint_platform::Activity;
+        use shimmer_api::{Period, Rule, When};
+        use shimmer_platform::Activity;
         let calm = Lighting::Scene("Calm".into());
         let day = Period {
             name: "Day".into(),
@@ -1636,7 +1650,7 @@ mod tests {
 
     #[test]
     fn a_period_shows_its_scene_by_name() {
-        let layer = Layer::whole(glint_api::Kind::Fire.defaults());
+        let layer = Layer::whole(shimmer_api::Kind::Fire.defaults());
         let scenes = Scenes {
             scene: vec![Scene {
                 name: "Evening".into(),
@@ -1674,7 +1688,7 @@ mod tests {
         assert!(o.pipe.is_empty());
         o.connect();
         o.send(Event::Brightness(40));
-        let got = glint_api::read::<Event>(&o.pipe[..])
+        let got = shimmer_api::read::<Event>(&o.pipe[..])
             .collect::<std::io::Result<Vec<_>>>()
             .unwrap();
         assert_eq!(
@@ -1682,7 +1696,7 @@ mod tests {
             [
                 Event::Hello {
                     api: API_VERSION,
-                    build: glint_api::build_id()
+                    build: shimmer_api::build_id()
                 },
                 Event::Status("Ready".into()),
                 Event::Identifying {
@@ -1811,7 +1825,7 @@ mod tests {
     }
 
     #[test]
-    fn glintctl_lines_name_scenes_and_effects_and_reuse_the_hotkeys() {
+    fn shimmerctl_lines_name_scenes_and_effects_and_reuse_the_hotkeys() {
         let scene = |n: &str| Scene {
             name: n.into(),
             layer: vec![],

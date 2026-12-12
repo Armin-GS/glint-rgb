@@ -5,11 +5,11 @@
 | Process | Runs as | Owns | Lifetime |
 |---|---|---|---|
 | `rgbd` (daemon and tray) | The signed-in user; elevated when "Start at login" starts it | Every device (HID, USB, SMBus through PawnIO, network), the canvas, effects, scenes, inputs, the pipes and the memory watchdog | Always on |
-| `glint-ui` (window) | The user, never elevated | Pages for devices, layout, effects, scenes and settings | Opened on demand, exits when closed |
+| `shimmer-ui` (window) | The user, never elevated | Pages for devices, layout, effects, scenes and settings | Opened on demand, exits when closed |
 | Effect sandbox | Inside `rgbd` | Your own effects as WebAssembly, pooled | Each instance recycled on a failure or when its memory fills |
 
 - The window talks to the daemon through two one-way named pipes (commands in, events out), one
-  JSON line per message (`glint-api`). A third pipe, `glint-rgb-control`, takes `glintctl` lines
+  JSON line per message (`shimmer-api`). A third pipe, `shimmer-rgb-control`, takes `shimmerctl` lines
   (scene, effect, brightness, hotkey actions).
 - The pipes admit only SYSTEM, administrators and the signed-in user, and accept only typed
   lighting commands of at most 1 MiB: no command names a file the daemon opens, carries raw device
@@ -65,7 +65,7 @@ Each built-in effect lists its settings (speed, size, colours, numbers, choices 
 window builds its settings panel from that list. A game effect's parts (health, mana, cooldowns,
 status) can be turned on and off and share the canvas.
 
-The effects folder (`%APPDATA%\Glint RGB\effects`) is read again every 2 s. A failing effect is
+The effects folder (`%APPDATA%\Shimmer RGB\effects`) is read again every 2 s. A failing effect is
 named once in a problem message and started again with its settings.
 
 ## Inputs

@@ -3,8 +3,8 @@
 //! Loaded only when RAM lighting is on and the program runs with administrator rights. Every
 //! transfer passes `guard` and holds the shared SMBus mutex; nothing else reaches the bus.
 
-use glint_devices::vendors::{corsair::ram, ene::ram as ene, kingston::ram as fury};
-use glint_platform::NamedMutex;
+use shimmer_devices::vendors::{corsair::ram, ene::ram as ene, kingston::ram as fury};
+use shimmer_platform::NamedMutex;
 use std::ffi::{c_char, c_void};
 use std::io;
 use std::path::Path;
@@ -191,14 +191,14 @@ fn push(modules: &mut Vec<Module>, address: u8, leds: u16, name: &'static str, f
 impl Ram {
     /// Opens the bus and looks for lighting modules: done once.
     pub fn open() -> Result<Self, String> {
-        if !glint_platform::is_elevated() {
+        if !shimmer_platform::is_elevated() {
             return Err(
-                "needs Start at login, which runs Glint RGB with administrator rights".into(),
+                "needs Start at login, which runs Shimmer RGB with administrator rights".into(),
             );
         }
         // the memory modules and slots, for the Corsair models' LED counts, the names of ENE
         // memory, the Kingston Fury DDR4 check and the DDR5 power controllers; empty when unread
-        let firmware = glint_platform::firmware().unwrap_or_default();
+        let firmware = shimmer_platform::firmware().unwrap_or_default();
         let here = std::env::current_exe().map_err(|e| e.to_string())?;
         let mut ram = Self::load(here.parent().unwrap_or(&here)).map_err(|e| e.to_string())?;
         ram.scan(&firmware)?;
@@ -208,7 +208,7 @@ impl Ram {
     /// Loads PawnIO and the first SMBus module that starts on this PC.
     fn load(modules: &Path) -> io::Result<Self> {
         use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
-        let lib = glint_platform::pawnio_folder().join("PawnIOLib.dll");
+        let lib = shimmer_platform::pawnio_folder().join("PawnIOLib.dll");
         // SAFETY: a NUL-terminated path; the library stays loaded for the process
         let module = unsafe { LoadLibraryW(wide(&lib.to_string_lossy()).as_ptr()) };
         if module.is_null() {
@@ -358,16 +358,16 @@ impl Ram {
     /// scan: Corsair, Kingston Fury DDR5, Kingston Fury DDR4 (only when the firmware lists a
     /// Kingston Fury DDR4 part, since those share the Corsair addresses), then ENE controllers
     /// when their switch is on (at 4E too on an AMD bus; never at a DDR5 power controller).
-    fn scan(&mut self, firmware: &glint_platform::Firmware) -> Result<(), String> {
+    fn scan(&mut self, firmware: &shimmer_platform::Firmware) -> Result<(), String> {
         let memory = &firmware.memory;
         // an unread table counts as DDR5 in eight slots: no power-controller address is probed
-        let ddr5 = memory.is_empty() || memory.iter().any(|m| m.0 == glint_platform::DDR5);
+        let ddr5 = memory.is_empty() || memory.iter().any(|m| m.0 == shimmer_platform::DDR5);
         let slots = if memory.is_empty() { 8 } else { firmware.slots };
         let clear = |a: &u8| ene::clear_of_pmic(*a, ddr5, slots);
         let _held = self
             .turn
             .lock(2000)
-            .map_err(|_| "another tool holds the SMBus; restart Glint RGB to try again")?;
+            .map_err(|_| "another tool holds the SMBus; restart Shimmer RGB to try again")?;
         let part = memory.first().map_or("", |m| m.1.as_str());
         for address in ram::DDR5.chain(ram::DDR4) {
             if !self.answers(address) {
@@ -399,7 +399,7 @@ impl Ram {
         }
         let fury_ddr4 = memory
             .iter()
-            .any(|(kind, p)| *kind == glint_platform::DDR4 && fury::part(p));
+            .any(|(kind, p)| *kind == shimmer_platform::DDR4 && fury::part(p));
         for address in fury::DDR4.filter(|_| fury_ddr4) {
             let taken = self.modules.iter().any(|m| m.address == address);
             if let Some(name) = self.fury_ddr4(address).filter(|_| !taken) {

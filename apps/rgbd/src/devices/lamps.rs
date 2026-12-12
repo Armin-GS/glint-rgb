@@ -1,15 +1,15 @@
-//! The link to Windows Dynamic Lighting, used while Glint RGB drives the devices itself: it lists
-//! the lamp arrays Windows offers that Glint RGB does not drive directly, looks for added or
+//! The link to Windows Dynamic Lighting, used while Shimmer RGB drives the devices itself: it lists
+//! the lamp arrays Windows offers that Shimmer RGB does not drive directly, looks for added or
 //! removed arrays every few seconds, and sends each array its colours when they change, no
 //! sooner than the array's own shortest update time (`docs/hardware/windows-dynamic-lighting.md`).
 
-use glint_api::Event;
-use glint_devices::providers::lamparray::{self, Array};
+use shimmer_api::Event;
+use shimmer_devices::providers::lamparray::{self, Array};
 use std::time::{Duration, Instant};
 
 /// Time between looks for added or removed arrays.
 const RELIST: Duration = Duration::from_secs(10);
-/// Time between looks at whether Windows lets Glint RGB light the arrays.
+/// Time between looks at whether Windows lets Shimmer RGB light the arrays.
 const LOOK: Duration = Duration::from_secs(1);
 
 pub(super) struct Link {
@@ -111,7 +111,7 @@ impl Link {
         colours: &[[u8; 3]],
         on_event: &impl Fn(Event),
     ) -> Option<bool> {
-        let key = address.strip_prefix(glint_config::LAMPS);
+        let key = address.strip_prefix(shimmer_config::LAMPS);
         let i = self
             .arrays
             .iter()

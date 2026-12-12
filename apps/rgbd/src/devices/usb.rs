@@ -1,21 +1,21 @@
-//! USB devices driven from protocol files (`glint_devices::protocols`), and boards and hubs with
+//! USB devices driven from protocol files (`shimmer_devices::protocols`), and boards and hubs with
 //! lighting channels (ASUS Aura USB, Gigabyte RGB Fusion 2, MSI Mystic Light, ASRock Polychrome,
 //! NZXT, Corsair Lighting Node, Lian Li), plus Corsair RAM over the SMBus while RAM lighting is on (one board, a
-//! stick per output), used while Glint RGB drives the devices itself. The link lists the matching
+//! stick per output), used while Shimmer RGB drives the devices itself. The link lists the matching
 //! devices plugged in every few seconds and gives each device it sends to a thread of its own, so
 //! a slow or unplugged device never holds up another. Each lighting channel of a board or hub
 //! (its own LEDs, each ARGB header or channel) is an output of its own, all sent through its one
 //! thread. A device is reached only once an output of it is turned on, and is sent its frame
 //! when the colours change, at least every second while lit.
 
-use glint_api::Event;
-use glint_devices::protocols::{self, Driven};
-use glint_devices::providers::lamparray;
-use glint_devices::vendors::{
+use shimmer_api::Event;
+use shimmer_devices::protocols::{self, Driven};
+use shimmer_devices::providers::lamparray;
+use shimmer_devices::vendors::{
     asrock, asus::board as aura, asus::mouse, asus_laptop as laptop, corsair, gigabyte_fusion2,
     lianli, msi, nzxt,
 };
-use glint_transport::{Hid, HidInfo};
+use shimmer_transport::{Hid, HidInfo};
 use std::io;
 use std::sync::{Arc, Condvar, Mutex, OnceLock};
 use std::thread::JoinHandle;
@@ -122,7 +122,7 @@ pub(super) struct Board {
 fn motherboard() -> &'static str {
     static NAME: OnceLock<String> = OnceLock::new();
     NAME.get_or_init(|| {
-        glint_platform::firmware()
+        shimmer_platform::firmware()
             .map(|f| f.board)
             .unwrap_or_default()
     })
@@ -132,7 +132,7 @@ fn motherboard() -> &'static str {
 fn model() -> &'static laptop::Model {
     static MODEL: OnceLock<laptop::Model> = OnceLock::new();
     MODEL.get_or_init(|| {
-        glint_platform::firmware()
+        shimmer_platform::firmware()
             .map(|f| laptop::Model::new(&f.product, &f.board))
             .unwrap_or_default()
     })
@@ -180,7 +180,7 @@ fn hub(h: &HidInfo) -> Option<&'static Driven> {
 impl Board {
     /// Opens the board of `h` and reads what it needs to be driven.
     fn read(h: &HidInfo, name: &'static str, on_event: &impl Fn(Event)) -> Self {
-        let open = |page, usage| glint_transport::open_hid_match(h.vid, h.pid, None, page, usage);
+        let open = |page, usage| shimmer_transport::open_hid_match(h.vid, h.pid, None, page, usage);
         let family = match aura::product(h.vid, h.pid, h.usage_page, h.usage) {
             _ if laptop::product(h.vid, h.pid, model()).is_some() => {
                 Ok(Family::Laptop(read_laptop(h.pid)))
@@ -397,7 +397,7 @@ fn lamps(list: &[HidInfo], h: &HidInfo) -> bool {
         .any(|o| (o.vid, o.pid) == (h.vid, h.pid) && o.usage_page == LIGHTING_PAGE)
 }
 
-/// Whether Glint RGB drives the device of collection `h` itself: a board or hub family, or a
+/// Whether Shimmer RGB drives the device of collection `h` itself: a board or hub family, or a
 /// protocol file matching the collection.
 pub fn drives(h: &HidInfo) -> bool {
     board_name(h).is_some() || protocols::driven(h.vid, h.pid).iter().any(|d| fits(d, h))
@@ -622,7 +622,7 @@ impl Link {
         if now >= self.relist && self.listing.is_none() {
             self.relist = now + RELIST;
             let (tx, rx) = std::sync::mpsc::channel();
-            std::thread::spawn(move || tx.send(glint_transport::hid_list().unwrap_or_default()));
+            std::thread::spawn(move || tx.send(shimmer_transport::hid_list().unwrap_or_default()));
             self.listing = Some(rx);
         }
         let list = match self.listing.as_ref().map(|rx| rx.try_recv()) {
@@ -651,7 +651,7 @@ impl Link {
             if !list.iter().any(|h| (h.vid, h.pid) == (vid, pid)) {
                 self.omni = None;
             } else if self.omni.is_none() || ask {
-                let paired = glint_transport::open_hid(vid, &[pid], mouse::OMNI_RECEIVER_PAGE, 1)
+                let paired = shimmer_transport::open_hid(vid, &[pid], mouse::OMNI_RECEIVER_PAGE, 1)
                     .and_then(|(mut r, _)| mouse::paired(&mut r));
                 // no answer keeps what the receiver said before
                 match paired {
@@ -764,7 +764,7 @@ impl Link {
         colours: &[[u8; 3]],
         on_event: &impl Fn(Event),
     ) -> Option<bool> {
-        let key = address.strip_prefix(glint_config::USB)?;
+        let key = address.strip_prefix(shimmer_config::USB)?;
         let output = key;
         // a board's channel: "VVVV:PPPP:board" or "VVVV:PPPP:n"
         let (key, part) = match key.rsplit_once(':') {
@@ -879,7 +879,7 @@ fn drive(d: &'static Driven, mail: &Shared) {
 
 /// The device's collection, then its second one where the protocol names one.
 fn open_driven(d: &Driven) -> io::Result<Vec<impl Hid + use<>>> {
-    let open = |i, page, usage| glint_transport::open_hid_match(d.vid, d.pid, i, page, usage);
+    let open = |i, page, usage| shimmer_transport::open_hid_match(d.vid, d.pid, i, page, usage);
     let mut devs = vec![open(d.interface, d.usage_page, d.usage)?];
     if let Some((i, page, usage)) = d.protocol.second {
         devs.push(open((i >= 0).then_some(i.into()), Some(page), usage)?);
@@ -889,7 +889,7 @@ fn open_driven(d: &Driven) -> io::Result<Vec<impl Hid + use<>>> {
 
 /// A board's thread, as `drive`.
 fn drive_board(b: &Board, mail: &Shared) {
-    let open = |page, usage| glint_transport::open_hid_match(b.vid, b.pid, None, page, usage);
+    let open = |page, usage| shimmer_transport::open_hid_match(b.vid, b.pid, None, page, usage);
     let result = match &b.family {
         Family::Aura(l) => {
             let (page, usage) = aura::collection(b.pid);
@@ -900,19 +900,19 @@ fn drive_board(b: &Board, mail: &Shared) {
         Family::Nzxt(_) => {
             open(None, None).and_then(|mut dev| stream_nzxt(b.pid, &b.fixed, &mut dev, mail))
         }
-        Family::Corsair(_) => glint_platform::NamedMutex::open(corsair::MUTEX).and_then(|turn| {
+        Family::Corsair(_) => shimmer_platform::NamedMutex::open(corsair::MUTEX).and_then(|turn| {
             open(None, None)
                 .and_then(|mut dev| stream_corsair(b.pid, &b.fixed, &mut dev, &turn, mail))
         }),
         Family::Asrock(l) => open(None, None).and_then(|mut dev| stream_asrock(l, &mut dev, mail)),
         Family::LianLi(k) => {
-            glint_transport::open_hid_match(b.vid, b.pid, Some(lianli::INTERFACE), None, None)
+            shimmer_transport::open_hid_match(b.vid, b.pid, Some(lianli::INTERFACE), None, None)
                 .and_then(|mut dev| stream_lianli(*k, &mut dev, mail))
         }
         Family::Ram(r) => stream_ram(r, mail),
         Family::Hub(d) => open_driven(d).and_then(|mut devs| stream(d, &mut devs, mail)),
         Family::Laptop(l) => stream_laptop(b.pid, l, mail),
-        Family::OmniKeyboard => glint_transport::open_hid_match(
+        Family::OmniKeyboard => shimmer_transport::open_hid_match(
             b.vid,
             mouse::OMNI_PID,
             None,
@@ -954,8 +954,8 @@ fn acpi_present() -> bool {
 fn open_laptop(
     pid: u16,
     spec: Option<(u8, usize, usize)>,
-) -> io::Result<Option<(glint_transport::HidPort, usize)>> {
-    spec.map(|(id, lo, hi)| glint_transport::open_hid_feature(laptop::VID, pid, None, id, lo, hi))
+) -> io::Result<Option<(shimmer_transport::HidPort, usize)>> {
+    spec.map(|(id, lo, hi)| shimmer_transport::open_hid_feature(laptop::VID, pid, None, id, lo, hi))
         .transpose()
 }
 
@@ -970,7 +970,7 @@ fn read_laptop(pid: u16) -> laptop::Layout {
         .and_then(|(mut dev, len)| laptop::probe(&mut dev, len));
     let array = lamps
         .then(|| {
-            glint_transport::open_hid_match(
+            shimmer_transport::open_hid_match(
                 laptop::VID,
                 pid,
                 None,
@@ -1007,7 +1007,7 @@ fn stream_laptop(pid: u16, l: &laptop::Layout, mail: &Shared) -> io::Result<()> 
     };
     let array = lamps
         .then(|| {
-            glint_transport::open_hid_match(
+            shimmer_transport::open_hid_match(
                 laptop::VID,
                 pid,
                 None,
@@ -1044,9 +1044,9 @@ fn stream_laptop(pid: u16, l: &laptop::Layout, mail: &Shared) -> io::Result<()> 
 
 /// Why a Gigabyte board is left alone while Windows drives it, and what to do; it is taken over
 /// by itself once Windows lets go.
-const WINDOWS_HAS_IT: &str = "Windows Dynamic Lighting controls the motherboard lighting. In Windows Settings, Personalization, Dynamic Lighting, turn it off for this board (or turn off \"Use Dynamic Lighting on my devices\"); Glint RGB takes the board over within a few seconds";
+const WINDOWS_HAS_IT: &str = "Windows Dynamic Lighting controls the motherboard lighting. In Windows Settings, Personalization, Dynamic Lighting, turn it off for this board (or turn off \"Use Dynamic Lighting on my devices\"); Shimmer RGB takes the board over within a few seconds";
 /// Why a Gigabyte board was let go while it was lit.
-const WINDOWS_TOOK_IT: &str = "Windows Dynamic Lighting took over the motherboard lighting. Turn Dynamic Lighting off for this board in Windows Settings, Personalization, Dynamic Lighting; Glint RGB takes the board back within a few seconds";
+const WINDOWS_TOOK_IT: &str = "Windows Dynamic Lighting took over the motherboard lighting. Turn Dynamic Lighting off for this board in Windows Settings, Personalization, Dynamic Lighting; Shimmer RGB takes the board back within a few seconds";
 /// After the start and after turning lit from dark, a Gigabyte board's headers are claimed again
 /// every `SETTLE` for `SETTLE_FOR`: the controller can restart its stored effect late.
 const SETTLE: Duration = Duration::from_secs(2);
@@ -1066,7 +1066,7 @@ fn stream_fusion2<H: Hid>(
 ) -> io::Result<()> {
     let pid = f.pid();
     let windows = || {
-        glint_platform::dynamic_lighting_uses(&format!(
+        shimmer_platform::dynamic_lighting_uses(&format!(
             "VID_{:04X}&PID_{pid:04X}",
             gigabyte_fusion2::VID
         ))
@@ -1413,7 +1413,7 @@ fn stream_corsair(
     pid: u16,
     fixed: &[u16],
     dev: &mut impl Hid,
-    turn: &glint_platform::NamedMutex,
+    turn: &shimmer_platform::NamedMutex,
     mail: &Shared,
 ) -> io::Result<()> {
     let send = |dev: &mut _, p: &[u8; corsair::LEN]| {
@@ -1646,7 +1646,7 @@ fn send(d: &Driven, dev: &mut impl Hid, packet: &[u8], feature: bool) -> io::Res
 #[cfg(test)]
 mod tests {
     use super::*;
-    use glint_transport::Record;
+    use shimmer_transport::Record;
 
     #[test]
     fn a_device_that_answers_again_is_marked_woke() {

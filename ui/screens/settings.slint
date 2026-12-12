@@ -169,7 +169,7 @@ export component SettingsPage inherits Rectangle {
             spacing: 14px;
             alignment: start;
             Text { text: "General"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
-            Text { text: "How Glint RGB starts, looks and measures."; color: Theme.text-mid; font-size: 13px; }
+            Text { text: "How Shimmer RGB starts, looks and measures."; color: Theme.text-mid; font-size: 13px; }
             Card {
                 VerticalLayout {
                     SettingRow {
@@ -185,7 +185,7 @@ export component SettingsPage inherits Rectangle {
                     Line { }
                     SettingRow {
                         name: "RAM lighting";
-                        detail: "Corsair, Kingston Fury, G.Skill, TeamGroup, XPG and GeIL memory, through PawnIO, a signed driver Glint RGB installs when you turn this on. Needs Start at login.";
+                        detail: "Corsair, Kingston Fury, G.Skill, TeamGroup, XPG and GeIL memory, through PawnIO, a signed driver Shimmer RGB installs when you turn this on. Needs Start at login.";
                         ram := CheckBox {
                             text: "On";
                             checked: root.ram-lighting;
@@ -199,7 +199,7 @@ export component SettingsPage inherits Rectangle {
                         padding-bottom: 16px;
                         spacing: 16px;
                         Text {
-                            text: PawnState.state == 3 ? PawnState.note : PawnState.state == 2 ? "Installing PawnIO. Windows asks for permission first." : "RAM lighting needs PawnIO, a signed driver (pawnio.eu) that lets Glint RGB reach the memory bus. Glint RGB includes its installer; Windows asks for permission once, and RAM lighting turns on when it is done.";
+                            text: PawnState.state == 3 ? PawnState.note : PawnState.state == 2 ? "Installing PawnIO. Windows asks for permission first." : "RAM lighting needs PawnIO, a signed driver (pawnio.eu) that lets Shimmer RGB reach the memory bus. Shimmer RGB includes its installer; Windows asks for permission once, and RAM lighting turns on when it is done.";
                             color: PawnState.state == 3 ? Theme.attention : Theme.text-mid;
                             font-size: 13px;
                             wrap: word-wrap;
@@ -244,14 +244,14 @@ export component SettingsPage inherits Rectangle {
                             }
                             Text {
                                 horizontal-stretch: 1;
-                                text: "In the BIOS, keep SPD write protection on where the board has it (often \"SPD Write Disable\" set to Enabled or True). It stops any program from changing the data the memory needs to start. Glint RGB never writes that data, so it works with the protection on." + (root.spd-protection == 3 ? " Your board reports it on." : root.spd-protection == 2 ? " Your board reports it off." : root.spd-protection == 1 ? " This board's memory bus does not report it, so check it in the BIOS." : " Glint RGB reads it on Intel boards once RAM lighting is on.");
+                                text: "In the BIOS, keep SPD write protection on where the board has it (often \"SPD Write Disable\" set to Enabled or True). It stops any program from changing the data the memory needs to start. Shimmer RGB never writes that data, so it works with the protection on." + (root.spd-protection == 3 ? " Your board reports it on." : root.spd-protection == 2 ? " Your board reports it off." : root.spd-protection == 1 ? " This board's memory bus does not report it, so check it in the BIOS." : " Shimmer RGB reads it on Intel boards once RAM lighting is on.");
                                 color: root.spd-protection == 3 ? Theme.verified : root.spd-protection == 2 ? Theme.danger : Theme.text-mid;
                                 font-size: 13px;
                                 wrap: word-wrap;
                             }
                         }
                         Text {
-                            text: "• If other software needed the protection off, turn it back on afterwards.\n• Most reported failures happened at wake from sleep or with another program on the memory bus. Glint RGB looks for modules once per start, never after sleep, waits 10 s after a wake and takes the shared bus lock for every transfer.\n• While RAM lighting is on, stop memory or SMBus scanning in hardware monitors (HWiNFO, AIDA64) and other RGB tools.";
+                            text: "• If other software needed the protection off, turn it back on afterwards.\n• Most reported failures happened at wake from sleep or with another program on the memory bus. Shimmer RGB looks for modules once per start, never after sleep, waits 10 s after a wake and takes the shared bus lock for every transfer.\n• While RAM lighting is on, stop memory or SMBus scanning in hardware monitors (HWiNFO, AIDA64) and other RGB tools.";
                             color: Theme.text-mid;
                             font-size: 13px;
                             wrap: word-wrap;
@@ -262,7 +262,7 @@ export component SettingsPage inherits Rectangle {
                     // consent comes before the scan, for the whole family
                     SettingRow {
                         name: "G.Skill, TeamGroup, XPG and GeIL memory";
-                        detail: "Risk: memory with these controllers has failed to boot, or lost its SPD data, after lighting software moved or probed it, mostly on DDR5 and after sleep. Glint RGB moves each module once per start of the background program, never after sleep. Takes effect at the next start.";
+                        detail: "Risk: memory with these controllers has failed to boot, or lost its SPD data, after lighting software moved or probed it, mostly on DDR5 and after sleep. Shimmer RGB moves each module once per start of the background program, never after sleep. Takes effect at the next start.";
                         ene := CheckBox {
                             text: "I understand";
                             enabled: root.ram-lighting;
@@ -351,19 +351,19 @@ export component SettingsPage inherits Rectangle {
                     Line { }
                     SettingRow {
                         name: "Device memory";
-                        detail: "Glint RGB sends temporary commands, so a device shows its own lighting again after a power cut. A device that can store its lighting has its own switch on the Devices page.";
+                        detail: "Shimmer RGB sends temporary commands, so a device shows its own lighting again after a power cut. A device that can store its lighting has its own switch on the Devices page.";
                         Value { text: "Off unless turned on"; }
                     }
                     Line { }
                     SettingRow {
-                        name: "When Glint RGB quits or the PC sleeps";
-                        detail: "What the devices show while Glint RGB is not running.";
+                        name: "When Shimmer RGB quits or the PC sleeps";
+                        detail: "What the devices show while Shimmer RGB is not running.";
                         Value { text: "Lights off"; }
                     }
                     Line { }
                     SettingRow {
                         name: "Other RGB apps";
-                        detail: "Glint RGB does not start while another lighting app runs, and leaves the motherboard alone while Windows Dynamic Lighting uses it.";
+                        detail: "Shimmer RGB does not start while another lighting app runs, and leaves the motherboard alone while Windows Dynamic Lighting uses it.";
                         Value { text: "Leave the device to it"; }
                     }
                 }
@@ -391,13 +391,13 @@ export component SettingsPage inherits Rectangle {
             Text { text: "About"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
             Card {
                 VerticalLayout {
-                    SettingRow { name: "Glint RGB"; detail: "A lightweight lighting controller for Windows."; Value { text: "Version " + root.version; } }
+                    SettingRow { name: "Shimmer RGB"; detail: "A lightweight lighting controller for Windows."; Value { text: "Version " + root.version; } }
                     Line { }
                     SettingRow { name: "Licence"; detail: "Free and open source."; Value { text: "MIT"; } }
                     Line { }
                     SettingRow { name: "Acknowledgements"; detail: "With thanks to the open-source lighting community, whose public research into devices made this app possible."; }
                     Line { }
-                    SettingRow { name: "Your settings"; detail: "Colours, layout, scenes and the schedule are kept per user, outside the program folder."; Value { text: "%APPDATA%\\Glint RGB"; } }
+                    SettingRow { name: "Your settings"; detail: "Colours, layout, scenes and the schedule are kept per user, outside the program folder."; Value { text: "%APPDATA%\\Shimmer RGB"; } }
                 }
             }
             // the attribution Slint's royalty-free licence asks for
@@ -527,7 +527,7 @@ export component SettingsPage inherits Rectangle {
             spacing: 14px;
             alignment: start;
             Text { text: "Shortcuts"; color: Theme.text-high; font-size: 24px; font-weight: 600; }
-            Text { text: "These keys work in every app while Glint RGB runs. Click a field and press Ctrl, Alt or Win with a key, or an F key alone. Escape keeps the old keys; Backspace removes them."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
+            Text { text: "These keys work in every app while Shimmer RGB runs. Click a field and press Ctrl, Alt or Win with a key, or an F key alone. Escape keeps the old keys; Backspace removes them."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
             Card {
                 VerticalLayout {
                     SettingRow { name: "Lights off and on"; detail: "Brightness to 0, and back to where it was."; KeyField { action: 0; } }
@@ -542,7 +542,7 @@ export component SettingsPage inherits Rectangle {
                 }
             }
             if Shortcuts.note != "": Text { text: Shortcuts.note; color: Theme.attention; font-size: 13px; wrap: word-wrap; }
-            Text { text: "Scripts and stream decks can do the same with glintctl.exe in the Glint RGB folder, for example \"glintctl scene Evening\" or \"glintctl brightness 40\". Run it alone to see every command."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
+            Text { text: "Scripts and stream decks can do the same with shimmerctl.exe in the Shimmer RGB folder, for example \"shimmerctl scene Evening\" or \"shimmerctl brightness 40\". Run it alone to see every command."; color: Theme.text-mid; font-size: 13px; wrap: word-wrap; }
         }
 
         // ── Updates ──────────────────────────────────────────────
@@ -562,12 +562,12 @@ export component SettingsPage inherits Rectangle {
                     Line { }
                     SettingRow {
                         name: "Installing a new version";
-                        detail: "Quit Glint RGB from its tray icon, then replace the program folder with the new one. Your settings stay where they are.";
+                        detail: "Quit Shimmer RGB from its tray icon, then replace the program folder with the new one. Your settings stay where they are.";
                     }
                     Line { }
                     SettingRow {
                         name: "Checking for updates";
-                        detail: "Glint RGB never connects to the internet, so it does not look for new versions by itself.";
+                        detail: "Shimmer RGB never connects to the internet, so it does not look for new versions by itself.";
                         Value { text: "Off"; }
                     }
                 }

@@ -1,6 +1,6 @@
 # ASUS laptops (built-in lighting)
 
-Driven by `crates/hardware/glint-devices/src/vendors/asus_laptop.rs`. Every write it may send is
+Driven by `crates/hardware/shimmer-devices/src/vendors/asus_laptop.rs`. Every write it may send is
 listed here; anything not listed is never sent.
 
 ## What a laptop has
@@ -70,7 +70,7 @@ The Devices page shows no colour calibration for these.
 
 The Slash controller's settings change only after "Allow changes" is turned on on its Devices
 page (off by default). It cannot be asked whether it lights on battery or with the lid closed,
-so the page shows each setting as last sent from Glint RGB (unticked when never sent from here).
+so the page shows each setting as last sent from Shimmer RGB (unticked when never sent from here).
 
 Never sent: the backlight power settings (`5D BD`), the brightness level (`5A BA C5 C4`), the
 apply command `5D B4`, the Slash and matrix save and built-in animation commands, and any other
@@ -78,9 +78,9 @@ ACPI device (fans, power and performance modes are never touched).
 
 ## Windows Dynamic Lighting
 
-The keyboards above are taken from Windows Dynamic Lighting: Glint RGB writes the lamp array
+The keyboards above are taken from Windows Dynamic Lighting: Shimmer RGB writes the lamp array
 itself, so the keyboard lights whether or not Dynamic Lighting is on. With Dynamic Lighting on
-for the keyboard, Windows and Glint RGB both light it; turn it off for the keyboard in Windows
+for the keyboard, Windows and Shimmer RGB both light it; turn it off for the keyboard in Windows
 Settings, Personalization, Dynamic Lighting.
 
 ## Tier

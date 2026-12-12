@@ -1,7 +1,7 @@
 # Window check: the window opens and closes -Count times while the background
 # program (rgbd) keeps running; then rgbd idles for -IdleSeconds. Passes when rgbd's private bytes
 # grew by less than -MaxGrowthMB, it idles under 30 MB, and its CPU use stays under 1% of the
-# machine. Run it from the project folder with Glint RGB already running from the same build (the
+# machine. Run it from the project folder with Shimmer RGB already running from the same build (the
 # package in dist by default; open the window once, then close it; a window that finds another
 # build's rgbd replaces it) showing static colours (no effect, scene or schedule fade, which would
 # count as CPU use), and no lighting test under way: rgbd drives the real devices the whole time.
@@ -9,7 +9,7 @@ param(
     [int]$Count = 1000,
     [int]$IdleSeconds = 60,
     [double]$MaxGrowthMB = 1.0,
-    [string]$Exe = (Join-Path (Split-Path $PSScriptRoot) "dist\Glint RGB\glint-ui.exe")
+    [string]$Exe = (Join-Path (Split-Path $PSScriptRoot) "dist\Shimmer RGB\shimmer-ui.exe")
 )
 
 # closes the window as the user would; says whether it ignored the close or hung on the way out
@@ -25,7 +25,7 @@ $ErrorActionPreference = "Stop"
 
 function Get-Rgbd {
     $p = @(Get-Process rgbd -ErrorAction SilentlyContinue)
-    if ($p.Count -ne 1) { throw "Expected one running rgbd, found $($p.Count). Start Glint RGB once first." }
+    if ($p.Count -ne 1) { throw "Expected one running rgbd, found $($p.Count). Start Shimmer RGB once first." }
     $p[0]
 }
 function Get-MB($p) { $p.Refresh(); [math]::Round($p.PrivateMemorySize64 / 1MB, 2) }

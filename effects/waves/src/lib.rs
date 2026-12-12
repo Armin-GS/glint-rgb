@@ -1,6 +1,6 @@
 //! Soft waves of one colour over a background, moving across or down the canvas.
 //!
-//! A Glint RGB effect is a WebAssembly module that imports nothing and exports `memory`,
+//! A Shimmer RGB effect is a WebAssembly module that imports nothing and exports `memory`,
 //! `pixels`, `frame` and `set` (see `docs/effects-sdk.md`). The canvas is 320 by 200 pixels,
 //! three bytes each (red, green, blue), row by row.
 

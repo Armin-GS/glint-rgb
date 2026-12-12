@@ -1,6 +1,6 @@
 [package]
 name = "reactive"
-description = "Example Glint RGB effect: the screen, sound bars and game health together"
+description = "Example Shimmer RGB effect: the screen, sound bars and game health together"
 version = "0.1.0"
 edition = "2024"
 license = "MIT"
@@ -15,5 +15,5 @@ lto = true
 panic = "abort"
 strip = true
 
-# built on its own, outside the Glint RGB workspace
+# built on its own, outside the Shimmer RGB workspace
 [workspace]
