@@ -14,7 +14,7 @@ use shimmer_api::{Command, Shown};
 use shimmer_scenes::{Layer, Target};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
-use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::time::{Duration, Instant};
 
 /// LEDs lit by Identify and the LED finder show this colour.
@@ -24,6 +24,8 @@ const BLINK: Duration = Duration::from_millis(500);
 const BLINK_STEPS: u8 = 16;
 /// How long LED finder lights (LightFrom, LightOne) stay after the last one.
 const TEST: Duration = Duration::from_secs(10);
+/// The longest a system wait wakes up late (one timer tick at the default rate).
+const TICK: Duration = Duration::from_millis(17);
 /// One effect frame per 33 ms, about 30 FPS, the default.
 const FRAME: Duration = Duration::from_millis(33);
 /// Milliseconds between effect frames (`set_frame_rate`).
@@ -149,10 +151,27 @@ fn next(
 ) -> Result<Option<Job>, Quit> {
     let mut job = match pending.take() {
         Some(j) => j,
-        None => match rx.recv_timeout(due.saturating_duration_since(Instant::now())) {
-            Ok(j) => j,
-            Err(RecvTimeoutError::Timeout) => return Ok(None),
-            Err(RecvTimeoutError::Disconnected) => return Err(Quit),
+        // a channel wait wakes up to a timer tick late, so the last tick before `due` is slept
+        // precisely and a command coming in then waits for the frame
+        None => loop {
+            let left = due.saturating_duration_since(Instant::now());
+            let got = if left > TICK {
+                rx.recv_timeout(left - TICK)
+            } else {
+                rx.try_recv().map_err(|e| match e {
+                    TryRecvError::Empty => RecvTimeoutError::Timeout,
+                    TryRecvError::Disconnected => RecvTimeoutError::Disconnected,
+                })
+            };
+            match got {
+                Ok(j) => break j,
+                Err(RecvTimeoutError::Disconnected) => return Err(Quit),
+                Err(RecvTimeoutError::Timeout) if left > TICK => {}
+                Err(RecvTimeoutError::Timeout) => {
+                    shimmer_platform::sleep_precise(left);
+                    return Ok(None);
+                }
+            }
         },
     };
     while let Ok(newer) = rx.try_recv() {
@@ -242,6 +261,21 @@ mod tests {
         };
         assert_eq!(mine(take_meters()), Some([4, 2, 1]));
         assert_eq!(mine(take_meters()), None, "nothing drawn since: left out");
+    }
+
+    #[test]
+    fn a_frame_wait_ends_on_time_not_a_timer_tick_late() {
+        let (_tx, rx) = mpsc::channel::<Job>();
+        let (start, gap) = (Instant::now(), Duration::from_millis(30));
+        assert!(matches!(
+            next(&rx, &mut None, start + gap, |_, _| false),
+            Ok(None)
+        ));
+        let took = start.elapsed();
+        assert!(
+            took >= gap && took < gap + Duration::from_millis(5),
+            "{took:?}"
+        );
     }
 
     #[test]

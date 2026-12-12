@@ -318,6 +318,38 @@ fn lighting_uses(switches: &[(String, bool)], device: &str) -> bool {
     main && (own.is_empty() || own.contains(&true))
 }
 
+/// Sleeps `d` to within about a millisecond, on a high-resolution waitable timer: an ordinary
+/// sleep or wait wakes up to a system timer tick (about 16 ms) late, and this does not raise the
+/// system's timer rate. Falls back to an ordinary sleep where such a timer cannot be made.
+pub fn sleep_precise(d: std::time::Duration) {
+    use windows_sys::Win32::System::Threading::{
+        CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, CreateWaitableTimerExW, INFINITE, SetWaitableTimer,
+        TIMER_ALL_ACCESS, WaitForSingleObject,
+    };
+    thread_local! {
+        // one timer per thread, kept for the thread's life
+        static TIMER: usize = unsafe {
+            // SAFETY: no name or attributes; a null handle means no timer
+            CreateWaitableTimerExW(std::ptr::null(), std::ptr::null(), CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS) as usize
+        };
+    }
+    if d.is_zero() {
+        return;
+    }
+    let timer = TIMER.with(|t| *t);
+    // relative due time in 100 ns units
+    let due = -i64::try_from(d.as_nanos() / 100).unwrap_or(i64::MAX);
+    // SAFETY: the timer handle is this thread's own and stays open
+    let set = timer != 0
+        && unsafe { SetWaitableTimer(timer as _, &due, 0, None, std::ptr::null(), 0) } != 0;
+    if set {
+        // SAFETY: as above
+        unsafe { WaitForSingleObject(timer as _, INFINITE) };
+    } else {
+        std::thread::sleep(d);
+    }
+}
+
 /// Per-user settings folder, `%APPDATA%\Shimmer RGB`. The folder of the app's former name,
 /// `Glint RGB`, becomes it the first time; while it cannot be moved (a file in it open), it is used
 /// as it is.

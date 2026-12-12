@@ -25,8 +25,16 @@ use std::time::{Duration, Instant};
 const RELIST: Duration = Duration::from_secs(10);
 /// A frame that did not change is sent again after this long.
 const REFRESH: Duration = Duration::from_secs(1);
-/// Wait before opening a device again after it failed.
+/// Wait before opening a device again after it failed the first time.
 const RETRY: Duration = Duration::from_secs(5);
+/// The longest wait between starts of a device that keeps failing.
+const RETRY_MAX: Duration = Duration::from_secs(160);
+
+/// The wait before the next start of a device whose thread started `fails` times in a row
+/// without showing a frame.
+fn retry_after(fails: u32) -> Duration {
+    (RETRY * 2u32.pow(fails.min(5))).min(RETRY_MAX)
+}
 /// HID usage page of Windows Dynamic Lighting: such devices are left to Windows.
 const LIGHTING_PAGE: u16 = 0x59;
 /// Least time between RAM frames (about 12 a second).
@@ -70,6 +78,9 @@ struct Worker {
     thread: Option<JoinHandle<()>>,
     /// When a failed device may be opened again.
     retry: Instant,
+    /// Times in a row its thread started without a frame shown since: each doubles the wait
+    /// before the next start, up to `RETRY_MAX`.
+    fails: u32,
     /// Whether its failure was reported (once per device).
     told: bool,
     /// The protocol entry its thread drives (none for a board).
@@ -786,6 +797,7 @@ impl Link {
                     mail: Arc::default(),
                     thread: None,
                     retry: Instant::now(),
+                    fails: 0,
                     told: false,
                     driven: file,
                 });
@@ -804,7 +816,7 @@ impl Link {
             let _ = t.join();
             m = lock.lock().unwrap();
             *m = Mail::default();
-            (w.retry, w.told) = (Instant::now(), false);
+            (w.retry, w.told, w.fails) = (Instant::now(), false, 0);
         }
         if file.is_some() {
             w.driven = file;
@@ -823,7 +835,8 @@ impl Link {
                 m = lock.lock().unwrap();
             }
             *m = Mail::default();
-            w.retry = Instant::now() + RETRY;
+            w.retry = Instant::now() + retry_after(w.fails);
+            w.fails += 1;
             let mail = w.mail.clone();
             w.thread = Some(match board {
                 Some(b) if file.is_none() => std::thread::spawn(move || drive_board(&b, &mail)),
@@ -852,6 +865,9 @@ impl Link {
                 .map(|(_, s)| s),
         );
         wake.notify_one();
+        if m.sent == Some(true) {
+            w.fails = 0;
+        }
         if held { None } else { m.sent }
     }
 }
@@ -1647,6 +1663,12 @@ fn send(d: &Driven, dev: &mut impl Hid, packet: &[u8], feature: bool) -> io::Res
 mod tests {
     use super::*;
     use shimmer_transport::Record;
+
+    #[test]
+    fn a_device_that_keeps_failing_waits_longer_each_time() {
+        let waits: Vec<u64> = (0..8).map(|n| retry_after(n).as_secs()).collect();
+        assert_eq!(waits, [5, 10, 20, 40, 80, 160, 160, 160]);
+    }
 
     #[test]
     fn a_device_that_answers_again_is_marked_woke() {
